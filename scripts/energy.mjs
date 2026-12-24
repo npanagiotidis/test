@@ -1,6 +1,7 @@
 import {classGroup,progression} from "./core.mjs";
 import {advancement,minimumXP} from "./advancement.mjs";
 import {constitution,score} from "./abilities.mjs";
+import {calling} from "./calling.mjs";
 import {paths,careerPatch} from "./careers.mjs";
 
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -21,7 +22,7 @@ function identity(rows,dual,carry){
 export function drainTarget(id){
  const list=paths(id);
  check(list.every(p=>classGroup(p.name)&&p.level>0&&p.level<=20),"Check class and level before energy drain.");
- return list.sort((a,b)=>b.level-a.level||minimumXP(b.name,b.level)-minimumXP(a.name,a.level))[0];
+ return list.sort((a,b)=>b.level-a.level||minimumXP(b.name,b.level,id)-minimumXP(a.name,a.level,id))[0];
 }
 function carry(id,rows){
  return id.dual||rows.length<2?0:id.experience-rows.reduce((n,p)=>n+p.xp,0);
@@ -56,8 +57,8 @@ export async function drainLevel(source,a,count,api){
   const v=advancement({system:{identity:{...id,className:p.name,level:level-1,experience:0}}});
   const die=v.dice?await api.dice(a,v.dice,"Energy drain - "+p.name+" Hit Die"):0;
   const con=constitution(score(a,"constitution"),rows.some(r=>classGroup(r.name)==="warrior"));
-  const share=id.dual?1:rows.length;
-  const amount=Math.max(1,Math.floor((v.dice?Math.max(con.minimum,die)+con.hp:v.flat)/share));
+  const share=id.dual?1:rows.length,kitHP=calling(a).hp??0;
+  const amount=Math.max(1,Math.floor((v.dice?Math.max(con.minimum,die)+con.hp:v.flat)/share))+kitHP;
   const loss=Math.min(amount,hp(a).max-1);
   const raw=t.hitDiceLog?.trim()??"",fixed=t.fixedHP??0;
   let nextRaw=raw,nextFixed=fixed;
@@ -66,14 +67,14 @@ export async function drainLevel(source,a,count,api){
    if(rows.length===1&&v.dice&&rolls.length===level){
     const removed=rolls.pop();
     nextRaw=rolls.join(", ");
-    nextFixed+=Math.max(1,Math.max(con.minimum,removed)+con.hp)-loss;
-   }else nextFixed-=loss;
+    nextFixed+=Math.max(1,Math.max(con.minimum,removed)+con.hp)+kitHP-loss;
+   }else nextFixed+=kitHP-loss;
   }
-  const floor=minimumXP(p.name,level);
+  const floor=minimumXP(p.name,level,id);
   if(level===1)rows.splice(rows.indexOf(p),1);
   else{
    p.level--;p.approval=0;
-   const lower=minimumXP(p.name,p.level);
+   const lower=minimumXP(p.name,p.level,id);
    p.xp=floor>=lower?Math.floor((lower+floor)/2):lower;
   }
   const remainder=carry(id,before);

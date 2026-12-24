@@ -21,9 +21,9 @@ export function xpPlan(a,amount,{final=false,override=false,only=""}={}){
  for(const p of receiving){
   const needs=prime(p.name);
   const bonus=!final&&needs.length&&needs.every(k=>a.system.abilities?.[k]?.value>=16)?Math.floor(each/10):0;
-  const next=classGroup(p.name)&&minimumXP(p.name,p.level+2);
+  const next=classGroup(p.name)&&minimumXP(p.name,p.level+2,id);
   // A Grand Druid resets XP at succession. Do not compare across the reset.
-  const ceiling=!override&&!(p.name==="Druid"&&p.level===15)&&next&&next>minimumXP(p.name,p.level+1)?next-1:Infinity;
+  const ceiling=!override&&!(p.name==="Druid"&&p.level===15)&&next&&next>minimumXP(p.name,p.level+1,id)?next-1:Infinity;
   const credit=Math.min(each+bonus,Math.max(0,ceiling-p.xp));
   const lost=each+bonus-credit;
   p.xp+=credit;net+=bonus-lost;

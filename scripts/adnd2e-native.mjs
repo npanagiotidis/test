@@ -127,7 +127,7 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
         prepared: new fields.ArrayField(text(),{initial:[]})
       }),
       identity: new fields.SchemaField({
-        className: text(""), race: text(""), alignment: text(""),
+        className: text(""), race: text(""), alignment: text(""),kit: text(""), faith: text(""),
         classItemId: text(""), raceItemId: text(""),
         level: integer(1, { min: 0 }), experience: integer(0), rankApproval:integer(0),
         dual:new fields.BooleanField({initial:false}),hpCarry:integer(),priorDice:text(),priorFixed:integer(),

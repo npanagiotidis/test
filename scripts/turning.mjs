@@ -1,4 +1,5 @@
 import {ravenEnabled} from "./ravenloft.mjs";
+import {calling,isFaith} from "./calling.mjs";
 const turnNames=["Skeleton / 1 HD","Zombie","Ghoul / 2 HD","Shadow / 3-4 HD","Wight / 5 HD","Ghast","Wraith / 6 HD","Mummy / 7 HD","Spectre / 8 HD","Vampire / 9 HD","Ghost / 10 HD","Lich / 11+ HD","Special"];
 const turnTable=[
  "10 7 4 T T D D D* D* D* D* D*","13 10 7 4 T T D D D* D* D* D*","16 13 10 7 4 T T D D D* D* D*",
@@ -43,7 +44,8 @@ export function category(b,selected){
 const requireThat=(v,msg)=>{if(!v)throw Error(msg)};
 const esc=v=>foundry.utils.escapeHTML(String(v));
 export function commandMode(a,requested,rules){
- const alignment=a.system.identity.alignment;
+ const alignment=a.system.identity.alignment,faith=calling(a);
+ if(isFaith(faith))return !!faith.command&&(!faith.turn||!!requested);
  return alignment.endsWith("E")||!!(requested&&rules.raven&&!alignment.endsWith("G")&&a.system.identity.className.split("/").includes("Cleric"));
 }
 export async function resolveTurning(a,targets,x,rows,{dice,say,grant,isDead,interrupt}){

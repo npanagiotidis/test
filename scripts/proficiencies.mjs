@@ -3,6 +3,7 @@ import {intelligence,score} from "./abilities.mjs";
 import {catalog} from "./gear.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 import {classGroup} from "./core.mjs";
+import {calling,weaponRule} from "./calling.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
 const budgets={warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
@@ -93,49 +94,73 @@ const related=[
 ];
 export const weaponNames=[...weapons.keys(),"Lasso"].sort();
 export const weaponKey=item=>baseName(item?.system.proficiency||item?.name?.replace(/\s*\+\d+$/,"").trim());
-function legal(classes,name){
+function legal(classes,name,row){
  if(!weaponNames.includes(name))return false;
+ const allows=weaponRule(row,name);
+ if(allows!==undefined)return allows;
  if(classes.includes("Cleric"))return allowed.Cleric.includes(name);
  return classes.some(c=>classGroup(c)==="wizard"?wizard.includes(name):allowed[c]?allowed[c].includes(name):classGroup(c)==="warrior"||c==="Bard");
 }
 function limits(a){
- const {className,level}=a.system.identity,classes=className.split("/");
+ const {className,level}=a.system.identity,classes=className.split("/"),row=calling(a);
  const rows=classes.map(c=>budgets[classGroup(c)]).filter(Boolean);
  const max=i=>Math.max(0,...rows.map(r=>r[i]))+Math.max(0,...classes.map(c=>{
   const r=budgets[classGroup(c)];
   return r?Math.floor(classLevel(a,c)/r[i+1]):0;
  }));
- const groups="G"+classes.map(c=>access[c]??(classGroup(c)==="wizard"?"Z":"")).join("");
- return {classes,groups,level,enabled:!!rows.length,wp:max(0),nw:max(3),penalty:Math.min(...rows.map(r=>r[2]),6),
+ const groups="G"+classes.map(c=>access[c]??(classGroup(c)==="wizard"?"Z":"")).join("")+(row.groups??"");
+ const wp=row.fixed?.wp?.(level)??max(0),nw=row.fixed?.nw?.(level)??max(3);
+ return {classes,groups,level,row,enabled:!!rows.length,wp:Math.max(0,wp+(row.wp??0)),nw:Math.max(0,nw+(row.nw??0)),penalty:Math.min(...rows.map(r=>r[2]),6),
   bonus:rows.length?intelligence(score(a,"intelligence")).languages:0};
 }
 const extraCost=name=>weapons.get(name)?.category==="Bow"?2:1;
+const detailed=/^(Languages,|Riding,|Animal Training|Animal Lore|Artistic Ability|Ancient History|Local History|Musical Instrument|Religion|Survival|Reading\/Writing)/;
+// Skills that cost no slot: tracking for rangers and whatever a kit or priesthood teaches.
+function freeSkills(b){
+ return [...(b.classes.includes("Ranger")?["Tracking"]:[]),...b.row.skills].map((text,i)=>{
+  const [name,detail=""]=text.split(":");
+  return {name,detail,index:-1-i};
+ });
+}
+const specialist=b=>b.classes.length===1&&(b.classes[0]==="Fighter"||!!b.row.specialize);
 // Keep the first specialty in the original field for existing actors.
 const specialties=p=>[...new Set([p.specialty,...(p.additionalSpecialties??[])].filter(Boolean))];
 function entries(a,data){
- const b=limits(a),ranger=b.classes.includes("Ranger");
+ const b=limits(a),ranger=b.classes.includes("Ranger"),given=freeSkills(b);
  const options=skills.map(s=>{
   const cross=![...s.groups].some(g=>b.groups.includes(g));
-  const free=ranger&&s.name==="Tracking";
-  const mod=s.mod+(s.name==="Tracking"?(ranger?Math.floor(classLevel(a,"Ranger")/3):-6):0);
+  const free=!detailed.test(s.name)&&given.some(g=>g.name===s.name);
+  const mod=s.mod+(s.name==="Tracking"?(ranger?Math.floor(classLevel(a,"Ranger")/3):-6):0)+(b.row.bonus?.[s.name]??0);
   return {...s,free,cross,cost:free?0:s.slots+Number(cross),mod};
  });
  const list=data.nonweapon.map((v,index)=>({...v,index}));
- if(ranger&&!list.some(v=>v.name==="Tracking"))list.unshift({name:"Tracking",index:-1,detail:"",rank:0});
+ const missing=[];
+ for(const g of given){
+  const same=list.filter(v=>v.name===g.name&&!v.free);
+  const own=same.find(v=>!g.detail||v.detail.toLowerCase()===g.detail.toLowerCase())??same.find(v=>!v.detail);
+  if(own)own.free=true;
+  else missing.push({...g,rank:0,free:true});
+ }
+ list.unshift(...missing);
  const known=list.map(v=>{
   const s=options.find(o=>o.name===v.name);
   if(!s)return null;
-  return {...s,...v,spent:s.cost+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
+  return {...s,...v,free:!!v.free,spent:(v.free?0:s.slots+Number(s.cross))+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
  }).filter(Boolean);
  const selected=specialties(data);
- const wpUsed=data.weapons.length+selected.reduce((sum,n)=>sum+extraCost(n),0);
+ const wpUsed=data.weapons.length+selected.reduce((sum,n,i)=>sum+(!i&&b.row.specialize==="free"?0:extraCost(n)),0);
  const nwUsed=known.reduce((n,v)=>n+v.spent,0);
- const left=b.bonus-Math.max(0,wpUsed-b.wp)-Math.max(0,nwUsed-b.nw);
- const trained=data.weapons.map(name=>({name,legal:legal(b.classes,name),special:selected.includes(name),
-  canSpecialize:a.system.identity.className==="Fighter"&&!selected.includes(name),extra:extraCost(name)}));
- const choices=weaponNames.filter(n=>legal(b.classes,n)&&!data.weapons.includes(n));
- return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:Math.max(0,b.wp-wpUsed)+left,nwLeft:Math.max(0,b.nw-nwUsed)+left,
-  invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||selected.length>0&&!a.system.identity.dual&&a.system.identity.className!=="Fighter"};
+ let wpLeft=b.wp-wpUsed,nwLeft=b.nw-nwUsed;
+ // Some kits may pay for one kind of training with the slots of the other.
+ const moved=b.row.swap?Math.min(Math.max(0,wpLeft),Math.max(0,-nwLeft)):b.row.swapBack?-Math.min(Math.max(0,nwLeft),Math.max(0,-wpLeft)):0;
+ wpLeft-=moved;nwLeft+=moved;
+ const left=b.bonus-Math.max(0,-wpLeft)-Math.max(0,-nwLeft);
+ wpLeft=Math.max(0,wpLeft);nwLeft=Math.max(0,nwLeft);
+ const trained=data.weapons.map(name=>({name,legal:legal(b.classes,name,b.row),special:selected.includes(name),
+  canSpecialize:specialist(b)&&!selected.includes(name),extra:!selected.length&&b.row.specialize==="free"?0:extraCost(name)}));
+ const choices=weaponNames.filter(n=>legal(b.classes,n,b.row)&&!data.weapons.includes(n));
+ return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.row.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.row.swap?wpLeft:0),
+  invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||selected.length>0&&!a.system.identity.dual&&!specialist(b)};
 }
 export const proficiencyView=a=>entries(a,a.system.proficiencies);
 export function purchase(a,action,key,detail="",gm=false){
@@ -157,11 +182,11 @@ export function purchase(a,action,key,detail="",gm=false){
   if(data.specialty)data.additionalSpecialties.push(key);else data.specialty=key;
  }
  else if(action==="learn"&&view.options.some(o=>o.name===key&&!o.free)){
-  if(detail&&!/^(Languages,|Riding,|Animal Training|Artistic Ability|Ancient History|Local History|Musical Instrument|Religion|Survival|Reading\/Writing)/.test(key))detail="";
+  if(detail&&!detailed.test(key))detail="";
   if(view.known.some(o=>o.name===key&&o.detail.toLowerCase()===detail.toLowerCase()))throw Error("Already learned. Use +1 to improve.");
   data.nonweapon.push({name:key,detail,rank:0});
  }else if(action==="improve"&&v?.ability){
-  if(v.index===-1)data.nonweapon.push({name:v.name,detail:"",rank:1});
+  if(v.index<0)data.nonweapon.push({name:v.name,detail:v.detail,rank:1});
   else data.nonweapon[v.index].rank++;
  }else throw Error("Invalid proficiency choice.");
  if(!correction&&(!view.enabled||entries(a,data).invalid))throw Error("Check available slots and class restrictions.");
@@ -196,13 +221,13 @@ function weaponTraining(a,item,projectile=false,pointBlank=false){
  if(!data||!item||a.system.training.transformed||a.type==="npc"&&!data.weapons.length)return neutral;
  const b=limits(a),name=weaponKey(item);
  if(!b.enabled||!name)return neutral;
- const trained=data.weapons.filter(n=>legal(b.classes,n));
+ const trained=data.weapons.filter(n=>legal(b.classes,n,b.row));
  if(!trained.includes(name)){
   const similar=related.some(set=>set.includes(name)&&trained.some(n=>set.includes(n)));
   return {...neutral,label:similar?"Related":"Untrained",hit:-(similar?Math.ceil(b.penalty/2):b.penalty)};
  }
- if(!specialties(data).includes(name)||!b.classes.includes("Fighter"))return {...neutral,label:"Proficient"};
- const tier=classLevel(a,"Fighter")>=13?2:classLevel(a,"Fighter")>=7?1:0;
+ if(!specialties(data).includes(name)||!b.classes.includes("Fighter")&&!b.row.specialize)return {...neutral,label:"Proficient"};
+ const rank=classLevel(a,b.classes.includes("Fighter")?"Fighter":"warrior"),tier=rank>=13?2:rank>=7?1:0;
  const category=weapons.get(name)?.category??item.system.category;
  const melee=!projectile&&["Melee","Long sword","Short sword"].includes(category);
  const bow=category==="Bow",cross=category==="Crossbow";

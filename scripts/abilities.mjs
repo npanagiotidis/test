@@ -1,5 +1,6 @@
 import {immobile as isImmobile} from "./conditions.mjs";
 import {family} from "./core.mjs";
+import {calling} from "./calling.mjs";
 // PHB Tables 1–6. Scores are evaluated after racial effects and temporary changes.
 const clamp=n=>Math.min(25,Math.max(1,n));
 export function score(a,key){
@@ -70,7 +71,7 @@ export function defense(a,deny=false){
  if(a.system.training.transformed)return 0;
  const mod=dexterity(score(a,"dexterity")).ac;
  const immobile=isImmobile(a);
- return deny||immobile||a.system.training.bedDays>0?Math.max(0,mod):mod;
+ return deny||immobile||calling(a).noDex||a.system.training.bedDays>0?Math.max(0,mod):mod;
 }
 export function hpMaximum(s,loss=0){
  const raw=s.training.hitDiceLog?.trim();
@@ -78,7 +79,7 @@ export function hpMaximum(s,loss=0){
  const rolls=raw.split(/[ ,]+/).map(Number);
  if(rolls.length>10||rolls.some(v=>!Number.isInteger(v)||v<1||v>12))throw Error("Enter 1–10 raw Hit Dice, separated by spaces or commas.");
  const c=constitution(s.abilities.constitution.value+s.abilities.constitution.temporary-loss,warrior({system:s}));
- return Math.max(1,rolls.reduce((sum,v)=>sum+Math.max(1,Math.max(c.minimum,v)+c.hp),s.training.fixedHP||0));
+ return Math.max(1,rolls.reduce((sum,v)=>sum+Math.max(1,Math.max(c.minimum,v)+c.hp),(s.training.fixedHP||0)+(calling({system:s}).hp??0)*(s.identity.level??1)));
 }
 export function regenerate(a,turns,excluded){
  const rate=constitution(score(a,"constitution"),warrior(a)).regen;

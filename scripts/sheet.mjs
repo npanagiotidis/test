@@ -39,10 +39,11 @@ import {rules,inventoryRows,relocate,storageView,containers} from "./load.mjs";
 import {bindStash,store} from "./stash.mjs";
 import {equip,worn,equipmentAC,weaponDamage} from "./items.mjs";
 import {conditionRows,conditions} from "./conditions.mjs";
-import {setSheetHP,conditionAction,connect,dispatch,usePower,actionLocal,playView,blocked} from "./play.mjs";
+import {setSheetHP,conditionAction,connect,dispatch,castGrant,usePower,actionLocal,playView,blocked} from "./play.mjs";
 import {family,sightRange,innateMR} from "./core.mjs";
 import {visionEffect,rollLineage,features,activate} from "./traits.mjs";
 import {magicView,spellAction,preparedSpell,trimDrainedSpells} from "./magic.mjs";
+import {calling,kitChoices,faithChoices,totals} from "./calling.mjs";
 import {stats,saves,alignments,races,raceIssue,options,progression,ancestry} from "./core.mjs";
 const {api,sheets}=foundry.applications;
 const warn=msg=>ui.notifications.warn(msg);
@@ -63,7 +64,7 @@ export async function abilityRoll(a,cmd,root){
  }
  if(cmd==="reaction"){
   const stance=root.querySelector("[data-stance]").value;
-  const bonus=view.cha.reaction+a.system.training.reaction+Number(root.querySelector("[data-social]").value);
+  const bonus=view.cha.reaction+a.system.training.reaction+(calling(a).reaction??0)+Number(root.querySelector("[data-social]").value);
   const roll=await die("2d10 - ("+bonus+")");
   return post(a,roll,"Reaction · "+stance+" · "+reaction(roll.total,stance));
  }
@@ -93,6 +94,10 @@ function portraitPatch(a,img){
 }
 async function die(formula){return new Roll(formula).evaluate()}
 export function saveBonus(a,k){
+ const row=calling(a);
+ return raceSave(a,k)+(row.save??0)+(k==="spell"?row.magicSave??0:k==="poison"?row.poison??0:0);
+}
+function raceSave(a,k){
  const {race:profile,className}=a.system.identity;
  const race=family(profile);
  if(profile==="Deep Gnome")return k==="poison"?2:3;
@@ -116,7 +121,17 @@ async function saving(a,k,bonus=0,nonmagical=false){
  return ok;
 }
 connect(preparedSpell,saving,(a,k,mod)=>({target:dancing(a)?20:a.system.combat.saves[k==="poison"?"paralyzation":k],bonus:dancing(a)?0:mod+(a.system.training.save??0)+saveBonus(a,k)}),trimDrainedSpells);
+// Kits and priesthoods: players choose one that fits, the GM may overrule the requirements.
+function callingPatch(a,key,value){
+ const {kit,faith,race,alignment,className}=a.system.identity,isKit=key==="identity.kit",old=isKit?kit:faith;
+ if(!game.user.isGM&&old&&a.system.identity.level>1)throw Error("Only the GM may replace a kit or priesthood.");
+ const pick=value&&(isKit?kitChoices:faithChoices)(totals(a.system.abilities),race,alignment,className).find(c=>c.key===value);
+ if(value&&!pick)throw Error("Choose an option for this class.");
+ if(pick?.issue&&!game.user.isGM)throw Error("Requires "+pick.issue);
+ return {"system.identity.kit":isKit?value:"","system.identity.faith":isKit?"":value};
+}
 async function choose(a,key,value){
+ if(["identity.kit","identity.faith"].includes(key))return a.update(callingPatch(a,key,value));
  const base=a.toObject().system;
  const id=base.identity;
  const changes={};
@@ -137,6 +152,8 @@ async function choose(a,key,value){
   changes["system.identity.paths"]=[];
   changes["system.identity.hpCarry"]=0;
   changes["system.identity.rankApproval"]=0;
+  changes["system.identity.kit"]="";
+  changes["system.identity.faith"]="";
   changes["system.magic.prepared"]=[];
   changes["system.magic.open"]=false;
   changes["system.magic.rested"]=false;
@@ -196,6 +213,9 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    races:Object.keys(races).map(n=>select(n,raceIssue(base.abilities,n))),
    classes:options(base.abilities,id.race,id.alignment).map(c=>({...select(c.name,c.issue),limit:c.limit})),
    aligns:alignments.map(n=>select(n)),
+   kits:career(a).split||id.dual?[]:kitChoices(totals(s.abilities),id.race,id.alignment,id.className).map(c=>({...c,selected:c.key===id.kit,barred:!!c.issue&&!game.user.isGM})),
+   faiths:career(a).split||id.dual?[]:faithChoices(totals(s.abilities),id.race,id.alignment,id.className).map(c=>({...c,selected:c.key===id.faith,barred:!!c.issue&&!game.user.isGM})),
+   calling:calling(a).name?(calling(a).title??calling(a).name):"",
    stats:stats.map(key=>({key,label:key.slice(0,3).toUpperCase(),...base.abilities[key],total:score(a,key)})),
    saves:saves.map((key,i)=>({key,label:saveNames[i],value:base.combat.saves[key],total:s.combat.saves[key],bonus:saveBonus(a,key)})),
    actions:r?.system.actions,traits:r?.system.rules,elf:r?.name==="Elf",
@@ -427,6 +447,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     if(cmd==="firstAid")return await dispatch(a,{name:"First Aid"});
     if(cmd==="retreat")return await dispatch(a,{name:"Other",retreat:arg});
     if(cmd==="classAction")return await dispatch(a,{name:arg});
+    if(cmd==="use"&&arg.startsWith("grant:"))return await castGrant(a,arg);
     if(cmd==="use")return await dispatch(a,arg==="hands"?{name:"Lay on Hands"}:{name:arg.slice(6),innate:true});
     if(cmd==="portrait")new foundry.applications.apps.FilePicker({type:"image",current:a.img,callback:img=>a.update(portraitPatch(a,img))}).render({force:true});
     if(cmd==="psionic")await activate(a,cmd,[number("powerScore"),number("powerCost")]);

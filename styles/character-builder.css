@@ -49,3 +49,5 @@
  .adnd-builder-window .native-builder main{padding:10px}
  .adnd-builder-window .native-builder .cb-line label{flex-basis:100%}
 }
+.adnd-builder-window .native-builder label+.cb-line{margin-top:12px}
+.adnd-builder-window .native-builder .cb-notes{margin:0 0 12px;padding-left:18px;display:grid;gap:3px;font-size:.92em}

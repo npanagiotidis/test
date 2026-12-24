@@ -1,0 +1,137 @@
+// Character kits from the Complete Handbooks. Notes are short reminders in our own words.
+// Rows: name, minimum scores, alignments, free proficiencies ("Skill:detail"), extra slots and rules the system applies.
+const S="strength",D="dexterity",C="constitution",I="intelligence",W="wisdom",H="charisma";
+const ride="Riding, Land-based:Horse";
+const good=["LG","NG","CG"],lawful=["LG","LN","LE"],chaotic=["CG","CN","CE"],all=["LG","NG","CG","LN","N","CN","LE","NE","CE"];
+const except=(...out)=>all.filter(a=>!out.includes(a));
+export const kits={};
+function kit(group,name,min={},rest={}){
+ const key=group+":"+name;
+ kits[key]={key,group,name,min,align:null,classes:[group],skills:[],powers:[],notes:[],without:[],...rest};
+}
+// The Complete Fighter's Handbook
+const F="Fighter";
+kit(F,"Amazon",{},{skills:["Riding, Land-based","Animal Training"],notes:["Learns spear and long bow first, and specializes only in those","+3 to hit and damage on the first blow against a man who underestimates her","-3 reactions in male-dominated societies"]});
+kit(F,"Barbarian",{[S]:15},{skills:["Endurance"],notes:["Good reactions become 3 better, bad reactions (14 or more) 3 worse"]});
+kit(F,"Beast-Rider",{},{skills:["Animal Training","Riding, Land-based"],notes:["Choose one mount species. +5 reactions with it.","-3 reactions outside own culture","Loss of the mount hurts: 2d6 damage and a save vs spell"]});
+kit(F,"Berserker",{[S]:15},{skills:["Endurance"],notes:["Can go berserk after a turn of preparation. The GM runs the rage.","+3 reactions among tribes with berserkers, -3 elsewhere"]});
+kit(F,"Cavalier",{[S]:15,[D]:15,[C]:15,[I]:10,[W]:10},{classes:[F,"Paladin"],align:good,races:["Human","Elf","Half-Elf"],skills:[ride,"Etiquette"],notes:["Learns a lance and a sword first. Starts with a charger.","+1 with the lance when mounted, +1 with a chosen sword from level 3, +1 with a chosen horseman's weapon from level 5. Each grows by 1 every six levels.","Immune to fear. +4 to saves against magic that affects the mind.","Must charge rather than shoot, and seek the strongest foe","+3 reactions in own culture"]});
+kit(F,"Gladiator",{},{skills:["Charioteering","Tumbling"],specialize:"free",notes:["Specializes in one weapon at no slot cost","Often recognized, for better or worse"]});
+kit(F,"Myrmidon",{[S]:12,[C]:12},{skills:["Ancient History:Military","Fire-building"],specialize:"free",notes:["Specializes in one weapon at no slot cost","Serves an employer or army and may be called to duty"]});
+kit(F,"Noble Warrior",{},{skills:["Etiquette","Heraldry",ride],notes:["May ask for shelter as a noble","Must live well and pay for quality"]});
+kit(F,"Peasant Hero",{},{nw:2,notes:["Spend the 2 extra slots on agriculture or fishing, and weather sense or animal lore","Own people give shelter","Starts poor. Expected to help the community."]});
+kit(F,"Pirate",{},{skills:["Rope Use","Seamanship"],notes:["Wanted by the law"]});
+kit(F,"Outlaw",{},{skills:["Direction Sense","Fire-building"],notes:["Wanted by the law"]});
+kit(F,"Samurai",{[S]:13,[W]:13,[C]:13},{align:lawful,skills:["Etiquette",ride],notes:["Lives by a strict code of honor and serves a lord"]});
+kit(F,"Savage",{[S]:11,[C]:15},{skills:["Direction Sense","Weather Sense","Endurance","Survival"],notes:["One tribal power a day, chosen with the GM at creation","-2 reactions in civilized lands"]});
+kit(F,"Swashbuckler",{[D]:13,[I]:13},{skills:["Etiquette","Tumbling"],wp:2,groups:"R",lightAC:2,notes:["Spend the 2 extra weapon slots on light dueling swords","AC 2 better in leather, padded or no armor","+2 reactions from the opposite sex","Trouble and challengers find you"]});
+kit(F,"Wilderness Warrior",{[C]:13},{skills:["Survival","Endurance"],notes:["+5 to survival checks in the home land"]});
+// The Complete Paladin's Handbook
+const P="Paladin";
+kit(P,"True Paladin",{},{notes:["The standard paladin. No changes."]});
+kit(P,"Chevalier",{},{notes:["Noble birth or service at court","May claim sanctuary in allied strongholds","Obeys higher-ranking Chevaliers and attends court"]});
+for(const sphere of ["Charm","Guardian","Sun"])kit(P,"Divinate ("+sphere+")",{},{spheres:{major:[sphere]},notes:["Prays for spells of the "+sphere+" sphere too","Must learn religion. An hour of meditation every day.","Tithe 20%"]});
+kit(P,"Envoy",{[I]:12},{skills:["Etiquette"],fixed:{wp:()=>2},reaction:2,notes:["Two weapon slots for the whole career","+2 reactions from everyone. Diplomatic privileges abroad."]});
+kit(P,"Equerry",{[W]:14},{fixed:{wp:l=>3+Math.floor(l/3)},notes:["One of the first weapons must be a lance","Judges the worth of mounts with a Wisdom check. Chosen mounts have 2 more HP per die.","-2 to attacks, saves and checks while parted from the bonded mount"]});
+kit(P,"Errant",{},{notes:["Skilled at jousting","No liege to obey and no support"]});
+kit(P,"Expatriate",{},{notes:["+2 reactions from common folk, -2 from those in power"]});
+kit(P,"Ghosthunter",{},{without:["hands","cure","disease","spells"],turnLevel:l=>l,powers:["1x3+5 p.Remove Paralysis","5+5 p.Dispel Evil"],notes:["Turns undead as a cleric of the same level","95% immune to paralysis by undead","No laying on of hands, curing, disease immunity or spells"]});
+kit(P,"Inquisitor",{[I]:11},{without:["hands","cure","turn","spells"],powers:["3+3<6 p.Dispel Magic"],notes:["Dispels evil magic only. Detects evil magic at will.","Resists illusions 80% plus 1% per level, up to 95%. 90% immune to possession and mind control.","No laying on of hands, curing, turning or spells"]});
+kit(P,"Medician",{[I]:10},{skills:["Healing"],healing:1,fixed:{wp:l=>1+(l>=3)+(l>=6),nw:l=>1+(l>=3)+(l>=6)},notes:["Healing checks at +1. They restore 1d4 HP within three rounds.","One weapon and one skill slot at levels 1, 3 and 6 only","Must study 2 to 5 weeks every year"]});
+kit(P,"Militarist",{[D]:12,[C]:12},{skills:[ride],swapBack:1,notes:["+1 damage with a preferred weapon. Attacks better when mounted.","Half of the skill slots must go to weapons","An hour of practice every day"]});
+kit(P,"Skyrider",{},{skills:["Riding, Airborne"],notes:["+1 to melee attacks when airborne","Mourns a lost mount: -2 to attacks and checks"]});
+kit(P,"Squire",{},{notes:["Serves a master, who shares the blame and gives the orders"]});
+kit(P,"Votary",{},{track:["","","","","","1","2","21","32","321","421","422","4221","4321","4421","4431","4432","4433","4443","4444"],castFrom:6,notes:["Prays for spells from level 6","+4 to hit followers of one hated faith","Tithe 50%. No stronghold or hirelings."]});
+kit(P,"Wyrmslayer",{[S]:14,[D]:10,[C]:10},{weapons:["Heavy horse lance","Medium horse lance","Awl pike","Bardiche","Glaive-guisarme","Spetum","Long sword","Two-handed sword","Trident"],skills:["Animal Lore:Dragons"],notes:["Choose one kind of evil dragon. Weapon damage against it rises by your level.","Immune to its fear, +4 against the fear of other evil dragons","Speaks the tongues of evil dragons","Must attack the chosen foe first"]});
+// The Complete Ranger's Handbook
+const R="Ranger";
+kit(R,"Beastmaster",{},{steps:{4:5},notes:["Mind link with animals within 30 ft","Animals join as henchmen. Their wounds hurt: -2 to rolls next round.","-1 reactions"]});
+kit(R,"Explorer",{[I]:12},{skills:["Survival:Any land"],notes:["May learn twice the usual number of languages","Senses the way to a distant place","Animals save at +2 against empathy"]});
+kit(R,"Falconer",{},{skills:["Animal Training:Falcons"],notes:["Starts with a falcon and trains it further than others","Grieves for a lost falcon: -2 to attacks and checks for weeks"]});
+kit(R,"Feralan",{[S]:14,[C]:15},{align:["NG","CG"],steps:{3:10,4:10},only:["Animal"],track:["","","","","","","","1","1","2","2","21","21","22","22","32","32","32","32","32"],cast:[0,0,0,0,0,0,0,1,1,2,2,3,3,4,4,5,5,5,5,5],nw:1,reaction:-3,notes:["Spend the extra slot on hunting or fishing","May enter a rage after first blood. The GM runs it.","Animal sphere only","-3 reactions from people"]});
+kit(R,"Forest Runner",{[H]:12},{steps:{3:5,4:5},notes:["Once a day a speech lifts companions' morale and first attack","Hunted by the authorities","+1 reactions from good and neutral peasants"]});
+kit(R,"Giant Killer",{[S]:15,[D]:15},{giants:1,notes:["Giants attack you at -4","+1 damage per level against giants. Add it in the damage bonus.","Tracks giants only"]});
+kit(R,"Greenwood Ranger",{},{races:["Human"],skills:["Herbalism"],steps:{3:-5},noDex:1,powers:["1x0 p.Speak With Plants"],notes:["Needs sunlight instead of food","No Dexterity bonus to AC","Fire: attackers +4, +1 damage per die, your saves -4"]});
+kit(R,"Guardian",{},{nw:1,spheres:{minor:["Protection"]},powers:["1x3 p.Detect Evil"],notes:["Spend the extra slot on hunting or fishing","Minor access to the Protection sphere","Powers work in the chosen domain only. Bless and commune with nature once a week there.","Must not abandon the domain"]});
+kit(R,"Justifier",{[S]:14,[D]:14},{align:["LG"],races:["Human"],skills:["Survival"],nw:-2,specialize:true,steps:{3:5,4:5},track:["","","","","","","","","","1","2","21","22","221","222","322","322","322","322","322"],castFrom:10,castMax:7,notes:["May specialize in one weapon at the normal cost","Studies a foe to win a tactical advantage","One skill slot at the start. Spells from level 10."]});
+kit(R,"Mountain Man",{[S]:14,[C]:15},{skills:["Mountaineering"],steps:{3:-5,4:-5},reaction:-1,track:["","","","","","","","","","1","1","2","2","21","21","22","22","22","22","22"],cast:[0,0,0,0,0,0,0,0,0,1,1,2,2,3,3,4,4,4,4,4],notes:["+2 to saves vs death that would kill","A blow to 0 HP or less leaves 1 HP on a Constitution check","-1 reactions, -2 from nobles. Spells from level 10."]});
+kit(R,"Pathfinder",{},{skills:["Direction Sense"],notes:["When 20 ft ahead, the party gets lost 10% less often and travels faster"]});
+kit(R,"Sea Ranger",{[I]:12},{skills:["Seamanship","Swimming"],without:["stealth"],notes:["Tracks ships and sea creatures. Tracking on land is halved.","Smells land within 50 miles","No moving silently or hiding"]});
+for(const sphere of ["Divination","Healing","Protection","Weather"])kit(R,"Seeker ("+sphere+")",{[W]:15},{skills:["Religion"],spheres:{major:[sphere]},track:["","","","","","1","2","21","22","221","321","322","3321","3331","4431","4432","4432","4432","4432","4432"],castFrom:6,castMax:11,notes:["Spells from level 6, with the "+sphere+" sphere too","May use a druid's magic staves","An hour of meditation every day. Never harms the sacred animal."]});
+kit(R,"Stalker",{[I]:14},{races:["Human"],steps:{3:10,4:10},notes:["Tracks and hides in towns and dungeons at the full chance","May hide in heavier armor. The GM adjusts the roll."]});
+kit(R,"Warden",{[H]:12},{align:except(...chaotic),notes:["Paid 30 to 50 gp a month plus 10 gp per level","+2 reactions from people of rank when acting for the overlord","Answers to an overlord"]});
+// The Complete Thief's Handbook
+const T="Thief";
+kit(T,"Acrobat",{[S]:12,[D]:14},{skills:["Jumping","Tightrope Walking","Tumbling"],bonus:{Jumping:1,"Tightrope Walking":1,Tumbling:1},notes:["+1 to jumping, tumbling and tightrope checks"]});
+kit(T,"Adventurer",{},{notes:["No changes. A thief of all trades."]});
+kit(T,"Assassin",{[S]:12,[D]:12,[I]:11},{weapons:"any",skills:["Disguise"],points:[40,20],notes:["May learn any weapon","Identifies poisons: 5% per level plus Intelligence","40 skill points at level 1, then 20 a level","-4 reactions when the trade is known"]});
+kit(T,"Bandit",{[S]:10,[C]:10},{skills:["Survival"],notes:["+1 to surprise others in the wild","-2 reactions when known"]});
+kit(T,"Beggar",{},{nw:3,notes:["The extra slots stand for the kit's many street skills. Agree them with the GM.","-2 reactions, except from thieves","Starts with 3d4 gp only. Remove the rest."]});
+kit(T,"Bounty Hunter",{[S]:11,[D]:11,[C]:11,[I]:11,[W]:11},{weapons:"any",skills:["Tracking"],notes:["May learn any weapon. Weapons unusual for thieves should take two slots."]});
+kit(T,"Buccaneer",{},{skills:["Seamanship"],notes:["Climbing +5% with ropes, -10% without. Use the modifier."]});
+kit(T,"Burglar",{[S]:10,[D]:13},{notes:["Specialist in locks, traps and silence"]});
+kit(T,"Cutpurse",{},{notes:["May guess the class and level of a mark","Little respect among thieves"]});
+kit(T,"Fence",{[I]:12},{skills:["Appraising"],notes:["+3 reactions from thieves","Needs a steady home base"]});
+kit(T,"Investigator",{},{notes:["Solves crimes for guards or private clients"]});
+kit(T,"Scout",{},{skills:["Direction Sense","Tracking"],notes:["Wilderness: +10% to move silently and hide, better surprise. Use the modifier.","City: -5% to all thief skills"]});
+kit(T,"Smuggler",{},{notes:["+1 to surprise rolls"]});
+kit(T,"Spy",{[I]:11},{skills:["Disguise"],notes:["Works under cover for a patron"]});
+kit(T,"Swashbuckler",{[S]:13,[D]:13,[I]:13,[H]:13},{skills:["Etiquette","Tumbling"],wp:1,notes:["Spend the extra slot on the weapon of choice","Disarm with that weapon: initiative +1, attack -4","Trouble and challengers find you"]});
+kit(T,"Swindler",{[H]:12},{notes:["Lives by tricks and quick talk"]});
+kit(T,"Thug",{[S]:12,[C]:12},{wp:1,weapons:"any",hit:1,points:[40,30],notes:["+1 to hit","Weapons unusual for thieves should take two slots","40 skill points at level 1"]});
+kit(T,"Troubleshooter",{},{notes:["Tests defenses and hunts other thieves"]});
+// The Complete Bard's Handbook
+const B="Bard";
+kit(B,"True Bard",{},{notes:["The standard bard. No changes."]});
+kit(B,"Blade",{[D]:13},{skills:["Blind-fighting","Juggling","Local History","Reading/Writing"],notes:["Flashy displays with weapons can awe onlookers","Cannot use written magic items at level 10"]});
+kit(B,"Charlatan",{},{skills:["Disguise","Forgery","Gaming"],notes:["After 1d10 rounds of talk may charm a small group. They save vs paralyzation."]});
+kit(B,"Gallant",{},{align:except("NE"),skills:["Dancing","Etiquette","Languages, Ancient"],hp:1,notes:["+1 HP per level","Rerolls a failed save that would kill","A squire arrives at level 5. No stronghold or followers."]});
+kit(B,"Gypsy-Bard",{},{align:except("LN"),skills:["Dancing","Direction Sense","Languages, Modern:Own tongue","Musical Instrument","Animal Handling","Animal Lore","Animal Training","Riding, Land-based"],powers:["5 p.Animal Friendship"],notes:["Gains further daily powers over animals at levels 10 and 15","Climbs trees at the full chance, other surfaces at -25%"]});
+kit(B,"Herald",{},{skills:["Etiquette","Heraldry","Local History","Reading/Writing"],notes:["Hears twice as many rumors. A Charisma check tells if one is true.","Half of the skill slots must go to languages"]});
+kit(B,"Jester",{[D]:14},{align:chaotic,skills:["Dancing","Juggling","Tumbling"],save:1,notes:["Fool's luck: +1 to saves here. Add +1, or 5%, to other rolls by hand."]});
+kit(B,"Jongleur",{[D]:14},{skills:["Juggling","Jumping","Tightrope Walking","Tumbling"],notes:["Catches or deflects missiles by juggling","Jumps as if twice the level","Cannot use written magic items at level 10"]});
+kit(B,"Loremaster",{[I]:14,[W]:14},{skills:["Ancient History","Languages, Ancient","Navigation","Reading/Writing"],notes:["Knows legends and works out strange magic items"]});
+kit(B,"Meistersinger",{},{skills:["Animal Lore","Musical Instrument","Singing","Survival"],notes:["Wins an animal companion at levels 1, 5 and 10","No followers or stronghold"]});
+kit(B,"Riddlemaster",{[I]:15},{skills:["Artistic Ability:Riddles","Languages, Modern","Reading/Writing"],notes:["An Intelligence check points to the better of several choices, -1 for each earlier use that day"]});
+kit(B,"Skald",{},{skills:["Ancient History","Local History","Singing"],notes:["War chant inspires allies within 10 ft per level. Start three rounds before battle.","No reading or writing at the start. It costs double later."]});
+kit(B,"Thespian",{},{skills:["Disguise"],notes:["Acts wounds, faints and other roles convincingly"]});
+// The Complete Priest's Handbook, for clerics without a specialty priesthood
+const K="Cleric";
+kit(K,"Amazon",{},{also:["Spear","Long bow"],skills:["Riding, Land-based","Animal Training"],notes:["+3 to hit and damage on the first blow against a man who underestimates her","May learn spear and long bow"]});
+kit(K,"Barbarian",{},{skills:["Endurance"],notes:["+1 reactions, +3 in own culture, -3 from those in power","Berserkers rage in half the time beside this priest"]});
+kit(K,"Fighting-Monk",{},{skills:["Tumbling"],wp:-1,notes:["Specializes in punching, wrestling or martial arts. The GM runs it.","Wears no armor"]});
+kit(K,"Nobleman",{},{skills:["Etiquette","Heraldry","Riding, Land-based"],notes:["May ask for shelter as a noble","Pays at least double for everything"]});
+kit(K,"Outlaw",{},{skills:["Religion"],notes:["Answers to no church","The regular priesthood opposes you"]});
+kit(K,"Pacifist",{},{weapons:[],skills:["Etiquette"],reaction:2,notes:["Raise Charisma by 2, up to 18, on the sheet","+2 reactions","No weapons or armor. Harming a creature costs all spells for a month."]});
+kit(K,"Peasant",{},{nw:2,notes:["Spend the 2 extra slots on agriculture or fishing, and weather sense or animal lore","+2 reactions from peasants. Own people give shelter.","Owns little"]});
+kit(K,"Prophet",{},{skills:["Weather Sense"],notes:["May seek one vision a day","-2 reactions"]});
+kit(K,"Savage",{},{nw:2,powers:["1+1 p.Detect Magic"],notes:["Spend the extra slots on direction sense or weather sense, and endurance or survival","Detects magic once a day per level","-2 reactions from civilized people"]});
+kit(K,"Scholar",{[I]:13},{skills:["Reading/Writing"],swap:1,notes:["Weapon slots may pay for skills","+3 reactions from scholars, but one in six is a rival at -6"]});
+// The Complete Druid's Handbook
+const N="Druid";
+kit(N,"Adviser",{},{skills:["Etiquette"],notes:["Lives free at a ruler's court and has the ruler's ear","Becomes a target for the ruler's enemies"]});
+kit(N,"Avenger",{},{skills:["Tracking"],wp:1,reaction:-1,notes:["No henchmen or hirelings before level 13"]});
+kit(N,"Beastfriend",{},{skills:["Animal Training","Animal Handling"],bonus:{"Animal Training":4,"Animal Handling":4,"Animal Lore":4},notes:["+4 to animal skills","Never harms an animal it knows"]});
+kit(N,"Guardian",{},{skills:["Local History"],notes:["+1 reactions from druids of the circle","Bound to protect one place"]});
+kit(N,"Hivemaster",{},{notes:["+4 to saves against insect and spider poison. Webs do not hold you.","+4 to skills that concern insects"]});
+kit(N,"Lost Druid",{},{spheres:{minor:["Necromantic"]},powers:["6 p.Animate Dead"],notes:["Level 6: animates dead animals only, 1 HD per level","-4 reactions from rangers and other druids, who hunt you"]});
+kit(N,"Natural Philosopher",{},{skills:["Ancient History"],swap:1,notes:["Weapon slots may pay for skills","Curious to a fault"]});
+kit(N,"Outlaw",{},{notes:["Hunted by local authorities"]});
+kit(N,"Pacifist",{},{swap:1,notes:["Weapon slots may pay for skills","Soothing words once a day per level calm fear, beasts or crowds","Never harms a person or animal"]});
+kit(N,"Savage",{},{notes:["Tattoos replace the holy symbol","-2 reactions from civilized people"]});
+kit(N,"Shapeshifter",{},{shape:1,notes:["Shapechanges from level 1. Before level 7 the forms may have Hit Dice up to half your level.","Takes each form twice a day. Heals 1d4 HP on return only. Past three a day save vs spell or stay changed."]});
+kit(N,"Totemic Druid",{},{skills:["Tracking"],nw:-1,shape:3,notes:["Takes the totem's form once a day, plus once per three levels, besides the usual forms from level 7","The totem form does not heal","+4 to skills about the totem animal"]});
+kit(N,"Village Druid",{},{skills:["Agriculture"],notes:["+2 reactions in the village, which provides a decent living","One day a week belongs to the village"]});
+kit(N,"Wanderer",{},{skills:["Direction Sense"],notes:["Travels a third faster over land","+1 reactions from bards, rangers and travelers"]});
+// The Complete Wizard's Handbook
+const M="Wizard";
+kit(M,"Academician",{[I]:13,[W]:11},{skills:["Reading/Writing"],notes:["+3 reactions from scholars","-1 to hit on the first melee blow against each foe"]});
+kit(M,"Amazon",{},{bars:["Necromancer","Illusionist"],also:["Spear","Long bow"],skills:["Riding, Land-based","Animal Training"],notes:["May learn spear and long bow","+3 to hit and damage on the first blow against a man who underestimates her"]});
+kit(M,"Anagakok",{},{bars:["Necromancer","Illusionist"],also:["Long bow","Short bow","Harpoon","Javelin","Trident"],skills:["Endurance","Survival","Weather Sense"],notes:["Feeds one person per level in any land","Good fortune for companions once a week","Unharmed by the climate of the homeland"]});
+kit(M,"Militant Wizard",{[S]:13},{bars:["Enchanter","Illusionist"],skills:["Endurance"],also:["Battle axe","Long bow","Short bow","Light crossbow","Mancatcher","Spear","Long sword","Short sword","Broad sword"],wp:1,groups:"W",notes:["The extra slot is for a weapon of the homeland","Bars more schools than usual. Agree them with the GM."]});
+kit(M,"Mystic",{[W]:13},{bars:["Necromancer","Invoker","Conjurer"],skills:["Astrology","Religion"],notes:["Choose one weekly gift at creation: feign death, spirit form or levitate self. The GM tracks it.","Two hours of meditation at the same time every day"]});
+kit(M,"Patrician",{},{skills:["Etiquette","Heraldry","Riding, Land-based"],notes:["Welcome among nobles","Pays 10 to 100% more for everything"]});
+kit(M,"Peasant Wizard",{},{also:["Long bow","Short bow","Spear"],notes:["+2 reactions from peasants. Own people give shelter.","Owns little"]});
+kit(M,"Savage Wizard",{[S]:11,[C]:13},{bars:["Abjurer","Enchanter"],also:["Spear","Blowgun"],nw:2,notes:["Spend the extra slots on direction sense or weather sense, and endurance or survival","Choose one tribal power, such as a weekly talisman against evil","-2 reactions from civilized people"]});
+kit(M,"Witch",{[I]:13,[W]:13,[C]:13},{weapons:[],skills:["Herbalism","Spellcraft"],notes:["Learns no weapons","Starts with detect magic and read magic as well","Once a week each, tracked by the GM: familiar at level 3, sleeping draught at 5, poison at 7, beguiling at 9, flying ointment at 11, curse at 13","Shunned by common folk"]});
+kit(M,"Wu Jen",{[I]:13},{also:["Blowgun","Short bow"],align:except(...lawful),skills:["Etiquette","Artistic Ability"],notes:["+1 to hit with the first weapon learned","From level 4 casts one spell a day at full effect, if it is three levels or more below your own level","Keeps a taboo, and one more every five levels"]});

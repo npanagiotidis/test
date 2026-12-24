@@ -1,3 +1,4 @@
+import {calling} from "./calling.mjs";
 import {drainWarded,reflectsGaze} from "./spell-wards.mjs";
 import {fireWard} from "./potions.mjs";
 import {drainLevel} from "./energy.mjs";
@@ -107,7 +108,7 @@ const gone=(b,api)=>hp(b).value<=0||!!api.isDead?.(b);
 // Reasons a creature ignores an attack before any saving throw.
 function unaffected(a,b,row){
  const key=row.effect,id=a.flags?.[ns]?.bestiaryId;
- if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")))return "disease";
+ if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")&&!calling(b).without.includes("disease")))return "disease";
  if(key==="paralyzed"&&["ghoul-0-0","ghoul-0-1"].includes(id)&&b.system.identity.race==="Elf")return "ghoul paralysis";
  if(key==="death"&&b.system.training.creature==="Undead")return "death effects";
  if(immune(b,key,"natural"))return key;

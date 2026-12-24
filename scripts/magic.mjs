@@ -5,6 +5,7 @@ import {requirements,configureCasting} from "./casting.mjs";
 import {areaShapes,compileRule,configureRule,ruleFor,ruleHint} from "./automation.mjs";
 import {restPatch} from "./party.mjs";
 import {classLevel,classGroup} from "./core.mjs";
+import {calling,grants,prays} from "./calling.mjs";
 import {castHint} from "./spells.mjs";
 import {automatic,dispatch,sourceSpell} from "./play.mjs";
 import {specialist,innate} from "./traits.mjs";
@@ -41,7 +42,7 @@ function capacity(a,kind){
  const path=kind==="wizard"?"Bard":kind==="ranger"?"Ranger":"Paladin";
  const n=classLevel(a,classes(a).includes(path)?path:kind);
  if(classes(a).includes(path)){
-  const track=progression[path];
+  const track=path==="Bard"?progression.Bard:calling(a).track??progression[path];
   const result=Array.from(track[Math.min(track.length,n)-1],Number);
   return path==="Bard"?result.slice(0,intelligence(get("intelligence")).level):result;
  }
@@ -60,8 +61,9 @@ const entries=Object.entries(catalog).flatMap(([kind,levels])=>levels.flatMap((n
    id:kind+"."+ (i+1)+"."+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),
    kind,level:i+1,name
  }})));
-for(const e of [...entries])if(e.kind==="priest"&&access.Ranger[e.level-1]?.includes(e.position)){
- entries.push({...e,kind:"ranger",id:e.id.replace("priest.","ranger.")});
+// Rangers keep their own copies. The extra ones open only through a kit.
+for(const e of [...entries])if(e.kind==="priest"&&e.level<=4){
+ entries.push({...e,kind:"ranger",id:e.id.replace("priest.","ranger."),extra:!access.Ranger[e.level-1]?.includes(e.position)});
 }
 export function librarySpells(){
  return entries.filter(e=>e.kind!=="ranger").map(e=>({...e,
@@ -78,7 +80,7 @@ export function spellNameTaken(name){
 const traditions=a=>{
  const c=a.system.identity.className.split("/");
  return [(c.includes("Mage")||specialist(a)||c.includes("Bard"))&&"wizard",
-  c.some(n=>["Cleric","Druid","Paladin"].includes(n))&&"priest",c.includes("Ranger")&&"ranger"].filter(Boolean);
+  c.some(n=>["Cleric","Druid","Paladin"].includes(n))&&!calling(a).without.includes("spells")&&"priest",c.includes("Ranger")&&"ranger"].filter(Boolean);
 };
 const count=(ids,id)=>ids.filter(v=>v===id).length;
 export function spellResolution(e,builtin=automatic(e.name),rule=!builtin&&ruleFor(e.id)){
@@ -151,11 +153,12 @@ export function magicView(a,showSlots=false){
  const choices=schoolChoices(a);
  const spec=choices.find(v=>v.primary);
  const priest=classes(a).find(c=>["Paladin","Druid","Cleric"].includes(c));
+ const row=calling(a);
  const books=traditions(a).map(kind=>{
   const wizard=kind==="wizard";
   const levels=capacity(a,kind).map((max,i)=>{
    const available=entries.filter(e=>e.kind===kind&&e.level===i+1&&
-     (kind!=="priest"||(priest==="Cleric"?e.cleric:access[priest]?.[i]?.includes(e.position))));
+     (wizard||prays(row,e,kind==="ranger"?!e.extra:priest==="Cleric"?e.cleric:!!access[priest]?.[i]?.includes(e.position))));
    available.push(...custom(a).filter(e=>e.kind===kind&&e.level===i+1));
    const bonus=wizard&&!!spec;
    const own=e=>bonus&&m.schools.includes(e.id+"="+spec.i);
@@ -258,7 +261,7 @@ async function longRest(single=null){
  if(!game.user.isGM)return;
  const selected=single?[]:canvas.tokens.controlled;
  const actors=single?[single]:selected.length?selected.map(t=>t.document.baseActor??t.actor):game.actors.contents;
- const party=[...new Map(actors.filter(a=>a?.type==="character"&&(traditions(a).length||innate(a).length)).map(a=>[a.uuid,a])).values()];
+ const party=[...new Map(actors.filter(a=>a?.type==="character"&&(traditions(a).length||innate(a).length||grants(a).length)).map(a=>[a.uuid,a])).values()];
  if(!party.length)return ui.notifications.warn("No casters or daily powers in this selection.");
  const options=party.map((a,i)=>'<label style="display:block"><input type="checkbox" name="party" value="'+i+'" '+(single||selected.length?"checked":"")+'>'+foundry.utils.escapeHTML(a.name)+'</label>').join("");
  const ids=await foundry.applications.api.DialogV2.prompt({
