@@ -304,6 +304,42 @@ const api={dice:async()=>rolls.shift(),say:async(_,t)=>msgs.push({content:t}),sa
  assert.ok(immobile(b));await play.adjust(a,b,-1);assert.ok(!immobile(b));
  game.time.worldTime=0;
 }
+{ // Heat Metal burns every round and asks for its one save in round five.
+ const [a,b]=fresh(),id="priest.2.heat-metal",cards=()=>msgs.map(m=>m.flags?.[ns]?.areaSave).filter(Boolean);
+ const at=async(round,numbers=[],saved=[])=>{game.time.worldTime=60*round;saves=[...saved];rolls.push(...numbers);await expireSpells();assert.deepEqual([saves,rolls],[[],[]])};
+ const answer=(card,ok,numbers=[])=>{rolls.push(...numbers);return play.applyPlayerSave(a,b,card.name,card.rows[0],ok)};
+ b.hasPlayerOwner=true;let n=cards().length;
+ await cast(a,id,[b]);await at(3,[1,2,3]);assert.equal(cards().length,n);assert.equal(hp(b),94);
+ await at(4,[4]);assert.equal(cards().length,n+1);assert.equal(hp(b),90);
+ const card=cards().at(-1);
+ assert.equal(card.rows[0].category,"spell");assert.equal(card.rows[0].uuid,b.uuid);assert.ok(!effect(b,"Heat Metal burn"));
+ await at(8,[1]);assert.ok(!effect(b,"Heat Metal"));assert.equal(hp(b),89);
+ await answer(card,true);assert.ok(!effect(b,"Heat Metal burn"));
+ await answer(card,false,[5]);assert.equal(hp(b),89);
+ assert.equal(effect(b,"Heat Metal burn").name,"Heat Metal - Hand or foot unusable");
+ assert.equal(effect(b,"Heat Metal burn").toObject().duration.value,5*86400);
+ give(b,"Plate mail",{}).type="armor";
+ await answer(card,false,[2]);assert.match(last(),/Body disabled for 2 day/);
+ await cast(a,"priest.6.heal",[b],{numbers:[1]});assert.ok(!effect(b,"Heat Metal burn"));
+ // A creature without a player rolls by itself.
+ b.hasPlayerOwner=false;b.items.length=0;game.time.worldTime=0;n=cards().length;
+ await cast(a,id,[b]);await at(4,[1,1,1,1],[true]);assert.equal(cards().length,n);assert.ok(!effect(b,"Heat Metal burn"));
+ game.time.worldTime=0;
+}
+{ // Belaborment asks the player each round and waits for the answer.
+ const [a,b]=fresh(),name="Leomund's Lamentable Belaborment";
+ const cards=()=>msgs.map(m=>m.flags?.[ns]?.areaSave).filter(Boolean);
+ await cast(a,"wizard.5.leomund-s-lamentable-belaborment",[b],{saved:[false]});
+ b.hasPlayerOwner=true;const n=cards().length;
+ game.time.worldTime=240;await expireSpells();await expireSpells();
+ assert.equal(cards().length,n+1);assert.equal(cards().at(-1).rows[0].talkStep,3);
+ await play.applyPlayerSave(a,b,name,cards().at(-1).rows[0],true);await new Promise(r=>setTimeout(r,5));
+ assert.equal(cards().length,n+2);assert.equal(cards().at(-1).rows[0].talkStep,4);
+ rolls.push(4);await play.applyPlayerSave(a,b,name,cards().at(-1).rows[0],false);
+ assert.ok(!effect(b,name));assert.ok(effect(b,"Belaborment - wandering"));
+ await play.applyPlayerSave(a,b,name,cards().at(-1).rows[0],false);
+ game.time.worldTime=0;
+}
 { // Spell Turning
  const [a,b]=fresh();
  a.system.abilities.wisdom.value=12;

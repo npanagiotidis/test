@@ -214,6 +214,7 @@ export async function expireSpells(){
     const {advanceSpellDamage}=await import("./play.mjs");
     await advanceSpellDamage(b,e,data);
    }
+   // An unanswered save card keeps the spell in place.
    if(!expired(data)||e.getFlag(ns,"cloudPending"))continue;
    await tracked(b,[],"Spell duration",async()=>{
     if(!b.effects.some(v=>v.id===e.id&&effectData(v)?.id===data.id)||!expired(data))return;

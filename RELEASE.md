@@ -1,6 +1,12 @@
-## AD&D 2nd Edition Native 1.6.0
+## AD&D 2nd Edition Native 1.6.1
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Saving throws in 1.6.1
+
+- **Heat Metal** now asks for its saving throw. In round 5, the last searing round, the target's player gets a **Saving Throw** button in the chat. A failed save disables the body for 1d4 days if the target wears metal armor, otherwise a hand or foot for 2d4 days. The burn appears as an effect on the target and Heal removes it. The GM applies its limits and decides about helmets. As in the Player's Handbook, there is no save when the spell is cast and none against the damage of rounds 2 to 6.
+- **Leomund's Lamentable Belaborment** asks for its later saves with the same button. The spell waits until the player has rolled.
+- Creatures without a player still roll their saves automatically in the chat.
 
 ### Kits and specialty priests in 1.6.0
 
@@ -160,6 +166,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.6.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.6.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.
