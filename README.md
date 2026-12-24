@@ -1,8 +1,12 @@
-# AD&D 2e Native 1.0.8
+# AD&D 2e Native 1.0.9
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
-Foundry VTT 14. Updating from 1.0.7 requires no data conversion.
+Foundry VTT 14. Updating from 1.0.7 or 1.0.8 requires no data conversion.
+
+### Updates in 1.0.9
+
+The system now finds its updates in the test repository. Game rules and world data are unchanged.
 
 ### Spell preparation in 1.0.8
 
@@ -92,7 +96,7 @@ Switching back on resumes saved durations and shifts curse onset and damage dead
 - If a declared target falls while an ordinary attack is waiting, select a standing opponent and use Change target. Check the revised target before rolling again.
 - Hide a target after declaration. Check the player's tracker tooltip and Battle HUD for hidden names.
 
-Foundry VTT 14. Install from the [release manifest](https://github.com/npanagiotidis/adnd2e-native/releases/latest/download/system.json). Back up your world before updating.
+Foundry VTT 14. Install from the [release manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json). Back up your world before updating.
 
 ## Release checks
 

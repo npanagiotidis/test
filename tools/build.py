@@ -1,6 +1,6 @@
 from pathlib import Path
 import json, hashlib, re, zipfile
-base = "https://github.com/npanagiotidis/adnd2e-native/releases"
+base = "https://github.com/npanagiotidis/test/releases"
 out = Path("out")
 out.mkdir(exist_ok=True)
 m = json.loads(Path("system.json").read_text(encoding="utf-8-sig"))

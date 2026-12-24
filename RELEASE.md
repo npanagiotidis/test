@@ -1,6 +1,10 @@
-## AD&D 2nd Edition Native 1.0.8
+## AD&D 2nd Edition Native 1.0.9
 
-Foundry VTT 14. Updating from 1.0.7 requires no data conversion.
+Foundry VTT 14. Updating from 1.0.7 or 1.0.8 requires no data conversion.
+
+### Updates in 1.0.9
+
+The system now finds its updates in the test repository. Game rules and world data are unchanged.
 
 ### Spell preparation in 1.0.8
 
@@ -68,6 +72,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/adnd2e-native/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/adnd2e-native/blob/v1.0.8/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.0.9/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

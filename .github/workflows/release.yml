@@ -1,30 +1,64 @@
 name: Public Foundry release
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: foundry-release
+  group: foundry-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  release:
-    if: github.event.repository.private == false
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Require a new version when released files change
+        run: |
+          tag="v$(node -p "require('./system.json').version")"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git diff --quiet "$tag" HEAD -- system.json '*.hbs' scripts styles lang artwork README.md SETUP.md RELEASE.md || {
+              echo "::error::$tag is already released. Run python3 tools/bump.py with a higher version."
+              exit 1
+            }
+          fi
       - name: Test rules
         run: |
           for test in tests/*.mjs; do node "$test"; done
       - name: Build system
         run: python3 tools/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: system
+          path: out/
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: system
+          path: out
       - name: Release new version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(node -p "require('./system.json').version")"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released."
+            exit 0
+          fi
           gh release create "$tag" out/system.json out/system.zip out/sha256.txt --latest --target "$GITHUB_SHA" --title "$tag" --notes "AD&D 2e Native for Foundry 14"
