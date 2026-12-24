@@ -44,7 +44,7 @@ export async function attack(a,x,tokens,schedule,adjust,naturalName="",injurySav
  do{
   const chain={again:false,bonus};
   const hit=await strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,context);
-  if(hit===true){landed=true;if(onHit)await onHit()}
+  if(hit===true){landed=true;if(onHit)await onHit(chain)}
   if(!chain.again)break;
   if(chain.empty){await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"Extra attack cancelled - no ammunition left."});break}
   bonus=true;
@@ -62,6 +62,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
 
  const gear=naturalName||a.system.training.transformed?null:context.item??worn(a,"weapon");
  let resolved=gear?profile(a,gear,b):null;
+ Object.assign(chain,{gear,ammo:resolved?.ammo,target:b});
  const elementDice=elementalDice(gear,resolved?.ammo);
  let damage=a.system.training.transformed?a.system.training.formDamage:gear?resolved.damage:x.damageRoll;
  const touch=!!naturalName&&damage==="0";
@@ -75,6 +76,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   const actual=await missileTarget(a,target,x);
   if(actual!==target){
    target=actual;b=target.actor;
+   chain.target=b;
    if(gear){resolved=profile(a,gear,b);damage=resolved.damage}
    x={...x,rear:false,side:'auto',height:'auto',denyDex:false,ignoreShield:false,kind:''};
    field=battlefield(a,target,x,gear,resolved?.ammo,true,undefined,water);

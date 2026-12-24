@@ -30,6 +30,7 @@ import {setBleeding} from "./treatment.mjs";
 import {bodies} from "./injuries.mjs";
 import {manageConditions} from "./condition-panel.mjs";
 import {monsterView,editMonster} from "./monster.mjs";
+import {presetOptions,presetPatch,byHitDice} from "./monster-presets.mjs";
 import {reviewXP,reviewedPlan} from "./xp.mjs";
 import {career,rollPath,correctPath,beginDual} from "./careers.mjs";
 import {advancement,levelUp} from "./advancement.mjs";
@@ -84,6 +85,11 @@ export async function abilityCheck(a,key){
 }
 async function post(a,roll,label){
  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
+}
+// A monster's token follows its portrait until the GM gives the token its own image.
+function portraitPatch(a,img){
+ const old=a.prototypeToken?.texture?.src;
+ return {img,...(a.type==="npc"&&(!old||old===a.img||old==="icons/svg/mystery-man.svg")?{"prototypeToken.texture.src":img}:{})};
 }
 async function die(formula){return new Roll(formula).evaluate()}
 export function saveBonus(a,k){
@@ -186,7 +192,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    creation:creation&&a.type==="character"&&!a.isToken,research:researchView(a),scribe:scribe&&a.type==="character"&&!a.isToken,brew:brew&&a.type==="character"&&!a.isToken,itemSaves:itemSavesEnabled(),shopGM:game.user.isGM&&!a.isToken&&!a.hasPlayerOwner&&!a.getFlag?.("adnd2e-native","partyVault"),load:rules(a),npc:a.type==="npc",catalog:catalog.map(({name,type,system:v},index)=>({index,label:name+(v.quantity?" × "+v.quantity:"")+" · "+v.price*(v.quantity??1)/100+" gp"+(v.damageRoll?" · "+v.damageRoll+" / "+v.damageLarge:type==="armor"?" · "+(v.shield?"shield +":"AC ")+v.armorValue:"")})).filter(row=>equipmentAllowed(catalog[row.index])).sort((a,b)=>a.label.localeCompare(b.label)),
    treasureXP:(a.system.identity.dual?a.system.identity.paths.at(-1)?.name==="Thief":a.system.identity.className.split("/").includes("Thief")),battlefield:battlefieldView(),activeSpells:activeSpells(a),moves:maneuverView(a),prof,ab:abilityView(a),wornAC:equipmentAC(a),weapon:worn(a,"weapon")?.name,armor:worn(a,"armor")?.name,feat:features(a),play:playView(a),summoned:s.training.summoned==="Yes",magic,deck,playerSheet,bookOpen:this.bookOpen,person:a.name,portrait:a.img,editable:this.isEditable,
    damageTypes:Object.entries(damageTypes).map(([key,label])=>({key,label,selected:key===s.monster?.breathType})),damageRates:monster?rateRows(s.monster):[],
-   monster,pages:(monster?["Monster",...tabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...tabs.slice(0,5),"Companions",...tabs.slice(5)]:tabs).map(name=>({name,icon:tabIcons[name],current:this.page===name})),
+   monster,presets:monster?presetOptions():[],pages:(monster?["Monster",...tabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...tabs.slice(0,5),"Companions",...tabs.slice(5)]:tabs).map(name=>({name,icon:tabIcons[name],current:this.page===name})),
    races:Object.keys(races).map(n=>select(n,raceIssue(base.abilities,n))),
    classes:options(base.abilities,id.race,id.alignment).map(c=>({...select(c.name,c.issue),limit:c.limit})),
    aligns:alignments.map(n=>select(n)),
@@ -315,6 +321,18 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      return;
     }
     if(cmd==="ravenEncounter")return await encounter(a,arg,encounterSave);
+    if(["monsterPreset","monsterNumbers"].includes(cmd)&&(!game.user.isGM||a.type!=="npc"))throw Error("GM only.");
+    if(cmd==="monsterPreset"){
+     const patch=presetPatch(a,root.querySelector("[data-preset]").value);
+     return await a.update(Object.fromEntries(Object.entries(patch).map(([k,v])=>["system.monster."+k,v])));
+    }
+    if(cmd==="monsterNumbers"){
+     const {hd,hdBonus}=a.system.training,v=byHitDice(hd,hdBonus);
+     const ok=await foundry.applications.api.DialogV2.confirm({window:{title:"Set numbers from Hit Dice"},rejectClose:false,
+      content:"<p>Replace THAC0 with "+v.thac0+", hit points with "+v.hp+" (average) and all five saving throws?</p>"});
+     if(!ok)return;
+     return await a.update({"system.identity.level":v.level,"system.combat.thac0":v.thac0,"system.combat.saves":v.saves,"system.resources.hitPoints.value":v.hp,"system.resources.hitPoints.max":v.hp});
+    }
     if(cmd==="monster")return await editMonster(a,arg,Number(btn.dataset.index));
     if(cmd==="monsterMorale"||cmd==="rally")return await monsterControl(a,cmd);
     if(cmd==="breath")return await dispatch(a,{name:"Attack",breath:true});
@@ -410,7 +428,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     if(cmd==="retreat")return await dispatch(a,{name:"Other",retreat:arg});
     if(cmd==="classAction")return await dispatch(a,{name:arg});
     if(cmd==="use")return await dispatch(a,arg==="hands"?{name:"Lay on Hands"}:{name:arg.slice(6),innate:true});
-    if(cmd==="portrait")new foundry.applications.apps.FilePicker({type:"image",current:a.img,callback:img=>a.update({img})}).render({force:true});
+    if(cmd==="portrait")new foundry.applications.apps.FilePicker({type:"image",current:a.img,callback:img=>a.update(portraitPatch(a,img))}).render({force:true});
     if(cmd==="psionic")await activate(a,cmd,[number("powerScore"),number("powerCost")]);
     if(["backDamage","specialDamage"].includes(cmd))await activate(a,cmd,[number("baseDamage"),number("flatDamage")]);
     if(cmd==="holy")return await dispatch(a,{name:"Holy water",flask:arg});

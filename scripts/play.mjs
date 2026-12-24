@@ -96,6 +96,15 @@ export function blocked(a){
  return a.type==="npc"&&isDead(a)||unable(findMember(a))||a.system.training.bedDays>0||immobile(a)||afraid(a);
 }
 const monsterApi=()=>({trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat});
+// A weapon or its ammunition can carry an effect such as poison. A limited coating wears off with use.
+export const weaponHit=a=>async({gear,ammo,target})=>{
+ for(const item of [gear,ammo]){
+  const s=item?.system;
+  if(!s?.onHit?.effect||!target)continue;
+  await strikeEffect(a,target,{...s.onHit,name:item.name},monsterApi());
+  if(s.onHitUses>0&&item.id)await item.update({"system.onHitUses":s.onHitUses-1,...(s.onHitUses===1?{"system.onHit.effect":""}:{})});
+ }
+};
 export const slay=(b,cause)=>markDeath(b,grant,false,cause);
 // Gaze and similar attacks: the GM targets the creatures affected. They do not use up the round's attack.
 export async function monsterPower(a,index){
@@ -120,9 +129,9 @@ export async function opportunityAttack(a,target,at){
  for(const row of rows){
   if(target.actor.system.resources.hitPoints.value<=0)break;
   const x={name:"Attack",extra:true,weapon:"Melee",ac:10,mode:"",bonus:row?.bonus??0,damageRoll:row?.damage,criticalKind:row?.criticalKind,criticalSize:row?.criticalSize};
-  await attack(a,x,[target],playView(a),adjust,row?.name??"",injurySave,async()=>{
+  await attack(a,x,[target],playView(a),adjust,row?.name??"",injurySave,row?async()=>{
    await strikeEffect(a,target.actor,row,monsterApi());
-  },{label:"Attack of opportunity",at});
+  }:weaponHit(a),{label:"Attack of opportunity",at});
  }
 }
 const environmentApi=()=>({grant,adjust,dice,say,blocked,isDead,markDeath});
@@ -508,7 +517,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(name==="Attack"&&declared==="dual"&&x.technique!=="dual")x={...x,bonus:x.bonus+dualMods(a)[0]};
  if(name==="Attack"&&x.technique){
   const schedule=playView(a,x.technique==="called"&&x.projectile);
-  return await resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,hit:(input,item,label,location)=>attack(a,input,tokens,schedule,adjust,"",injurySave,null,{item,label,location})});
+  return await resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,hit:(input,item,label,location)=>attack(a,input,tokens,schedule,adjust,"",injurySave,weaponHit(a),{item,label,location})});
  }
  if(name==="Attack"&&x.pursuit)requireThat(game.users.get(author)?.isGM,"GM only.");
  if(name==="Attack"&&x.breath){
@@ -534,7 +543,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
    if(schedule.combat&&schedule.maximum>limit)await a.update({"system.training.strikes":schedule.maximum});
    return;
   }
-  if(name==="Attack")return await attack(a,x,tokens,playView(a,x.projectile),adjust,"",injurySave);
+  if(name==="Attack")return await attack(a,x,tokens,playView(a,x.projectile),adjust,"",injurySave,weaponHit(a));
  const others=[...new Map(tokens.map(token=>[token.actor.uuid,token.actor])).values()];
  const targets=others.length?others:[a];
  const b=targets[0],h=b.system.resources.hitPoints;

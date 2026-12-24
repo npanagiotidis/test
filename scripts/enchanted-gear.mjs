@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {wards} from "./gear-wards.mjs";
 import {modifiers} from "./equip-bonuses.mjs";
 import {restoreBindings} from "./magic-items.mjs";
@@ -32,7 +33,7 @@ export function equipmentEffects(a){
  function best(key,re,base,changes){
   let item,rank=0;
   for(const i of gear){
-   const match=re.exec(i.name.trim());
+   const match=re.exec(powerName(i));
    if(!match)continue;
    const n=Number(match[1]??base);
    if(n>rank){rank=n;item=i}
@@ -69,7 +70,7 @@ export function equipmentEffects(a){
  best("giant",/^Girdle of Giant Strength(?: \((?:Hill|Stone|Frost|Fire|Cloud|Storm) (19|2[0-4])\))?$/i,19,n=>[
   change("abilities.strength.value",n,"override"),change("abilities.strength.temporary",0,"override")]);
  best("ogre",/^Gauntlets of Ogre Power$/i,1,()=>[]);
- if(gear.some(i=>/^Boots of Speed$/i.test(i.name.trim()))&&!immobile(a)&&!s.training.bedDays&&s.resources.movement>0)
+ if(gear.some(i=>/^Boots of Speed$/i.test(powerName(i)))&&!immobile(a)&&!s.training.bedDays&&s.resources.movement>0)
   best("speed",/^Boots of Speed$/i,1,()=>[ac(2)]);
  return result;
 }

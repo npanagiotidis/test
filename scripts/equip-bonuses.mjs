@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {wards,preserveWards} from "./gear-wards.mjs";
 // Positive defense and initiative bonuses lower the corresponding AD&D values.
 const fields=[
@@ -18,16 +19,19 @@ export function bonusSummary(i){
  if(i.system.secretId)return "";
  const labels=modifiers(i.system.equipBonuses).map(({label,n})=>label+" "+(n>0?"+":"")+n);
  if(i.type==="equipment"){
-  const ring=/^Ring of Protection(?: \+([12346]))?(?: \(5 ft radius\))?$/i.exec(i.name.trim());
+  const name=powerName(i);
+  const ring=/^Ring of Protection(?: \+([12346]))?(?: \(5 ft radius\))?$/i.exec(name);
   if(ring){
    const n=Number(ring[1]??1);
-   labels.push("AC -"+n+" without magical armor, saves +"+(n===6?1:n===4?2:n)+(/radius/i.test(i.name)?" (GM handles nearby allies)":""));
+   labels.push("AC -"+n+" without magical armor, saves +"+(n===6?1:n===4?2:n)+(/radius/i.test(name)?" (GM handles nearby allies)":""));
   }
-  if(/^Cloak of Protection(?: \+[1-5])?$/i.test(i.name.trim()))labels.push("AC and saves with eligible armor and no shield");
-  if(/^Boots of Speed$/i.test(i.name.trim()))labels.push("AC -2 while mobile");
-  if(/^Gauntlets of Ogre Power$/i.test(i.name.trim()))labels.push("STR 18/00 for melee and thrown attacks if STR below 19");
-  if(/^Gauntlets of Dexterity$/i.test(i.name.trim()))labels.unshift("DEX +1 to +4, Pick pockets and Open locks");
-  if(/^Gauntlets of Swimming and Climbing$/i.test(i.name.trim()))labels.unshift("Climb walls 95% (Thief 99%), swim 15 underwater / 18 surface");
+  if(/^Cloak of Protection(?: \+[1-5])?$/i.test(name))labels.push("AC and saves with eligible armor and no shield");
+  if(/^Boots of Speed$/i.test(name))labels.push("AC -2 while mobile");
+  if(/^Gauntlets of Ogre Power$/i.test(name))labels.push("STR 18/00 for melee and thrown attacks if STR below 19");
+  const giant=/^Girdle of Giant Strength(?: \((?:Hill|Stone|Frost|Fire|Cloud|Storm) (19|2[0-4])\))?$/i.exec(name);
+  if(giant)labels.push("STR "+(giant[1]??19));
+  if(/^Gauntlets of Dexterity$/i.test(name))labels.unshift("DEX +1 to +4, Pick pockets and Open locks");
+  if(/^Gauntlets of Swimming and Climbing$/i.test(name))labels.unshift("Climb walls 95% (Thief 99%), swim 15 underwater / 18 surface");
  }
  labels.push(...wards(i).map(w=>w.label));
  return labels.join(" / ");

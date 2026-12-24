@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {weaponHint} from "./weapon-powers.mjs";
 import {editWards} from "./gear-wards.mjs";
 import {bonusSummary,editBonuses} from "./equip-bonuses.mjs";
@@ -116,7 +117,7 @@ function hints(i){
  }
  return lines;
 }
-const isDevice=i=>i.type==="equipment"&&!concealed(i)&&/^(Wand|Staff|Rod) of /i.test(i.name);
+const isDevice=i=>i.type==="equipment"&&!concealed(i)&&/^(Wand|Staff|Rod) of /i.test(powerName(i));
 export function magicView(i){
  if(!eligible(i))return null;
  const gm=game.user.isGM,s=i.system,hidden=concealed(i),record=secret(i);
@@ -130,7 +131,7 @@ export async function conceal(i,alias){
  alias=alias.trim();
  check(alias&&alias!==i.name&&alias.length<=100,"Choose a different public name.");
  const id=await recordMagic(i,true);
- await i.update({...(managedArt(i.img)?{img:"icons/svg/item-bag.svg"}:{}),name:alias,"system.charges":0,"system.chargeMax":0,"system.chargeCost":1,"system.cursed":bound(i),"system.equipBonuses":"","system.secretId":id,"system.identifyClues":"","system.power":"","system.notes":"","system.description":""});
+ await i.update({...(managedArt(i.img)?{img:"icons/svg/item-bag.svg"}:{}),name:alias,"system.charges":0,"system.chargeMax":0,"system.chargeCost":1,"system.cursed":bound(i),"system.worksLike":"","system.equipBonuses":"","system.secretId":id,"system.identifyClues":"","system.power":"","system.notes":"","system.description":""});
 }
 export async function magicJournal(){
  check(active(),"Active GM required.");
@@ -145,7 +146,7 @@ export async function recordMagic(i,generated=false){
  const id=foundry.utils.randomID(),s=i.system;
 
  const hidden=generated?{charges:s.charges??0,chargeMax:s.chargeMax??0,chargeCost:s.chargeCost??1,cursed:!!s.cursed}:null;
- await j.setFlag(ns,"entry"+id,{hidden,equipBonuses:s.equipBonuses||"",img:managedArt(i.img)?i.img:"",name:i.name,power:s.power||"",notes:s.notes||"",description:s.description||""});
+ await j.setFlag(ns,"entry"+id,{hidden,worksLike:s.worksLike||"",equipBonuses:s.equipBonuses||"",img:managedArt(i.img)?i.img:"",name:i.name,power:s.power||"",notes:s.notes||"",description:s.description||""});
  check(j.getFlag(ns,"entry"+id)?.name===i.name,"Could not save this item.");
  return id;
 }
@@ -155,7 +156,7 @@ export async function generatedCopy({item,alias}){
   const id=await recordMagic(copy,true);
   copy.name=alias;
   if(managedArt(copy.img))delete copy.img;
-  Object.assign(copy.system,{secretId:id,equipBonuses:"",power:"",charges:0,chargeMax:0,chargeCost:1,cursed:false,description:"",notes:""});
+  Object.assign(copy.system,{secretId:id,worksLike:"",equipBonuses:"",power:"",charges:0,chargeMax:0,chargeCost:1,cursed:false,description:"",notes:""});
  }
  return copy;
 }
@@ -164,7 +165,7 @@ export async function identifyItem(i){
  const r=secret(i);
  check(r?.name,"Missing GM record. Restore the original world journal.");
  const restored=r.hidden?{"system.charges":r.hidden.charges,"system.chargeMax":r.hidden.chargeMax,"system.chargeCost":r.hidden.chargeCost,"system.cursed":r.hidden.cursed}:{};
- await i.update({...restored,...(managedArt(r.img)?{img:currentArt(r.img)}:{}),name:r.name,"system.equipBonuses":r.equipBonuses||"","system.secretId":"","system.identifyClues":"","system.power":r.power,"system.notes":r.notes,"system.description":r.description});
+ await i.update({...restored,...(managedArt(r.img)?{img:currentArt(r.img)}:{}),name:r.name,"system.worksLike":r.worksLike||"","system.equipBonuses":r.equipBonuses||"","system.secretId":"","system.identifyClues":"","system.power":r.power,"system.notes":r.notes,"system.description":r.description});
  // Other copies in this world may still reference this record.
 }
 export async function configure(i,values){
@@ -203,7 +204,7 @@ async function activate(i,user,expected,req,approved){
   const actor=i.actor;
   const plan=req.power?planDevice(i,req,user,api,approved):null;
   const potion=plan?null:await planPotion(i,api);
-  const formula=/^Potion of Healing$/i.test(i.name)?"2d4+2":/^Potion of Extra-healing$/i.test(i.name)?"3d8+3":null;
+  const formula=/^Potion of Healing$/i.test(powerName(i))?"2d4+2":/^Potion of Extra-healing$/i.test(powerName(i))?"3d8+3":null;
   let roll,before;
   if(formula){
    const hp=actor.system.resources.hitPoints;
@@ -401,7 +402,7 @@ export function registerMagicItems(options={}){
   for(const [k,v] of Object.entries(change))if(k.startsWith("system."))s[k.slice(7)]=v;
   if(!game.user.isGM&&concealed(i)&&"name" in change&&change.name!==i.name)return false;
   if(!game.user.isGM&&"name" in change&&change.name!==i.name&&(spellScroll(i)||spellScroll({type:i.type,system:i.system,name:change.name})))return false;
-  if(!game.user.isGM&&["silvered","cursed","equipBonuses","relicId","mindId","secretId","scribeId","inscription","chargeMax","charges","chargeCost","power"].some(k=>k in s))return false;
+  if(!game.user.isGM&&["silvered","cursed","equipBonuses","relicId","mindId","secretId","scribeId","inscription","chargeMax","charges","chargeCost","power","worksLike","versus","versusBonus","onHit","onHitUses"].some(k=>k in s||Object.keys(s).some(v=>v.startsWith(k+"."))))return false;
   if(concealed(i)&&s.equipped===true&&!i.system.equipped&&!active())return false;
   const release=active()&&options.releaseBinding===true&&s.equipped===false&&s.cursed===true;
   if(bound(i)&&((s.equipped===false&&!release)||s.ground||s.bag||s.quantity===0))return false;
