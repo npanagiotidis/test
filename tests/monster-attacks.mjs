@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import data from "../scripts/bestiary-data.mjs";
+import {actorData} from "../scripts/bestiary-actor.mjs";
+import {setupBestiary} from "../scripts/bestiary.mjs";
+import {attacks} from "../scripts/monster-attacks.mjs";
+import {abilities} from "../scripts/monster-abilities.mjs";
+import {sequence,powers,power,profiles,checkPower,checkEffect,effectView} from "../scripts/monster.mjs";
+import {immobile} from "../scripts/conditions.mjs";
+globalThis.Hooks={on(){},once(){}};
+const {effectOn,applyStrike,breathPlan,resolveBreath,strikeEffect}=await import("../scripts/monster-auto.mjs");
+const ns="adnd2e-native",gm={isGM:true,id:"gm",targets:new Set()};
+let state="complete110",cards=[],whispers=[],docs=[];
+globalThis.game={user:gm,users:{activeGM:gm},time:{worldTime:0},settings:{get:()=>state,set:async(n,k,v)=>state=v},
+ packs:new Map([["world.adnd2e-monsters",{documentName:"Actor",getIndex:async()=>docs,getDocuments:async q=>docs.filter(d=>q._id__in.includes(d.id))}]])};
+globalThis.ChatMessage={getSpeaker:()=>({}),create:async m=>{
+ if(m.flags?.[ns]?.areaSave)cards.push(m.flags[ns].areaSave);else whispers.push(m.content);
+ return {id:"test"};
+}};
+globalThis.foundry={utils:{escapeHTML:String,randomID:()=>"test"},applications:{api:{}}};
+const make=id=>Object.assign(actorData(data.find(r=>r.id===id)),{uuid:id,update:async()=>{}});
+
+// Every entry matches a catalog ID without attacks of its own and gives usable rows.
+for(const [id,entry] of Object.entries(attacks)){
+ assert.ok(data.some(r=>r.id===id)&&!abilities[id],id);
+ assert.equal(actorData(data.find(r=>r.id===id),"110").system.monster.attacks.length,0,id);
+ const a=make(id);
+ if(entry.rows)assert.ok(sequence(a).length,id);
+ for(const [i,p] of powers(a).entries()){checkPower(p);if(p.shape)breathPlan(a,i)}
+}
+// Monstrous Manual entries still without anything to use: no attack in the book, or it depends on the individual.
+const idle=data.filter(r=>r.books.some(b=>/Monstrous Manual/.test(b))).filter(r=>{const m=actorData(r).system.monster;return !m.attacks.length&&!m.powers?.length&&!m.breathEnabled}).map(r=>r.id).sort();
+assert.deepEqual(idle,["beholde1-0-4","braimole-0-0","brownie-0-1","elekair-0-0","fungus-0-1","gremlin-0-4","leprecha-0-0","liviwall-0-0","ooslje00-0-0","ooslje00-0-1","planinte-0-2","thoueate-0-0","worm-0-2"]);
+
+const creature=(name,over={})=>{
+ const c={type:"npc",name,uuid:name,hasPlayerOwner:false,effects:[],items:[],getFlag:()=>undefined,
+  system:{identity:{race:"Human",className:"Fighter",level:5},resources:{hitPoints:{value:40,max:40}},training:{},combat:{armorClass:4,saves:{breath:12}}}};
+ return Object.assign(c,over);
+};
+let rolls=[],saved=false,killed=[],granted=[],hurt=[],saves=[],dice=0;
+const api={dice:async()=>{dice++;return rolls.shift()},save:async(b,key,mod)=>{saves.push([key,mod]);return saved},say:async()=>{},interrupt:async()=>{},isDead:()=>false,
+ kill:async b=>{killed.push(b.name)},score:()=>17,grant:async(a,b,kind,name,changes,rounds,icon,statuses,extra)=>granted.push({kind,rounds,changes,extra}),
+ adjust:async(a,b,n)=>hurt.push(n),stats:()=>({target:12,bonus:0})};
+const reset=()=>{rolls=[];saved=false;killed=[];granted=[];hurt=[];saves=[];cards=[];whispers=[];dice=0};
+const schedule={combat:false};
+const use=(id,i,targets)=>{const a=make(id);return power(a,i).shape?resolveBreath(a,targets,schedule,api,i):effectOn(a,targets,power(a,i),api)};
+
+// One damage roll for an area, half on a save, shown on the players' save card.
+const toad=make("toadgian-0-1"),pc=creature("Hero",{hasPlayerOwner:true});
+rolls=[9];await use("toadgian-0-1",0,[creature("Orc"),creature("Gnoll"),pc]);
+assert.equal(dice,1);assert.deepEqual(hurt,[-9,-9]);assert.deepEqual(saves[0],["spell",0]);
+const line=cards[0].rows[0].monsterStrike;
+assert.equal(line.poisonDamage,"9");assert.equal(line.onSave,"4");
+await applyStrike(toad,pc,line,true,api);assert.equal(hurt.at(-1),-4);
+// Damage types respect immunity.
+reset();const icy=creature("Yeti");icy.system.monster={damageRates:{cold:0}};
+rolls=[18];await use("mold-0-0",0,[icy,creature("Orc")]);
+assert.deepEqual(hurt.filter(Boolean),[-18]);assert.equal(saves.length,0);
+// Harm by Armor Class.
+reset();const plate=creature("Knight");plate.system.combat.armorClass=-6;
+await use("lurker-0-1",0,[creature("Orc"),plate]);assert.deepEqual(hurt,[-8,-1]);
+// Swarm chance.
+reset();rolls=[81];await use("inseswar-0-0",0,[creature("Orc")]);assert.equal(hurt.length,0);
+reset();rolls=[80,3];await use("inseswar-0-0",0,[creature("Orc")]);assert.deepEqual(hurt,[-3]);
+// Charm and hold.
+reset();await use("planinte-0-1",0,[creature("Orc")]);
+assert.deepEqual(saves,[["spell",-2]]);assert.equal(granted[0].kind,"charmed");
+reset();const weed=make("planinte-0-5");
+await strikeEffect(weed,creature("Orc"),profiles(weed)[0],api);
+assert.equal(granted[0].extra.held,true);assert.equal(saves.length,0);
+assert.equal(immobile(creature("Orc",{effects:[{active:true,statuses:new Set(),getFlag:(n,k)=>k==="held"}]})),true);
+// Death without a poison save is not called poison.
+reset();rolls=[2];await use("ooslje01-0-4",0,[creature("Orc")]);assert.match(whispers[0],/death in 2 rounds/);
+// Drow sleep poison and the greatest number of strikes.
+const drow=make("elfdrow-0-0");
+assert.equal(sequence(drow).length,1);assert.equal(profiles(drow)[2].saveMod,-4);
+
+const valid={effect:"damage",rounds:0,saveMod:0,allowSave:true,drain:1,poisonDamage:"4+AC",onSave:"half",durationRoll:"",damageType:"fire"};
+checkEffect(valid);
+assert.throws(()=>checkEffect({...valid,effect:"poisoned"}),/poison dice/);
+assert.throws(()=>checkEffect({...valid,effect:"poisoned",poisonDamage:"1d4"}),/successful save/);
+assert.throws(()=>checkEffect({...valid,damageType:"wood"}),/damage type/);
+assert.equal(effectView(valid).harm,true);
+
+// Upgrade from the previous compendium keeps monsters the GM already set up.
+docs=data.map(r=>Object.assign(actorData(r,"110"),{id:r.id}));
+const doc=id=>docs.find(d=>d.id===id);
+let updated=0;
+globalThis.CONFIG={Actor:{documentClass:{updateDocuments:async rows=>{for(const u of rows){
+ updated++;
+ for(const [path,value] of Object.entries(u)){
+  if(path==="_id")continue;
+  const keys=path.split("."),last=keys.pop();keys.reduce((o,k)=>o[k],doc(u._id))[last]=value;
+ }
+}}}}};
+const mine=[{name:"House rule",count:1,damage:"2d6",bonus:0}];
+doc("elfdrow-0-0").system.monster.attacks=structuredClone(mine);
+await setupBestiary();
+assert.equal(state,"complete180");
+assert.deepEqual(doc("elfdrow-0-0").system.monster.attacks,mine);
+for(const r of data)if(r.id!=="elfdrow-0-0")assert.deepEqual(doc(r.id).system.monster,actorData(r).system.monster,r.name);
+console.log("Monster attacks: "+Object.keys(attacks).length+" profiles, area damage, Armor Class damage, swarms, charm, hold and upgrade of "+updated+" monsters passed");

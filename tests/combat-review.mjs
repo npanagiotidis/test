@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import data from "../scripts/bestiary-data.mjs";
 import {actorData} from "../scripts/bestiary-actor.mjs";
+import {attacks} from "../scripts/monster-attacks.mjs";
 import {applyProfile,reviewFor} from "../scripts/combat-review.mjs";
 const ns="adnd2e-native",overrides={};
 let yes=true;
@@ -13,39 +14,23 @@ const core=actors.filter(a=>a.flags[ns].review.some(x=>["HD / HP","AC","THAC0","
 assert.equal(core.length,36);
 for(const a of core)assert.ok(reviewFor(a).note,a.name);
 const get=id=>actors.find(a=>a.flags[ns].bestiaryId===id+"-0-0");
-let total=0;
-for(const a of actors){
- for(const option of reviewFor(a).options){
-  const strikes=option.patch["system.monster.attacks"];
-  if(!strikes)continue;
-  assert.equal(a.system.monster.attacks.length,0);
-  const copy=structuredClone(a);
-  copy.system.monster.attacks=strikes;
-  assert.equal(sequence(copy).length,strikes.length);
-  assert.equal(reviewFor(copy).options.length,0);
-  total++;
- }
+// Monsters imported earlier without attacks can take the catalog ones. Those already set up are left alone.
+let filled=0;
+for(const [id,entry] of Object.entries(attacks)){
+ const a={...actorData(data.find(r=>r.id===id)),isOwner:true};
+ assert.ok(!(reviewFor(a).options.some(o=>o.label.startsWith("Add attacks"))),id);
+ const old=structuredClone(a);
+ old.system.monster.attacks=[];delete old.system.monster.powers;
+ const option=reviewFor(old).options.find(o=>o.label.startsWith("Add attacks"));
+ assert.deepEqual(option.patch["system.monster.attacks"],entry.rows);
+ assert.deepEqual(option.patch["system.monster.powers"],entry.powers);
+ old.system.monster.attacks=[{name:"Mine",count:1,damage:"1d4",bonus:0}];
+ assert.ok(!reviewFor(old).options.some(o=>o.patch["system.monster.attacks"]),id);
+ filled++;
 }
-assert.equal(total,9);
-let profiles=0,alternatives=0;
-for(const r of data.filter(r=>r.world!=="ravenloft")){
- const a={...actorData(r),isOwner:true};
- const options=reviewFor(a)?.options??[];
- if(!options.length)continue;
- profiles++;
- for(const {patch} of options){
-  alternatives++;
-  assert.equal(a.system.monster.attacks.length,0);
-  const copy=structuredClone(a);
-  copy.system.monster.attacks=patch["system.monster.attacks"];
-  const strikes=sequence(copy);
-  assert.ok(strikes.length>0);
-  if(r.id==="nautgian-0-0")assert.equal(strikes.length,21);
-  if(r.id==="hydraqle-0-1")assert.equal(strikes.length,18);
-  assert.equal(reviewFor(copy).options.length,0);
- }
-}
-assert.equal(profiles,14);assert.equal(alternatives,17);
+assert.equal(filled,Object.keys(attacks).length);
+assert.equal(sequence(actorData(data.find(r=>r.id==="nautgian-0-0"))).length,21);
+assert.equal(sequence(actorData(data.find(r=>r.id==="hydraqle-0-1"))).length,18);
 const fog=get("zomfog"),wood=get("quicwood");
 for(const [a,values,start,key] of [[fog,[1400,2000,2000,3000,4000],6,"system.monster.xp"],[wood,[15,15,13,13,11,11],5,"system.combat.thac0"]]){
  a.system.training.hd=start-1;

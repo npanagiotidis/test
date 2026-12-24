@@ -1,8 +1,21 @@
-# AD&D 2e Native 1.7.0
+# AD&D 2e Native 1.8.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Monster attacks in 1.8.0
+
+147 more monsters come from the compendium ready to fight. In the Monstrous Manual, 68 creatures that had nothing to use now have attacks, special attacks or both: drow, yuan-ti, cyclopskin, ghosts, nymphs, rust monsters, trappers, molds, dangerous plants and all human types.
+
+- **Monsters already in your world** are not changed. If one has no attacks, open its sheet and press **Add attacks**, or import it again. Monsters you made or edited, in the DM Workshop or by hand, stay as they are.
+- Creatures that fight with weapons get rows for the arms the book gives them. The first row is the normal attack and the others are alternatives. Where no weapon is named, the row is called Weapon and deals 1d8 or a similar amount. Change it to fit.
+- New effects for attacks and special attacks: **Damage only** with a damage type and half damage on a save, **Charmed** and **Held fast**. Damage can also follow the target's Armor Class, such as 4+AC for a trapper.
+- Swarms, smothering and digestion are buttons to press once per round. They do not use the round's attack.
+- Aging, rust, slowing mud, lost memory and Intelligence set to 2 are named on the row and left to the GM.
+- **No attack in the book:** Orbus, Brain Mole, Killmoulis, Sylph, Shrieker, Snyad, Leprechaun, Olive Slime, Obliviax, Thought Eater and Bookworm. They use spells, psionics or tricks, or do nothing.
+- **Depends on the individual:** the Dracolich needs the attacks of its dragon, the Living Wall those of its victims and the Olive Slime Creature those of its host.
+- 97 creatures from other catalogs still have no attacks, because their stat lines list none or only refer to the text of a supplement.
 
 ### Tome of Magic in 1.7.0
 
@@ -184,7 +197,7 @@ The 252 profiles previously using the generic silhouette now have category icons
 
 ### Monster routines and spell timing
 
-The GM can choose damage routines for 14 more imported creatures in the core and Forgotten Realms catalogs. Import the actor first. Presets appear only when its attack list is empty. Choose one and confirm. Resolve any separate weapon, save, paralysis, breath or other special attack as indicated. Large routines are split into groups. Check how many strikes the target can receive before using Full attack.
+A monster imported before 1.8.0 without attacks shows an Add attacks button on the GM sheet. It fills the attack list and special attacks from the catalog and appears only while a list is empty. Check how many strikes the target can receive before using Full attack.
 
 Extension I, II and III offer the GM a duration preview before casting. Confirm that the selected spell was the immediately preceding eligible cast. Only a single tracked, non-concentration wizard effect on the caster with matching timing is supported. Use manual resolution for older effects without level metadata, other targets, unusual timers and multi-effect spells. Cancel to retain the prepared copy. I and II add half the original duration through spell levels 3 and 4 respectively. III doubles levels 1 to 3 and adds half for levels 4 and 5. Half rounds round down. Effects with less than one extra round require manual resolution.
 
@@ -214,7 +227,7 @@ A baseline stores document IDs and field digests in browser storage, separately 
 
 ## Running an encounter
 
-- **Monsters**. Import the monster into Actors. Review HD, AC, THAC0 and XP on the GM sheet. Where offered, choose a profile and confirm the exact values. Profiles change the current actor, including all tokens linked to it. An unlinked token has its own actor. Existing attack rows prevent routine presets from appearing.
+- **Monsters**. Import the monster into Actors. Review HD, AC, THAC0 and XP on the GM sheet. Where offered, choose a profile and confirm the exact values. Profiles change the current actor, including all tokens linked to it. An unlinked token has its own actor. Add attacks appears only while the monster has no attacks.
 - **Attacks**. Configured strikes include each row's count. Use Full attack only when all strikes apply. Resolve conditional attacks such as a rake separately. Check each on-hit effect and its save. Descriptive notes do not execute rules.
 - **Spells**. Preparation, Magic and Play show the current rule. Built-in spells follow dedicated logic. A timed marker tracks duration. GM resolves means the GM handles the narrative effect. GM setup asks for a rule. GM summons requires a creature choice. These labels describe the primary rule. Check Details for extra steps, targeting and saves.
 - **Movement**. The active HUD estimates remaining distance from token history. Indoor uses 10 feet per MV and outdoor uses 30. Range follows the range setting. At MV 12, Move & Attack allows 6 MV, or 60 feet indoors and 180 outdoors before movement costs. If history is unavailable, measure manually. The estimate never blocks movement.

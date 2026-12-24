@@ -3,7 +3,7 @@ import {drainWarded,reflectsGaze} from "./spell-wards.mjs";
 import {fireWard} from "./potions.mjs";
 import {drainLevel} from "./energy.mjs";
 import {deal,damageResult,weaponType} from "./damage.mjs";
-import {isMonster,validDuration,power,durationRounds,durationLabel} from "./monster.mjs";
+import {isMonster,validDuration,byArmor,power,durationRounds,durationLabel} from "./monster.mjs";
 import {envenom} from "./afflictions.mjs";
 import {tracked} from "./history.mjs";
 import {publishSaves} from "./area-saves.mjs";
@@ -101,7 +101,7 @@ export async function breathDamage(a,b,dmg,ok,adjust,kind){
  const n=ok?Math.floor(dmg/2):dmg;
  return deal(a,b,n,kind,adjust,ok===false);
 }
-const labels={death:"death",weaken:"strength halved"};
+const labels={charm:"charmed",held:"held fast",death:"death",weaken:"strength halved"};
 const duration=row=>row.durationRoll?" / "+row.durationRoll+" "+durationLabel(row):"";
 const saveKey=row=>row.save||conditions[row.effect]?.[3]||"paralyzation";
 const gone=(b,api)=>hp(b).value<=0||!!api.isDead?.(b);
@@ -116,8 +116,10 @@ function unaffected(a,b,row){
 }
 export const strikeEffect=(a,b,row,api)=>row?.effect?effectOn(a,[b],row,api):undefined;
 export async function effectOn(a,targets,row,api){
- const key=row.effect,cat=saveKey(row),text=labels[key]??key,requests=[];
+ const key=row.effect,cat=saveKey(row),text=labels[key]??key,requests=[],shared=row;
+ let rolled;
  for(const b of targets){
+  let row=shared;
   if(gone(b,api))continue;
   if(reflectsGaze(a,b,row)){
    await api.say(b,b.name+" reflects the gaze back at "+a.name+".");
@@ -127,10 +129,16 @@ export async function effectOn(a,targets,row,api){
   const reason=unaffected(a,b,row);
   if(reason){await api.say(b,b.name+" - immune to "+reason);continue}
   if((row.chance??100)<100&&await api.dice(a,"1d100",row.name+" - "+row.chance+"% chance of "+text)>row.chance)continue;
+  if(key==="damage"){
+   const armor=byArmor.exec(row.poisonDamage);
+   // One roll for the whole area. Harm by Armor Class differs per target and is at least 1.
+   const points=armor?Math.max(1,Number(armor[1]||0)+(api.armor?.(b)??b.system.combat.armorClass)):rolled??=row.poisonDamage.includes("d")?Math.max(0,await api.dice(a,row.poisonDamage,row.name)):Number(row.poisonDamage);
+   row={...row,poisonDamage:String(points),onSave:row.onSave==="half"?String(Math.floor(points/2)):row.onSave};
+  }
   if(row.allowSave&&b.hasPlayerOwner&&api.stats){
    const {target,bonus}=api.stats(b,cat,row.saveMod);
    if(!target){await whisper("Missing "+cat+" save for "+b.name+". Resolve "+text+" manually.");continue}
-   requests.push({state:"pending",uuid:b.uuid,name:b.name,category:cat,target,bonus,risk:text+duration(row),monsterStrike:row});
+   requests.push({state:"pending",uuid:b.uuid,name:b.name,category:cat,target,bonus,risk:(key==="damage"?row.poisonDamage+" ":"")+text+duration(row),monsterStrike:row});
    continue;
   }
   const ok=row.allowSave?await api.save(b,cat,row.saveMod):false;
@@ -150,14 +158,14 @@ async function venom(a,b,row,damage,lethal,api){
   const poison=lethal?"death":damage+" poison damage";
   if(b.type!=="character")return whisper(b.name+" - "+row.name+": "+poison+" in "+wait+" rounds. GM applies it.");
   await envenom(b,row.name+" - "+a.name,wait,{damage:lethal?"0":damage,lethal});
-  return whisper(b.name+" - "+row.name+": "+poison+" in "+wait+" rounds unless the poison is neutralized.");
+  return whisper(b.name+" - "+row.name+": "+poison+" in "+wait+" rounds unless "+(saveKey(row)==="poison"?"the poison is neutralized":"cured")+".");
  }
  if(lethal){
   await api.say(b,b.name+" - killed by "+row.name);
   return api.kill(b,saveKey(row)==="poison"?"Poison":row.name);
  }
  const amount=damage.includes("d")?Math.max(0,await api.dice(a,damage,row.name)):Number(damage);
- if(amount)await deal(a,b,amount,saveKey(row)==="poison"?"poison":"magic",api.adjust);
+ if(amount)await deal(a,b,amount,row.damageType||(saveKey(row)==="poison"?"poison":"magic"),api.adjust);
 }
 export async function applyStrike(a,b,row,ok,api){
  if(gone(b,api))return;
@@ -166,6 +174,7 @@ export async function applyStrike(a,b,row,ok,api){
   return;
  }
  let key=row.effect;
+ if(key==="damage")return venom(a,b,row,row.poisonDamage,false,api);
  if(key==="death")return venom(a,b,row,"0",true,api);
  if(key==="poisoned"&&row.delayRoll)return venom(a,b,row,row.poisonDamage,false,api);
  if(row.durationRoll&&key!=="energy"){
@@ -183,6 +192,11 @@ export async function applyStrike(a,b,row,ok,api){
   await api.grant(a,b,"disease",(rot?"Mummy rot":"Disease")+" - "+a.name,[],row.rounds,"icons/svg/biohazard.svg",[],{mummyRot:rot});
   await api.say(b,b.name+(rot?" - mummy rot. Cure Wounds blocked. GM tracks progression.":" - diseased"));
   return;
+ }
+ if(key==="charm"||key==="held"){
+  await api.grant(a,b,key==="charm"?"charmed":"heldFast",(key==="charm"?"Charmed - ":"Held fast - ")+a.name,[],row.rounds,key==="charm"?"icons/svg/aura.svg":"icons/svg/net.svg",[],key==="held"?{held:true}:{});
+  if(key==="held")await api.interrupt(b);
+  return api.say(b,b.name+(key==="charm"?" - charmed by "+a.name+". GM guides the behavior.":" - held fast by "+a.name+". GM resolves the escape."));
  }
  if(key==="energy"){
   if(b.type!=="character")return whisper("GM resolves Hit Dice drain on "+b.name);

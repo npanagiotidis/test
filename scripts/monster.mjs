@@ -3,6 +3,7 @@ import scenes from "./raven-scenes.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
 import {turnOptions} from "./turning.mjs";
 import {conditions} from "./conditions.mjs";
+import {types as damageTypes} from "./gear-wards.mjs";
 const ns="adnd2e-native";
 export const isMonster=a=>a?.type==="npc"&&!a.getFlag?.(ns,"partyVault");
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -21,12 +22,12 @@ export function xpValue(hd,bonus=0,adjust=0){
  return [7,15,35,65,120,175,270,420,650,975][Math.ceil(tier)+(Number.isInteger(tier)&&bonus>0?1:0)];
 }
 export const naturalSpeed=a=>({T:0,S:3,M:3,L:6,H:9,G:12})[a.system.training.size]??3;
-const effects={...conditions,death:["Death"],weaken:["Strength halved"],disease:["Disease"],level:["Level drain (effect)"],energy:["Energy drain (permanent)"],...Object.fromEntries(["strength","dexterity","constitution","intelligence","wisdom","charisma"].map(k=>[k,[k.toUpperCase()+" drain"]]))};
+const effects={...conditions,damage:["Damage only"],charm:["Charmed"],held:["Held fast"],death:["Death"],weaken:["Strength halved"],disease:["Disease"],level:["Level drain (effect)"],energy:["Energy drain (permanent)"],...Object.fromEntries(["strength","dexterity","constitution","intelligence","wisdom","charisma"].map(k=>[k,[k.toUpperCase()+" drain"]]))};
 const types=["B","P","S"],sizes=["T","S","M","L","H","G"];
 // Optional effect fields. Rows keep only the values that differ from these.
 const stats=["strength","dexterity","constitution","intelligence","wisdom","charisma"];
-const effectFields=["effect","rounds","durationRoll","durationTurns","durationUnit","saveMod","save","allowSave","poisonDamage","onSave","delayRoll","chance","drain"];
-const optional={save:"",delayRoll:"",onSave:"0",chance:100,durationUnit:""};
+const effectFields=["effect","rounds","durationRoll","durationTurns","durationUnit","saveMod","save","allowSave","poisonDamage","damageType","onSave","delayRoll","chance","drain"];
+const optional={save:"",delayRoll:"",damageType:"",onSave:"0",chance:100,durationUnit:""};
 export const powerShapes={"":"Targeted creatures",cone:"Cone",line:"Line",circle:"Circle on target",burst:"Circle on monster"};
 const saveKeys={"":"Automatic",poison:"Poison",paralyzation:"Paralyzation / death",petrification:"Petrification",rod:"Rod, staff, wand",breath:"Breath weapon",spell:"Spell"};
 const units={"":"Rounds or turns",hours:"Hours",days:"Days"};
@@ -39,14 +40,17 @@ export function validDuration(value){
 }
 export const powers=a=>(a.system.monster?.powers??[]).map(({name,shape="",length=0,width=0,effect="",rounds=1,saveMod=0,poisonDamage="0",allowSave=true,drain=1,durationRoll="",durationTurns=false,...rest})=>({name,shape,length,width,effect,rounds,saveMod,poisonDamage,allowSave,drain,durationRoll,durationTurns,...extras(rest)}));
 const amount=/^(?:\d{1,4}|[1-9]\d?d[1-9]\d{0,2}(?:[+-]\d{1,3})?)$/;
+// Harm that grows with a worse Armor Class, such as "AC" or "4+AC".
+export const byArmor=/^(?:(\d{1,3})\+)?AC$/;
 export const durationRounds=(n,row)=>n*(row.durationUnit==="days"?1440:row.durationUnit==="hours"?60:row.durationTurns?10:1);
 export const durationLabel=row=>row.durationUnit||(row.durationTurns?"turns":"rounds");
 export function checkEffect(r){
  check(validDuration(r.durationRoll),"Use duration dice such as 1d6+2 or clear the field for fixed rounds.");
  check((!r.effect||Object.hasOwn(effects,r.effect))&&Number.isInteger(r.rounds)&&r.rounds>=0&&r.rounds<=9999&&Number.isInteger(r.saveMod)&&Math.abs(r.saveMod)<=99,"Check effect, rounds and save adjustment.");
- check(typeof r.allowSave==="boolean"&&Number.isInteger(r.drain)&&r.drain>=1&&r.drain<=25&&amount.test(r.poisonDamage),"Check poison dice or drain amount.");
+ check(typeof r.allowSave==="boolean"&&Number.isInteger(r.drain)&&r.drain>=1&&r.drain<=25&&(amount.test(r.poisonDamage)||r.effect==="damage"&&byArmor.test(r.poisonDamage)),"Check poison dice or drain amount.");
  check(Object.hasOwn(saveKeys,r.save??"")&&Object.hasOwn(units,r.durationUnit??""),"Check save type and duration unit.");
- check(amount.test(r.onSave??"0"),"Use 0, a number or dice such as 2d4 for damage on a successful save.");
+ check(Object.hasOwn(damageTypes,r.damageType||"magic"),"Check damage type.");
+ check(r.effect==="damage"&&r.onSave==="half"||amount.test(r.onSave??"0"),"Use 0, a number or dice such as 2d4 for damage on a successful save.");
  check(/^(?:(?:[1-9]\d{0,3}|[1-9]\d?d[1-9]\d?)(?:x10)?)?$/.test(r.delayRoll??""),"Use onset rounds such as 5, 2d4 or 1d4x10.");
  check(Number.isInteger(r.chance??100)&&(r.chance??100)>=1&&(r.chance??100)<=100,"Use a chance from 1 to 100%.");
 }
@@ -78,7 +82,7 @@ export function sequence(a){
  return strikes;
 }
 const pick=(map,value)=>Object.entries(map).map(([k,v])=>({k,label:Array.isArray(v)?v[0]:v,selected:k===(value??"")}));
-export const effectView=r=>({...optional,...r,poison:r.effect==="poisoned",delayed:["poisoned","death"].includes(r.effect),draining:["level","energy",...stats].includes(r.effect),choices:pick(effects,r.effect),saves:pick(saveKeys,r.save),units:pick(units,r.durationUnit)});
+export const effectView=r=>({...optional,...r,poison:["poisoned","damage"].includes(r.effect),harm:r.effect==="damage",kinds:pick({"":"Any",...damageTypes},r.damageType),delayed:["poisoned","death"].includes(r.effect),draining:["level","energy",...stats].includes(r.effect),choices:pick(effects,r.effect),saves:pick(saveKeys,r.save),units:pick(units,r.durationUnit)});
 export function monsterView(a){
  if(!isMonster(a))return null;
  const t=a.system.training,m=a.system.monster;

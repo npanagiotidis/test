@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const gm={id:"g",isGM:true},packs=new Map(),warnings=[];
-const state={bestiary080:"complete110",spellLibrary090:"complete170",equipmentLibrary094:"complete",magicLibrarySetup:"complete"};
+const state={bestiary080:"complete180",spellLibrary090:"complete170",equipmentLibrary094:"complete",magicLibrarySetup:"complete"};
 let serial=0,interrupt=false;
 globalThis.game={packs,user:gm,users:{activeGM:gm},actors:[],items:[],scenes:[],settings:{get:(_,k)=>state[k],set:async(_,k,v)=>{state[k]=v}}};
 globalThis.Hooks={on(){},once(){}};
