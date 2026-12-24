@@ -75,8 +75,9 @@ const advance=async t=>{game.time.worldTime=t;await Promise.all([expireSpells(),
 await cast("wizard.2.melf-s-acid-arrow",[4]);assert.equal(hp(),36);
 rolls.push(6);await advance(60);assert.equal(hp(),30);await advance(120);assert.ok(!effect(b,"Melf's Acid Arrow"));
 await cast("priest.2.heat-metal");
-rolls.push(2,3,4,5,1);
+rolls.push(2,3,4,5,3,1);
 await advance(180);assert.equal(hp(),28);await advance(420);assert.equal(hp(),15);
+assert.ok(effect(b,"Heat Metal burn"));
 await advance(540);assert.equal(hp(),15);assert.ok(!effect(b,"Heat Metal"));
 await cast("priest.2.barkskin");assert.equal(equipmentAC(b,false),5);
 await cast("wizard.2.strength",[3]);assert.equal(formulas.at(-1),"1d4");assert.equal(effect(b,"Strength").getFlag(ns,"strengthGain"),3);

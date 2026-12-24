@@ -1,8 +1,14 @@
-# AD&D 2e Native 1.6.0
+# AD&D 2e Native 1.6.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Saving throws in 1.6.1
+
+- **Heat Metal** now asks for its saving throw. In round 5, the last searing round, the target's player gets a **Saving Throw** button in the chat. A failed save disables the body for 1d4 days if the target wears metal armor, otherwise a hand or foot for 2d4 days. The burn appears as an effect on the target and Heal removes it. The GM applies its limits and decides about helmets. As in the Player's Handbook, there is no save when the spell is cast and none against the damage of rounds 2 to 6.
+- **Leomund's Lamentable Belaborment** asks for its later saves with the same button. The spell waits until the player has rolled.
+- Creatures without a player still roll their saves automatically in the chat.
 
 ### Kits and specialty priests in 1.6.0
 

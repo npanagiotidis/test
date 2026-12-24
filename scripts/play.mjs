@@ -2,14 +2,14 @@ import {calling,casterLevel,grantedSpell} from "./calling.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
 import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
-import {inSilence} from "./casting.mjs";
+import {inSilence,expireSpells} from "./casting.mjs";
 import {prepareSixth,deathPlan} from "./sixth-circle.mjs";
 import {prepareFifth,arrival,cloudBand} from "./fifth-circle.mjs";
 import {fourthEffect,enclosed,confusionAction} from "./fourth-circle.mjs";
 import {fireBonus} from "./third-circle.mjs";
 import {checkSecond,secondTarget,choices,strengthDie,warded,pulseDice} from "./second-circle.mjs";
 import {firstRule,checkFirst,colorResult,needsFirstSave} from "./first-circle.mjs";
-import {connectSpellEffects,spellVariants,prepareEffects,applyEffect,effectData,pulseEffect,boltCount,turnSpell,transformedTHAC0} from "./spell-effects.mjs";
+import {connectSpellEffects,spellVariants,prepareEffects,applyEffect,effectData,pulseEffect,settleTalk,boltCount,turnSpell,transformedTHAC0} from "./spell-effects.mjs";
 import {drainWarded,connectWards} from "./spell-wards.mjs";
 import {logEvent} from "./combat-log.mjs";
 import {resolveOdor} from "./raven-encounters.mjs";
@@ -1111,6 +1111,16 @@ export async function applyPlayerSave(a,b,name,row,ok){
   await cloudRounds(a,b,e,row.cast);
   return points;
  }
+ if(row.talkStep){
+  const e=b.effects.find(v=>v.getFlag(ns,"spellCast")?.id===row.cast?.id&&v.getFlag(ns,"cloudPending")===row.talkStep);
+  if(!e)return;
+  await e.setFlag(ns,"cloudPending",0);
+  await settleTalk(b,e,row.talkStep,ok,pulseTools(a,b));
+  // Rounds that passed while the save was waiting run after this action.
+  expireSpells().catch(err=>ui.notifications.warn(err.message));
+  return;
+ }
+ if(row.heatInjury)return heatInjury(a,b,ok);
  if(name==="Know Alignment"&&row.reader){
   if(!ok)spellWorked();
   const result=ok?"Aura unreadable":b.system.identity.alignment||"Unknown";
@@ -1206,7 +1216,7 @@ async function finishEffect(a,b,action,x,custom,area,missiles,charm,schoolMod,gu
   if(undead(b))return say(b,"Undead · no healing");
   const amount=cures[name]?await dice(a,cures[name],name):Math.max(0,b.system.resources.hitPoints.max-b.system.resources.hitPoints.value-await dice(a,"1d4","Heal · remaining damage"));
   if(name==="Heal")await cureHidden(b);
-  if(name==="Heal")for(const id of ["disease","blind","Feeblemind","Insanity"])await remove(b,id);
+  if(name==="Heal")for(const id of ["disease","blind","Feeblemind","Insanity","Heat Metal burn"])await remove(b,id);
   await adjust(a,b,amount,name);
   await treatMagic(a,b,name,amount);
   return;
@@ -1708,7 +1718,8 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
  if(name==="Heat Metal"){
   if(heatProtected(b))return report("Protected from heat.");
   extra.pulse=0;
-  note="Metal warms. Damage in rounds 2 through 6. Remove the effect if contact ends.";
+  extra.heatBonus=guard;
+  note="Metal warms. Damage in rounds 2 through 6, without a save. Save vs spell in round 5 or suffer a disabling burn. Remove the effect if contact ends.";
  }
  const status={petrified:"petrified",sleep:"sleep",frightened:"fear","Improved Invisibility":"invisible",paralyzed:"paralysis",charm:"charmed",Invisibility:"invisible"}[kind];
  if(status)await grantSpell(a,b,kind,name+" - "+a.name,changes,rounds,"icons/svg/aura.svg",[status],extra);
@@ -1718,6 +1729,30 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
 function heatProtected(b){
  return warded(b,"fire")||fireWard(b,"fire",10,"1d4").bonus>0;
 }
+// PHB: the last searing round calls for a save against a disabling burn. The damage itself allows none.
+async function heatSave(a,b,e,cast){
+ if(isDead(b))return;
+ if(!(b.system.combat.saves.spell>0))return say(b,"Heat Metal - "+b.name+" has no spell save set. GM rolls against a disabling burn.");
+ const mod=e.getFlag(ns,"heatBonus")??0;
+ if(b.hasPlayerOwner&&saveStats){
+  const {target,bonus}=saveStats(b,"spell",mod);
+  return publishSaves(a,cast.name,[{state:"pending",uuid:b.uuid,name:b.name,category:"spell",target,bonus,heatInjury:true,risk:"disabling burn"}]);
+ }
+ const ok=await save(b,"spell",mod);
+ if(ok!=null)return heatInjury(a,b,ok);
+}
+async function heatInjury(a,b,ok){
+ if(isDead(b))return;
+ if(ok)return void await say(b,"Heat Metal - "+b.name+" avoids a disabling burn.");
+ const armor=worn(b,"armor"),body=!!armor&&!/leather|hide|padded|cloth|robe|elven|wood|bone/i.test(armor.name);
+ const days=await dice(b,body?"1d4":"2d4","Heat Metal - days disabled");
+ const label=body?"Body disabled":"Hand or foot unusable";
+ await grant(a,b,"Heat Metal burn","Heat Metal - "+label);
+ // Days run on the world clock, also when the burn happens in combat.
+ await active(b,"Heat Metal burn")?.update({duration:{units:"seconds",value:days*86400,expiry:null,expired:false}});
+ await say(b,b.name+" - "+label+" for "+days+" day(s). Heal or rest removes it. GM applies the limits. If the hot metal is a helmet, the result is unconsciousness for 1d4 turns instead.");
+}
+const pulseTools=(caster,b)=>({dice,say,kill:slay,mark:(kind,rounds,extra={})=>grant(caster,b,kind,kind,[],rounds,undefined,[],extra)});
 
 async function exposureDamage(a,b,name,step=0){
  if(name==="Death Fog")return deal(a,b,2**Math.min(step,3),"acid",adjust);
@@ -1770,11 +1805,22 @@ export async function advanceSpellDamage(b,e,cast){
   }
   const caster=await fromUuid(cast.caster)??b;
   if(cast.name==="Incendiary Cloud")return cloudRounds(caster,b,e,cast);
+  if(e.getFlag(ns,"cloudPending"))return;
+  // A player rolls from the chat card. Later rounds wait for the answer.
+  const ask=b.hasPlayerOwner&&saveStats?async(step,mod)=>{
+   const {target,bonus}=saveStats(b,"spell",mod);
+   if(!(target>0))return false;
+   await publishSaves(caster,cast.name,[{state:"pending",uuid:b.uuid,name:b.name,category:"spell",target,bonus,cast,talkStep:step}]);
+   await e.setFlag(ns,"cloudPending",step);
+   await e.setFlag(ns,"pulse",step);
+   return true;
+  }:null;
   // A clock jump rolls only the current blink.
   if(cast.name==="Blink")await e.setFlag(ns,"pulse",limit-1);
   for(let step=e.getFlag(ns,"pulse")+1;step<=limit;step++){
    if(cast.name==="Phantasmal Killer"&&isDead(b)){await e.delete();break}
-   if(await pulseEffect(b,e,cast,step,{dice,say,kill:slay,mark:(kind,rounds,extra={})=>grant(caster,b,kind,kind,[],rounds,undefined,[],extra)})){
+   if(await pulseEffect(b,e,cast,step,{...pulseTools(caster,b),ask})){
+    if(e.getFlag(ns,"cloudPending"))return;
     if(!b.effects.some(v=>v.id===e.id))break;
     await e.setFlag(ns,"pulse",step);
     continue;
@@ -1806,7 +1852,7 @@ export async function advanceSpellDamage(b,e,cast){
    if(formula){
     const value=await dice(caster,formula,cast.name+" - "+b.name+" - round "+(step+1));
     await deal(caster,b,value,heat?"fire":"acid",adjust);
-    if(heat&&step===4)await say(b,"Heat Metal - GM checks exposed body parts and the spell save for injury.");
+    if(heat&&step===4)await heatSave(caster,b,e,cast);
    }
    await e.setFlag(ns,"pulse",step);
   }

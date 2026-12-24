@@ -213,10 +213,15 @@ export async function turnSpell(a,b,action,rule,{dice,say}){
  await say(b,action.name+" rebounds on "+a.name+".");
  return "caster";
 }
-async function conversation(b,e,step,{dice,say,mark}){
+async function conversation(b,e,step,tools){
  if(step<3)return;
- const ok=await save(b,"spell",talkBonus(score(b,"intelligence")));
- if(typeof ok!=="boolean")return say(b,b.name+" - Belaborment - GM resolves this round's save.");
+ const mod=talkBonus(score(b,"intelligence"));
+ if(await tools.ask?.(step,mod))return;
+ const ok=await save(b,"spell",mod);
+ if(typeof ok!=="boolean")return tools.say(b,b.name+" - Belaborment - GM resolves this round's save.");
+ return settleTalk(b,e,step,ok,tools);
+}
+export async function settleTalk(b,e,step,ok,{dice,say,mark}){
  if(step<6){
   if(ok)return;
   const rounds=2+await dice(b,"1d10","Belaborment - wandering");
@@ -229,9 +234,9 @@ async function conversation(b,e,step,{dice,say,mark}){
  await mark("Belaborment - "+(ok?"lament":"rage"),rounds,ok?{held:true}:{});
  return say(b,b.name+(ok?" sees through it and laments for "+rounds+" rounds unless disturbed.":" flies into a rage for "+rounds+" rounds and attacks the other listeners."));
 }
-export async function pulseEffect(b,e,cast,step,{dice,say,kill,mark}){
+export async function pulseEffect(b,e,cast,step,{dice,say,kill,mark,ask}){
  if(cast.name==="Leomund's Lamentable Belaborment"){
-  if(flag(e,"kind")===cast.name)await conversation(b,e,step,{dice,say,mark});
+  if(flag(e,"kind")===cast.name)await conversation(b,e,step,{dice,say,mark,ask});
   return true;
  }
  if(cast.name==="Blink"){

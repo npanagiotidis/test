@@ -55,7 +55,7 @@ export function installSecond(add){
  p("Fire Trap","self","GM records the ward. Discharge deals 1d4 + level fire, save for half.",0,0,record);
  p("Flame Blade","self","Attack with the blade for 1d4+4 fire, +2 against undead. It is not a magical weapon except against undead.",4);
  p("Goodberry","self","Roll enchanted berries. GM tracks consumption and the daily healing limit.",1,1,{unit:1440});
- p("Heat Metal","many","Select exposed metal wearers after item saves. GM checks injuries in round five.",7);
+ p("Heat Metal","many","Select exposed metal wearers after item saves. Damage in rounds 2 to 6 without a save. In round 5 a spell save avoids a disabling burn.",7);
  p("Messenger","single","Choose a suitable animal. GM handles the route and delivery.",0,1,{...save,unit:1440});
  p("Obscurement","self","GM places mist around the priest and adjusts visibility.",0,4);
  p("Produce Flame","self","Throw one flame per round, up to one per level, for 1d4+1 fire. GM handles ignition.",0,1);
