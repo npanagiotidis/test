@@ -1,6 +1,16 @@
-## AD&D 2nd Edition Native 1.8.0
+## AD&D 2nd Edition Native 1.9.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Supplement monsters and THAC0 in 1.9.0
+
+62 more creatures from the supplements can now fight, among them the living web, water weird, smoke elemental, slithermorph, marl, aquatic hydra, ermordenung and Yochlol. Another 49 that had plain attacks in 1.8.0 now follow their own text: named weapons, venoms, level drain, gazes, screeches and sleep poison.
+
+- **THAC0 corrected** for 65 monsters whose book line gives a value per Hit Dice. The system had read the Hit Dice as THAC0, so a giant spider hit with THAC0 3 instead of 17. Others were off by one. Yuan-ti, kenku, elementals, sirines, shambling mounds and killer whales are among them.
+- **Monsters already in your world** keep their values. Where THAC0 was misread, the GM sheet offers **Correct THAC0**. With an empty attack list it offers **Add attacks**. To get the more exact attacks of 1.9.0, import the monster again.
+- **Guesses to check:** the ruby golem and the metagolem have fists but no printed damage, so their damage is ours and the row says so. The first row of the topiary golem is a dog. Choose the row that fits its shape.
+- **Depends on the individual:** podling, undead dragon (zombie and skeleton), duhlarkin, pseudo-familiar, ghost pack, phouka, shadeling, shattered brethren and vagabond take the attacks of their animal, host or victim. Copy them from that creature.
+- **No attack to roll:** 25 more creatures have none in their text or only spells, psionics or an illness, such as Balhiir, Hakeashar, Nishruu, Wizshade, Spell Weaver, Elder Brain, Hound of Ill-Omen and the viruses.
 
 ### Monster attacks in 1.8.0
 
@@ -13,7 +23,6 @@ Foundry VTT 14. When the GM first opens the world after updating, the system upd
 - Aging, rust, slowing mud, lost memory and Intelligence set to 2 are named on the row and left to the GM.
 - **No attack in the book:** Orbus, Brain Mole, Killmoulis, Sylph, Shrieker, Snyad, Leprechaun, Olive Slime, Obliviax, Thought Eater and Bookworm. They use spells, psionics or tricks, or do nothing.
 - **Depends on the individual:** the Dracolich needs the attacks of its dragon, the Living Wall those of its victims and the Olive Slime Creature those of its host.
-- 97 creatures from other catalogs still have no attacks, because their stat lines list none or only refer to the text of a supplement.
 
 ### Tome of Magic in 1.7.0
 
@@ -191,6 +200,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.8.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.9.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

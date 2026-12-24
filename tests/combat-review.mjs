@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import data from "../scripts/bestiary-data.mjs";
 import {actorData} from "../scripts/bestiary-actor.mjs";
-import {attacks} from "../scripts/monster-attacks.mjs";
+import {catalogAttacks as attacks} from "../scripts/supplement-attacks.mjs";
 import {applyProfile,reviewFor} from "../scripts/combat-review.mjs";
 const ns="adnd2e-native",overrides={};
 let yes=true;
@@ -31,6 +31,13 @@ for(const [id,entry] of Object.entries(attacks)){
 assert.equal(filled,Object.keys(attacks).length);
 assert.equal(sequence(actorData(data.find(r=>r.id==="nautgian-0-0"))).length,21);
 assert.equal(sequence(actorData(data.find(r=>r.id==="hydraqle-0-1"))).length,18);
+// A Hit Dice table read as THAC0 before 1.9.0 can be corrected, also in monsters from the core catalog.
+const old=id=>({...actorData(data.find(r=>r.id===id),"180"),isOwner:true});
+const spider=old("spider-0-3"),fix=()=>reviewFor(spider)?.options.find(o=>o.label.startsWith("Correct THAC0"));
+assert.equal(spider.system.combat.thac0,3);
+assert.deepEqual(fix().patch,{"system.combat.thac0":17});
+spider.system.combat.thac0=16;assert.equal(fix(),undefined);
+for(const r of data)assert.ok(!reviewFor({...actorData(r),isOwner:true})?.options.some(o=>o.label.startsWith("Correct THAC0")),r.id);
 const fog=get("zomfog"),wood=get("quicwood");
 for(const [a,values,start,key] of [[fog,[1400,2000,2000,3000,4000],6,"system.monster.xp"],[wood,[15,15,13,13,11,11],5,"system.combat.thac0"]]){
  a.system.training.hd=start-1;

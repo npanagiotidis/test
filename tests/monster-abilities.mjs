@@ -135,7 +135,7 @@ globalThis.CONFIG={Actor:{documentClass:{updateDocuments:async rows=>{for(const 
 doc("wyvern-0-0").system.monster.attacks[1].bonus=2;
 doc("dragmgol-0-0").system.monster.breathDamage="20d12+10";
 await setupBestiary();
-assert.equal(state,"complete180");
+assert.equal(state,"complete190");
 for(const r of data){
  if(["wyvern-0-0","dragmgol-0-0"].includes(r.id))continue;
  assert.deepEqual(doc(r.id).system.monster,{...blank,...actorData(r).system.monster},r.name);

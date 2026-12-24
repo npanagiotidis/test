@@ -28,7 +28,7 @@ globalThis.CONFIG={Actor:{documentClass:{updateDocuments:async rows=>{
 globalThis.ChatMessage={getSpeaker:()=>({}),create:async m=>{card=m.flags?.[ns].areaSave;return {id:"test"}}};
 globalThis.foundry={utils:{escapeHTML:String,randomID:()=>"test"}};
 await setupBestiary();
-assert.equal(state,"complete180");
+assert.equal(state,"complete190");
 assert.equal(new Set(updates).size,updates.length);
 for(const [i,r] of data.entries()){
  const m=actorData(r).system.monster;

@@ -2,6 +2,8 @@ import {bestiaryIcons} from "./bestiary-icons.mjs";
 import {combatDefaults} from "./monster-defaults.mjs";
 import {applyAbilities} from "./monster-abilities.mjs";
 import {applyAttacks} from "./monster-attacks.mjs";
+import {applySupplements} from "./supplement-attacks.mjs";
+import {thac0For} from "./thac0-table.mjs";
 import {enrich} from "./raven-bestiary.mjs";
 import {progression} from "./core.mjs";
 import {hitDice} from "./monster.mjs";
@@ -183,7 +185,7 @@ function describe(r){
  if(plain(defense))parts.push("Defenses: "+defense+".");
  return parts.join(" ")||r.name+" ("+settings[r.world]+"). See the linked entry for the individual profile.";
 }
-// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081", "096" or "110".
+// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081", "096", "110" or "180".
 export function actorData(r,legacy=false){
  const {name,raw,src}=r;
  const [climate,frequency,organization,activity,diet,intelligence,treasure,alignment,appearing,armor,movementModes,hit,thaco,count,damage,specialAttacks,specialDefenses,mr,sizeDetail,moraleClass,xpText]=raw;
@@ -194,7 +196,7 @@ export function actorData(r,legacy=false){
  const training={hd,hdBonus:bonus,size,morale:Math.min(20,morale),creature:classify(name)};
  const level=Math.max(1,Math.min(20,Math.ceil(hd||hp/4.5)));
  const combat=progression("Fighter",level);
- const ac=first(src?.ac,number(armor)),th=first(src?.th,number(thaco));
+ const ac=first(src?.ac,number(armor)),th=first(src?.th,legacy?NaN:thac0For(thaco,hd),number(thaco));
  if(ac==null)review.push("AC");
  if(th==null)review.push("THAC0");
  combat.armorClass=ac??10;combat.thac0=th??combat.thac0;
@@ -213,9 +215,10 @@ export function actorData(r,legacy=false){
  resistance:Math.min(100,resistance),attacks:routine,xp:Math.max(0,xp??0),overrideXP:xp!=null,rollOnDrop:roll};
  special(r,training,monster);
  if(legacy!==true&&r.world==="ravenloft")enrich(r,training,monster);
- if(!legacy||legacy==="096"||legacy==="110")combatDefaults(r,training,monster);
- if(!legacy||legacy==="110")applyAbilities(r,monster,combat);
- if(!legacy)applyAttacks(r,monster);
+ if(!legacy||["096","110","180"].includes(legacy))combatDefaults(r,training,monster);
+ if(!legacy||["110","180"].includes(legacy))applyAbilities(r,monster,combat);
+ if(!legacy||legacy==="180")applyAttacks(r,monster);
+ if(!legacy)applySupplements(r,monster);
  const icon=!r.portrait&&bestiaryIcons.get(r.id);
  const img=r.portrait?root+r.portrait:icon||"icons/svg/mystery-man.svg";
  const texture=r.texture?root+r.texture:img;

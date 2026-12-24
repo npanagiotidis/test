@@ -1,16 +1,16 @@
 // Attacks for catalog entries whose printed stat line has no damage to read, matched by catalog ID.
 // Weapon rows use the arms named for the creature, or a common weapon where none is named.
 import {row,other,power,gaze,poison,lethal,venom,paralysis,fear,turns,hours} from "./monster-abilities.mjs";
-const noSave={allowSave:false};
-const drain=(effect,amount,o={})=>({effect,drain:amount,rounds:0,...noSave,...o});
-const harm=(poisonDamage,damageType="",o={})=>({effect:"damage",poisonDamage,damageType,rounds:0,...noSave,...o});
-const charm=(o={})=>({effect:"charm",save:"spell",rounds:0,...o});
-const held=(o={})=>({effect:"held",rounds:0,...noSave,...o});
-const asleep=(o={})=>poison({effect:"sleep",durationRoll:"1d6",...hours,...o});
-const arms=(...rows)=>({rows:rows.map(([name,damage,bonus=0,hit={}],i)=>({...(i?other:row)(name,1,damage,hit),bonus}))});
+export const noSave={allowSave:false};
+export const drain=(effect,amount,o={})=>({effect,drain:amount,rounds:0,...noSave,...o});
+export const harm=(poisonDamage,damageType="",o={})=>({effect:"damage",poisonDamage,damageType,rounds:0,...noSave,...o});
+export const charm=(o={})=>({effect:"charm",save:"spell",rounds:0,...o});
+export const held=(o={})=>({effect:"held",rounds:0,...noSave,...o});
+export const asleep=(o={})=>poison({effect:"sleep",durationRoll:"1d6",...hours,...o});
+export const arms=(...rows)=>({rows:rows.map(([name,damage,bonus=0,hit={}],i)=>({...(i?other:row)(name,1,damage,hit),bonus}))});
 const weapon=(damage="1d8",bonus=0)=>arms(["Weapon",damage,bonus]);
 const deepGnome=arms(["Pick","1d6+2",1],["Dagger","1d4+1",1],["Stun dart","1d3",2,poison({effect:"stunned"})]);
-const rotGrub={powers:[power("Burrow into flesh (Cure Disease ends it)",{effect:"death",delayRoll:"1d3x10",rounds:0,...noSave})]};
+export const rotGrub={powers:[power("Burrow into flesh (Cure Disease ends it)",{effect:"death",delayRoll:"1d3x10",rounds:0,...noSave})]};
 const kelpie={powers:[power("Charm (1/day)",charm({saveMod:-2})),power("Drown charmed victim",harm("2d10"),5)]};
 const muskCreeper={rows:[row("Pollen",7,"0",charm())]};
 const swarm=(name,poisonDamage,chance)=>({powers:[power(name,harm(poisonDamage,"",{chance}),5)]});
@@ -154,8 +154,9 @@ export const attacks={
  "sprisefa-0-0":arms(["Sprite sword","1d4"],["Sleep arrow","1d3",0,asleep()]),
  "spriunfa-0-0":arms(["Sprite sword","1d4"],["Sleep arrow","1d3",0,asleep()])
 };
-export function applyAttacks(r,m){
- const entry=attacks[r.id];
+export const fill=table=>(r,m)=>{
+ const entry=table[r.id];
  if(entry?.rows)m.attacks=structuredClone(entry.rows);
  if(entry?.powers)m.powers=structuredClone(entry.powers);
-}
+};
+export const applyAttacks=fill(attacks);

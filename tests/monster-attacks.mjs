@@ -3,6 +3,8 @@ import data from "../scripts/bestiary-data.mjs";
 import {actorData} from "../scripts/bestiary-actor.mjs";
 import {setupBestiary} from "../scripts/bestiary.mjs";
 import {attacks} from "../scripts/monster-attacks.mjs";
+import {supplements} from "../scripts/supplement-attacks.mjs";
+import {thac0For} from "../scripts/thac0-table.mjs";
 import {abilities} from "../scripts/monster-abilities.mjs";
 import {sequence,powers,power,profiles,checkPower,checkEffect,effectView} from "../scripts/monster.mjs";
 import {immobile} from "../scripts/conditions.mjs";
@@ -30,6 +32,22 @@ for(const [id,entry] of Object.entries(attacks)){
 // Monstrous Manual entries still without anything to use: no attack in the book, or it depends on the individual.
 const idle=data.filter(r=>r.books.some(b=>/Monstrous Manual/.test(b))).filter(r=>{const m=actorData(r).system.monster;return !m.attacks.length&&!m.powers?.length&&!m.breathEnabled}).map(r=>r.id).sort();
 assert.deepEqual(idle,["beholde1-0-4","braimole-0-0","brownie-0-1","elekair-0-0","fungus-0-1","gremlin-0-4","leprecha-0-0","liviwall-0-0","ooslje00-0-0","ooslje00-0-1","planinte-0-2","thoueate-0-0","worm-0-2"]);
+
+// Supplement entries fill a creature that had nothing or replace a stat line entry, never one with printed attacks.
+let fresh=0;
+for(const [id,entry] of Object.entries(supplements)){
+ const r=data.find(v=>v.id===id),before=actorData(r,"180").system.monster,a=make(id);
+ assert.ok(attacks[id]||!before.attacks.length&&!before.powers?.length&&!before.breathEnabled,id);
+ if(!attacks[id])fresh++;
+ for(const row of [...entry.rows??[],...entry.powers??[]])assert.ok(row.name.length<=48,row.name);
+ if(entry.rows)assert.ok(sequence(a).length,id);
+ for(const [i,p] of powers(a).entries()){checkPower(p);if(p.shape)breathPlan(a,i)}
+}
+const empty=data.filter(r=>!r.books.some(b=>/Monstrous Manual/.test(b))).filter(r=>{const m=actorData(r).system.monster;return !m.attacks.length&&!m.powers?.length&&!m.breathEnabled});
+assert.deepEqual([fresh,empty.length],[62,35]);
+// THAC0 lines with a value per Hit Dice.
+for(const [text,hd,value] of [["2 HD: 19; 3-4 HD: 17; 5 HD: 15",2,19],["2 HD: 19; 3-4 HD: 17; 5 HD: 15",4,17],["17 (4 HD); 15 (5-6 HD)",6,15],["3+3 HD 17; 4+4, 5+5 HD 15",5,15],["4+4 or 5+5: 15; 6+6: 13",6,13],["8 Hit Dice: 13; 12 Hit Dice: 9",8,13],["7-8 HD: 13; 9-10 HD: 11",0,13],["45-49 hp: 11; 50-59 hp: 9",6,undefined],["17",4,undefined],["As per HD",4,undefined]])assert.equal(thac0For(text,hd),value,text);
+for(const r of data)assert.ok(actorData(r).system.combat.thac0>=3||!/HD/.test(r.raw[12])||r.id==="bloosipp-0-0",r.id);
 
 const creature=(name,over={})=>{
  const c={type:"npc",name,uuid:name,hasPlayerOwner:false,effects:[],items:[],getFlag:()=>undefined,
@@ -95,7 +113,22 @@ globalThis.CONFIG={Actor:{documentClass:{updateDocuments:async rows=>{for(const 
 const mine=[{name:"House rule",count:1,damage:"2d6",bonus:0}];
 doc("elfdrow-0-0").system.monster.attacks=structuredClone(mine);
 await setupBestiary();
-assert.equal(state,"complete180");
+assert.equal(state,"complete190");
 assert.deepEqual(doc("elfdrow-0-0").system.monster.attacks,mine);
 for(const r of data)if(r.id!=="elfdrow-0-0")assert.deepEqual(doc(r.id).system.monster,actorData(r).system.monster,r.name);
-console.log("Monster attacks: "+Object.keys(attacks).length+" profiles, area damage, Armor Class damage, swarms, charm, hold and upgrade of "+updated+" monsters passed");
+
+// Upgrade from 1.8.0: new text entries and THAC0 arrive, the GM's own rows and values stay.
+state="complete180";docs=data.map(r=>Object.assign(actorData(r,"180"),{id:r.id}));
+doc("karliki-0-0").system.monster.attacks=structuredClone(mine);
+doc("ulithari-0-0").system.monster.powers[0].saveMod=-1;
+doc("spider-0-3").system.combat.thac0=15;
+const kept=["karliki-0-0","ulithari-0-0"];
+const tentacles=structuredClone(actorData(data.find(r=>r.id==="ulithari-0-0"),"180").system.monster.powers);
+await setupBestiary();
+assert.equal(state,"complete190");
+assert.deepEqual(doc("karliki-0-0").system.monster.attacks,mine);
+assert.deepEqual(doc("ulithari-0-0").system.monster.powers,[{...tentacles[0],saveMod:-1}]);
+assert.equal(doc("spider-0-3").system.combat.thac0,15);
+assert.equal(doc("kobold-0-1").system.combat.thac0,19);
+for(const r of data)if(!kept.includes(r.id))assert.deepEqual(doc(r.id).system.monster,actorData(r).system.monster,r.name);
+console.log("Monster attacks: "+Object.keys(attacks).length+" stat line and "+Object.keys(supplements).length+" supplement profiles, area damage, Armor Class damage, swarms, charm, hold and upgrade of "+updated+" monsters passed");
