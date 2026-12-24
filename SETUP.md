@@ -1,4 +1,4 @@
-# AD&D 2e Native 1.0.8 | Foundry VTT 14
+# AD&D 2e Native 1.0.9 | Foundry VTT 14
 
 [Installation and recovery](#installation-and-recovery) · [Οδηγός στα ελληνικά](#greek)
 
@@ -14,7 +14,7 @@ After the update, compare an existing character's level, XP, equipment and prepa
 
 1. Open Foundry Setup, then Game Systems and Install System. Paste the following manifest URL and install the system.
 
-   https://github.com/npanagiotidis/adnd2e-native/releases/latest/download/system.json
+   https://github.com/npanagiotidis/test/releases/latest/download/system.json
 
 2. Create a test world using AD&D 2nd Edition Native. Enter as active GM and let the initial imports finish. Each world has its own packs.
 3. Press Shift+P and open Compendium Health. Compare the matched entries with the table below. Restart the world and check again. If setup is still pending, let it finish before attempting recovery.

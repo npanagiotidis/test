@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 const m=JSON.parse(read("system.json"));
 test("release documents, Foundry compatibility and asset URLs agree",()=>{
- const base="https://github.com/npanagiotidis/adnd2e-native/releases";
+ const base="https://github.com/npanagiotidis/test/releases";
  assert.equal(m.id,"adnd2e-native");
  assert.equal(m.manifest,base+"/latest/download/system.json");
  assert.equal(m.download,base+"/download/v"+m.version+"/system.zip");
