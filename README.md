@@ -1,8 +1,12 @@
-# AD&D 2e Native 1.1.0
+# AD&D 2e Native 1.1.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Rounded boxes in 1.1.1
+
+Input boxes, dropdowns, buttons and panels on the character sheet have clearly rounded corners. Labels no longer touch their boxes. Rules and data are unchanged.
 
 ### Monster abilities in 1.1.0
 
