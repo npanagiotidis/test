@@ -98,3 +98,5 @@ faith("Waukeen","Goldeye",{[W]:14,[I]:12,[H]:17},"N","Astral Charm Creation Div 
 for(const f of Object.values(faiths))f.skills.push(religion);
 // Specialty priests, minimum XP for levels 1-20.
 export const faithXP=[0,2000,4000,7500,12500,20000,35000,60000,90000,125000,200000,300000,750000,1500000,3000000,3500000,4000000,4500000,5000000,5500000];
+// Nonhuman clergy the book names. For the other gods the GM decides.
+for(const [god,folk] of Object.entries({Eldath:"half-elves and halflings",Gond:"gnomes",Grumbar:"mountain dwarves, duergar, rock gnomes and svirfneblin",Ibrandul:"rarely dwarves, gnomes, dark elves and their half-elven kin",Istishia:"aquatic elves and their half-elven kin",Kossuth:"gold and moon elves, their half-elven kin, and neutral or evil rock gnomes",Leira:"gnomes",Milil:"elves and half-elves",Mystra:"all races",Oghma:"all races",Shaundakul:"half-elves, who may also be rangers",Sune:"elves and half-elves",Torm:"elves and dwarves",Tymora:"elves, half-elves and halflings"}))faiths[god].folk=folk;

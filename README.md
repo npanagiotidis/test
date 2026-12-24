@@ -1,8 +1,23 @@
-# AD&D 2e Native 1.9.0
+# AD&D 2e Native 1.10.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Kits for multiclass and dual class in 1.10.0
+
+Multiclass and dual-class characters can now take a kit or a priesthood too. Choose it in the Character Builder or on the Character page of the sheet, as for a single class.
+
+- **It belongs to one class.** Spells, granted powers, turning, thief skills, experience and bonus hit points follow the level of that class. The other classes keep their own books and rules. A character has one kit or one priesthood in all, never both.
+- **Multiclass:** any kit for clerics, druids, rangers and wizards, and any of the 42 priesthoods. The handbooks keep fighter and thief kits for single and dual-class characters, so those are listed with that reason. The GM may pick them anyway on the sheet, and they then work, except weapon specialization, which stays with single-class fighters.
+- **Dual class:** any kit. The kit of the first class stays when the character changes class. While the earlier class rests, the training, slots and reactions of its kit remain and its other abilities return together with the class. Without a kit, the character may choose one for the new class.
+- **Witches** never take a second class.
+- **Weapons:** the limits of a cleric also bind the other classes of a multiclass character. A priesthood or kit that allows more weapons opens them, such as the long sword for a Fighter/Cleric of Tyr.
+- **Experience:** a specialty priest advances on the specialty priest table, the other classes on their own.
+- **Nonhuman clergy:** the notes of a priesthood name the races its book mentions. For the other gods the GM decides.
+- **Paladin with Cleric or Druid:** this dual-class character now uses the spells, slots and caster level of the Cleric or Druid. Before, only the few paladin spells were open. The better of the two classes turns undead.
+
+Characters without a kit and single-class kits work as before.
 
 ### Supplement monsters and THAC0 in 1.9.0
 
@@ -53,7 +68,7 @@ Characters can now take a kit from the Complete Handbooks, and clerics can serve
 - **Specialty priests** have their own spheres, weapons, proficiencies and experience table. They turn or command undead as their faith allows, and some gain a warrior's extra attacks.
 - **Granted powers** that work like a spell appear as buttons on the Abilities page and the icon bar. They do not use a prepared spell. A Long Rest restores the daily uses.
 - Notes on the Abilities page list the rest: weekly powers, role-playing duties and special cases stay with the GM. So do armor limits and the races a faith accepts.
-- Kits and priesthoods need a single class. Multiclass and dual-class characters cannot take one yet. Druids and rangers of nature deities use the normal Druid and Ranger.
+- Since 1.10.0 multiclass and dual-class characters can take one too. Druids and rangers of nature deities use the normal Druid and Ranger.
 - The spheres Chaos, Law, Numbers, Thought, Time, Travelers, War and Wards come from the Tome of Magic. Their spells arrived in 1.7.0.
 - Skills that exist only in a handbook are not included.
 
@@ -345,4 +360,4 @@ Cast uses a built-in resolver. Resolve with GM opens a choice of narrative, HP a
 Sleep uses selected targets, a shared 2d4 budget and the lowest HD first. Magic Missile distributes shots evenly in selection order. Fireball and Lightning Bolt use the selected victims. The GM chooses valid targets and areas. Buffs like Bless apply to selected allies only. Refer to the book for spell-specific exceptions, concentration and ongoing saves. Expiry uses Foundry combat rounds or world time with a minute per round outside combat. Remove untimed effects manually.
 
 ## Scope
-PHB core races, classes, specialists, multiclass combinations, DMG level limit guidance, selected PHBR05/06/08/09 profiles, single-class kits and Faerûnian specialty priests. The system uses one shared level for multiclass. Subraces inherit parts of the parent class lists and skills. Weekly kit powers, dual class, independent class XP, rare immunities, high-level advancement, class obligations, followers and setting-specific rules remain partial or GM-managed. Effect markers are not autonomous NPC behavior. Creature templates, published item packs and full spell-by-spell automation are not included.
+PHB core races, classes, specialists, multiclass combinations, DMG level limit guidance, selected PHBR05/06/08/09 profiles, character kits and Faerûnian specialty priests. Subraces inherit parts of the parent class lists and skills. Weekly kit powers, rare immunities, high-level advancement, class obligations, followers and setting-specific rules remain partial or GM-managed. Effect markers are not autonomous NPC behavior. Creature templates, published item packs and full spell-by-spell automation are not included.

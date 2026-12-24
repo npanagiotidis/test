@@ -1,6 +1,7 @@
 import {classGroup,options,progression,saves} from "./core.mjs";
 import {advancement} from "./advancement.mjs";
 import {constitution,score,hpMaximum} from "./abilities.mjs";
+import {calling,callingClass} from "./calling.mjs";
 
 const primes={Fighter:["strength"],Paladin:["strength","charisma"],Ranger:["strength","dexterity","wisdom"],
  Cleric:["wisdom"],Druid:["wisdom","charisma"],Thief:["dexterity"],Bard:["dexterity","charisma"],
@@ -17,7 +18,7 @@ const restricted=rows=>rows.at(-1).level<=peak(rows.slice(0,-1));
 const sum=rows=>rows.reduce((n,p)=>n+p.xp,0);
 export function dualChoices(a){
  const id=a.system.identity,rows=paths(id);
- if(id.race!=="Human"||!rows.length||(!id.dual&&rows.length>1)||rows.at(-1).level<2)return [];
+ if(id.race!=="Human"||!rows.length||(!id.dual&&rows.length>1)||rows.at(-1).level<2||calling(a).solo)return [];
  const base=a.toObject().system.abilities;
  const qualifies=(name,min)=>prime(name).every(k=>base[k]?.value>=min);
  if(!qualifies(rows[0].name,15))return [];
@@ -25,7 +26,7 @@ export function dualChoices(a){
   !rows.some(r=>classGroup(r.name)===classGroup(o.name))).map(o=>o.name);
 }
 function rowView(id,p){
- return advancement({system:{identity:{race:id.race,className:p.name,level:p.level,experience:p.xp,rankApproval:p.approval}}});
+ return advancement({system:{identity:{race:id.race,className:p.name,level:p.level,experience:p.xp,rankApproval:p.approval,kit:id.kit,faith:id.faith}}});
 }
 export function career(a){
  const id=a.system.identity,rows=paths(id),dual=!!id.dual;
@@ -103,7 +104,8 @@ export function pathPatch(a,index,die){
  const con=hpStats(a,id.dual?[p]:rows);
  const divisor=id.dual?1:rows.length;
  if(v.dice&&(!Number.isInteger(die)||die<1||die>v.faces))throw Error("Check Hit Die.");
- const share=(id.hpCarry||0)+(v.dice?con.hp:v.flat);
+ const kitHP=callingClass(a)===p.name?calling(a).hp??0:0;
+ const share=(id.hpCarry||0)+(v.dice?con.hp:v.flat)+kitHP;
  const whole=Math.trunc(share/divisor);
  const gain=v.dice?Math.max(1,Math.max(1,Math.floor(Math.max(con.minimum,die)/divisor))+whole):whole;
  patch["system.identity.hpCarry"]=share-whole*divisor;

@@ -1,4 +1,4 @@
-import {calling,casterLevel,grantedSpell} from "./calling.mjs";
+import {calling,callingLevel,casterLevel,grantedSpell,priestClass} from "./calling.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
 import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
@@ -269,7 +269,7 @@ export function spellAim(name){
 }
 const powerClass={"Lay on Hands":"Paladin","Cure disease (weekly)":"Paladin","Detect evil intent":"Paladin","Animal empathy":"Ranger","Countersong":"Bard","Inspire attacks":"Bard","Inspire saves":"Bard","Inspire morale":"Bard"};
 export const sourceSpell=(a,kind)=>kind==="ranger"?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Ranger")-7))):
- kind==="priest"&&has(a,"Paladin")?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Paladin")-8))):
+ kind==="priest"&&!has(a,"Cleric")&&!has(a,"Druid")&&has(a,"Paladin")?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Paladin")-8))):
  classLevel(a,kind==="wizard"&&has(a,"Bard")?"Bard":kind);
 function hd(b){return b.system.training.hd||level(b)}
 function undead(b){return b.system.training.creature==="Undead"}
@@ -279,7 +279,7 @@ export function attackSchedule(a,projectile=false){
  const t=a.system.training;
  const warrior=["Fighter","Paladin","Ranger"].some(k=>has(a,k));
  // Some specialty priests gain melee attacks as warriors do.
- const rank=classLevel(a,warrior?"warrior":"priest"),attacks=!warrior&&!calling(a).melee?2:rank>=13?4:rank>=7?3:2;
+ const rank=Math.max(warrior?classLevel(a,"warrior"):0,calling(a).melee?callingLevel(a):0),attacks=rank>=13?4:rank>=7?3:2;
  const round=game.combat?.round||1;
  const key=game.combat?.id+"."+round;
  const speed=active(a,"Haste")?2:active(a,"Slow")?0.5:1;
@@ -358,11 +358,11 @@ export async function actionLocal(a,cmd,arg,root,saving){
   const animal=game.actors.get(get("form"));
   const type=animal?.system.training.creature;
   requireThat(data.canShape&&data.shapeOptions.some(s=>s.id===animal?.id),"Choose a visible animal NPC with species Bird, Mammal or Reptile.");
-  const kit=calling(a),full=level(a)>=7,times=full||kit.shape!==3?kit.shape===1?2:1:0;
+  const kit=calling(a),rank=classLevel(a,"Druid"),full=rank>=7,times=full||kit.shape!==3?kit.shape===1?2:1:0;
   // Totem changes come on top of the usual forms and never heal.
   const totem=t.used.filter(k=>k===type).length>=times;
-  if(totem)requireThat(kit.shape===3&&t.used.filter(k=>k==="totem").length<=Math.floor(level(a)/3),"This form type has already been used today.");
-  if(kit.shape===1&&!full)requireThat((animal.system.training.hd||0)<=level(a)/2,"Before level 7 the form may have Hit Dice up to half your level.");
+  if(totem)requireThat(kit.shape===3&&t.used.filter(k=>k==="totem").length<=Math.floor(rank/3),"This form type has already been used today.");
+  if(kit.shape===1&&!full)requireThat((animal.system.training.hd||0)<=rank/2,"Before level 7 the form may have Hit Dice up to half your level.");
   const hp=a.system.resources.hitPoints;
   requireThat(hp.max>0,"Set maximum HP first.");
   const percent=kit.shape===1||totem?0:await dice(a,"1d6 * 10","Shapechange · % of missing HP");
@@ -435,7 +435,7 @@ function identify(a,x){
   const spell=grantedSpell(a,x);
   requireThat(spell&&!x.scroll&&!x.counter&&!x.innate,"Granted power unavailable.");
   requireThat(spell.left>0,"Daily use already spent.");
-  return {...spell,rank:level(a)};
+  return {...spell,rank:callingLevel(a)};
  }
  if(x.id){
   const spell=lookup(a,x.id);
@@ -734,7 +734,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   const holyDeaf=active(a,"deaf")?.getFlag(ns,"holyWord");
   if(holyDeaf&&await dice(a,"1d100","Holy Word - spell failure 50%")<=50)return say(a,"Spell failed");
   if(verbal&&!holyDeaf&&await dice(a,"1d100","Deafness · failure ≤ 20")<=20)return say(a,"Spell failed");
-  if(action.kind==="priest"&&!has(a,"Paladin")){
+  if(action.kind==="priest"&&priestClass(a)!=="Paladin"){
    const fail=wisdom(stat(a,"wisdom")).fail;
    if(fail&&await dice(a,"1d100","Spell failure ≤ "+fail)<=fail)return say(a,"Spell failed");
   }

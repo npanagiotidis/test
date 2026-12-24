@@ -1,7 +1,7 @@
 import {classGroup,progression} from "./core.mjs";
 import {advancement,minimumXP} from "./advancement.mjs";
 import {constitution,score} from "./abilities.mjs";
-import {calling} from "./calling.mjs";
+import {callingOf} from "./calling.mjs";
 import {paths,careerPatch} from "./careers.mjs";
 
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -57,7 +57,7 @@ export async function drainLevel(source,a,count,api){
   const v=advancement({system:{identity:{...id,className:p.name,level:level-1,experience:0}}});
   const die=v.dice?await api.dice(a,v.dice,"Energy drain - "+p.name+" Hit Die"):0;
   const con=constitution(score(a,"constitution"),rows.some(r=>classGroup(r.name)==="warrior"));
-  const share=id.dual?1:rows.length,kitHP=calling(a).hp??0;
+  const share=id.dual?1:rows.length,kitHP=callingOf(a,p.name).hp??0;
   const amount=Math.max(1,Math.floor((v.dice?Math.max(con.minimum,die)+con.hp:v.flat)/share))+kitHP;
   const loss=Math.min(amount,hp(a).max-1);
   const raw=t.hitDiceLog?.trim()??"",fixed=t.fixedHP??0;

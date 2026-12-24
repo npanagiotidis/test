@@ -6,7 +6,7 @@ import {requirements,configureCasting} from "./casting.mjs";
 import {areaShapes,compileRule,configureRule,ruleFor,ruleHint} from "./automation.mjs";
 import {restPatch} from "./party.mjs";
 import {classLevel,classGroup} from "./core.mjs";
-import {calling,grants,prays} from "./calling.mjs";
+import {callingOf,grants,prays,priestClass} from "./calling.mjs";
 import {castHint} from "./spells.mjs";
 import {automatic,dispatch,sourceSpell} from "./play.mjs";
 import {specialist,innate} from "./traits.mjs";
@@ -40,10 +40,11 @@ import {intelligence,wisdom} from "./abilities.mjs";
 function capacity(a,kind){
  const {abilities,identity}=a.system;
  const get=k=>abilities[k].value+abilities[k].temporary;
- const path=kind==="wizard"?"Bard":kind==="ranger"?"Ranger":"Paladin";
- const n=classLevel(a,classes(a).includes(path)?path:kind);
- if(classes(a).includes(path)){
-  const track=path==="Bard"?progression.Bard:calling(a).track??progression[path];
+ const path=kind==="wizard"?"Bard":kind==="ranger"?"Ranger":priestClass(a);
+ const own=progression[path]&&classes(a).includes(path)&&classGroup(path)!==kind;
+ const n=classLevel(a,own?path:kind);
+ if(own){
+  const track=path==="Bard"?progression.Bard:callingOf(a,path).track??progression[path];
   const result=Array.from(track[Math.min(track.length,n)-1],Number);
   return path==="Bard"?result.slice(0,intelligence(get("intelligence")).level):result;
  }
@@ -89,7 +90,7 @@ export function spellNameTaken(name){
 const traditions=a=>{
  const c=a.system.identity.className.split("/");
  return [(c.includes("Mage")||specialist(a)||c.includes("Bard"))&&"wizard",
-  c.some(n=>["Cleric","Druid","Paladin"].includes(n))&&!calling(a).without.includes("spells")&&"priest",c.includes("Ranger")&&"ranger"].filter(Boolean);
+  priestClass(a)&&"priest",c.includes("Ranger")&&"ranger"].filter(Boolean);
 };
 const count=(ids,id)=>ids.filter(v=>v===id).length;
 export function spellResolution(e,builtin=automatic(e.name),rule=!builtin&&ruleFor(e.id)){
@@ -161,10 +162,9 @@ export function magicView(a,showSlots=false){
  const m=a.system.magic;
  const choices=schoolChoices(a);
  const spec=choices.find(v=>v.primary);
- const priest=classes(a).find(c=>["Paladin","Druid","Cleric"].includes(c));
- const row=calling(a);
+ const priest=priestClass(a);
  const books=traditions(a).map(kind=>{
-  const wizard=kind==="wizard";
+  const wizard=kind==="wizard",row=wizard?null:callingOf(a,kind==="ranger"?"Ranger":priest);
   const levels=capacity(a,kind).map((max,i)=>{
    const available=entries.filter(e=>e.kind===kind&&e.level===i+1&&
      (wizard||prays(row,e,kind==="ranger"?!e.extra:priest==="Cleric"?clericPrays(e):!!access[priest]?.[i]?.includes(e.position))));
