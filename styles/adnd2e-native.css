@@ -26,9 +26,7 @@
 .ledger .line,.ledger .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .ledger .row{padding:5px 0;border-bottom:1px solid #ddd2ba}
 .ledger .row input{max-width:90px}
-.ledger .scores{display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:2px 12px;text-align:center}
 .ledger input[type=number]{text-align:center}
-.ledger .scores b{font:22px Georgia;color:var(--wine)}
 .ledger section>button{display:block;width:100%;margin:8px 0}
 .ledger textarea{resize:vertical;min-height:320px;padding:12px}
 
@@ -80,12 +78,6 @@
 :is(.load-panel,.load-summary,.native-mv)[data-tier="3"]{--band:#9d401a}
 :is(.load-panel,.load-summary,.native-mv)[data-tier="4"]{--band:#972537}
 :is(.load-panel,.load-summary,.native-mv)[data-tier="5"]{--band:#541421}
-.ledger .purse{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.ledger .stash{flex-wrap:wrap}
-.ledger .stash button:first-child{flex:1 1 155px;overflow-wrap:anywhere}
-.ledger .stash select{flex:0 1 150px}
-.ledger .stash button:last-child{width:auto;padding:3px 8px}
-.ledger .dropped{background:#e2d9c9}
 .native-mv{padding:5px;white-space:nowrap;font:bold 13px system-ui;border:1px solid #fff9}
 
 .native-plans {display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;line-height:1.35;overflow-wrap:anywhere;padding:2px 4px;color:var(--color-text-emphatic)}

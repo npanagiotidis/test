@@ -34,7 +34,8 @@ import {reviewXP,reviewedPlan} from "./xp.mjs";
 import {career,rollPath,correctPath,beginDual} from "./careers.mjs";
 import {advancement,levelUp} from "./advancement.mjs";
 import {equipmentCatalog as catalog,equipmentAllowed,equipmentDropAllowed,openEquipment} from "./equipment-library.mjs";
-import {rules,inventoryRows,relocate} from "./load.mjs";
+import {rules,inventoryRows,relocate,storageView,containers} from "./load.mjs";
+import {bindStash,store} from "./stash.mjs";
 import {equip,worn,equipmentAC,weaponDamage} from "./items.mjs";
 import {conditionRows,conditions} from "./conditions.mjs";
 import {setSheetHP,conditionAction,connect,dispatch,actionLocal,playView,blocked} from "./play.mjs";
@@ -47,6 +48,7 @@ const warn=msg=>ui.notifications.warn(msg);
 const esc=s=>foundry.utils.escapeHTML(String(s));
 import {proficiencyView,purchase,rollSkill} from "./proficiencies.mjs";
 const tabs=["Character","Abilities","Proficiencies","Combat","Magic","Effects","Inventory","Notes"];
+const tabIcons={Monster:"fa-dragon",Play:"fa-dice-d20",Character:"fa-user",Abilities:"fa-star",Proficiencies:"fa-graduation-cap",Combat:"fa-shield-halved",Magic:"fa-hat-wizard",Companions:"fa-paw",Effects:"fa-bolt",Inventory:"fa-box-open",Notes:"fa-feather-pointed"};
 const saveNames=["Paralysis • Poison • Death","Rod • Staff • Wand","Petrification • Polymorph","Breath weapon","Spell"];
 import {score,abilityView,constitution,wisdom,defense,reaction,hpMaximum} from "./abilities.mjs";
 import {tracked} from "./history.mjs";
@@ -156,7 +158,7 @@ async function choose(a,key,value){
  if(key==="identity.race"&&prior?.type==="race")await prior.delete();
 }
 export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
- static DEFAULT_OPTIONS={classes:["native-record"],position:{width:860,height:730},window:{resizable:true}};
+ static DEFAULT_OPTIONS={classes:["native-record"],position:{width:940,height:780},window:{resizable:true}};
  static PARTS={record:{template:"systems/adnd2e-native/record.hbs",scrollable:["main"]}};
  page=null;
  bookOpen=false;
@@ -173,13 +175,14 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
   const r=a.items.get(id.raceItemId);
   const select=(name,issue="")=>({name,issue,selected:id.race===name||id.className===name||id.alignment===name});
   const prof=proficiencyView(a),brew=brewingEnabled(),creation=creationEnabled(),scribe=scribingEnabled();
-  return {...ctx,s,base,slotPrefix:this.id,canBuild:this.isEditable&&canBuildCharacter(a),magicResistance:innateMR(a),career:career(a),advance:advancement(a),shield:worn(a,"shield")?.name,ammo:worn(a,"ammo")?.name,
+  const gear=rechargeRows(a,craftRows(inventoryRows(a),prof.known));
+  return {...ctx,s,base,health:{low:s.resources.hitPoints.max*.25,high:s.resources.hitPoints.max*.5},slotPrefix:this.id,canBuild:this.isEditable&&canBuildCharacter(a),magicResistance:innateMR(a),career:career(a),advance:advancement(a),shield:worn(a,"shield")?.name,ammo:worn(a,"ammo")?.name,
    bodies:bodies.map(name=>({name,selected:name===s.training.criticalBody})),
    sizes:["T","S","M","L","H","G"].map(name=>({name,selected:name===s.training.size})),
    creation:creation&&a.type==="character"&&!a.isToken,research:researchView(a),scribe:scribe&&a.type==="character"&&!a.isToken,brew:brew&&a.type==="character"&&!a.isToken,itemSaves:itemSavesEnabled(),shopGM:game.user.isGM&&!a.isToken&&!a.hasPlayerOwner&&!a.getFlag?.("adnd2e-native","partyVault"),load:rules(a),npc:a.type==="npc",catalog:catalog.map(({name,type,system:v},index)=>({index,label:name+(v.quantity?" × "+v.quantity:"")+" · "+v.price*(v.quantity??1)/100+" gp"+(v.damageRoll?" · "+v.damageRoll+" / "+v.damageLarge:type==="armor"?" · "+(v.shield?"shield +":"AC ")+v.armorValue:"")})).filter(row=>equipmentAllowed(catalog[row.index])).sort((a,b)=>a.label.localeCompare(b.label)),
    treasureXP:(a.system.identity.dual?a.system.identity.paths.at(-1)?.name==="Thief":a.system.identity.className.split("/").includes("Thief")),battlefield:battlefieldView(),activeSpells:activeSpells(a),moves:maneuverView(a),prof,ab:abilityView(a),wornAC:equipmentAC(a),weapon:worn(a,"weapon")?.name,armor:worn(a,"armor")?.name,feat:features(a),play:playView(a),summoned:s.training.summoned==="Yes",magic,deck,playerSheet,bookOpen:this.bookOpen,person:a.name,portrait:a.img,editable:this.isEditable,
    damageTypes:Object.entries(damageTypes).map(([key,label])=>({key,label,selected:key===s.monster?.breathType})),damageRates:monster?rateRows(s.monster):[],
-   monster,pages:(monster?["Monster",...tabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...tabs.slice(0,5),"Companions",...tabs.slice(5)]:tabs).map(name=>({name,current:this.page===name})),
+   monster,pages:(monster?["Monster",...tabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...tabs.slice(0,5),"Companions",...tabs.slice(5)]:tabs).map(name=>({name,icon:tabIcons[name],current:this.page===name})),
    races:Object.keys(races).map(n=>select(n,raceIssue(base.abilities,n))),
    classes:options(base.abilities,id.race,id.alignment).map(c=>({...select(c.name,c.issue),limit:c.limit})),
    aligns:alignments.map(n=>select(n)),
@@ -188,7 +191,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    actions:r?.system.actions,traits:r?.system.rules,elf:r?.name==="Elf",
    prone:a.statuses.has("prone"),ailments:conditionRows(a),conditionOptions:Object.entries(conditions).map(([key,[label]])=>({key,label})),
    effects:Array.from(a.allApplicableEffects(),e=>({paused:!!e.getFlag("adnd2e-native","ravenPause"),name:e.name,id:e.id,injury:game.user.isGM&&!!e.getFlag('adnd2e-native','injury'),bleeding:game.user.isGM&&!!e.getFlag('adnd2e-native','injury')?.bleed,owned:e.parent===a&&e.getFlag("adnd2e-native","kind")!=="wounded",disabled:e.disabled})),
-   lights:lightView(a),mount:mountView(a),env:environmentView(a),companions:companionView(a),gear:rechargeRows(a,craftRows(inventoryRows(a),prof.known)),
+   lights:lightView(a),mount:mountView(a),env:environmentView(a),companions:companionView(a),storage:storageView(gear),
    notes:base.details.notes??""};
  }
  async _onRender(ctx,opts){
@@ -265,6 +268,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    }catch(err){warn(err.message);this.render({force:true})}
   };
   bindAttack(root,this.document);
+  bindStash(root,this);
   if(this.isEditable)bindSpellShortcuts(root,this.document);
   if(ctx.playerSheet)bindPlayer(root,this.document,ctx.deck,this.spellFilters,this.isEditable);
   const technique=root.querySelector('[data-input="technique"]');
@@ -336,6 +340,10 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     if(cmd==="repair")return await openRepair(a,arg);
     if(cmd==="shop")return await openShop(a);
     if(cmd==="equipmentPack")return openEquipment();
+    if(cmd==="container"){
+     const bag=containers.find(c=>c.name===arg);
+     if(bag)return await a.createEmbeddedDocuments("Item",[structuredClone(bag)]);
+    }
     if(cmd==="catalog"){
      const entry=catalog[Number(root.querySelector("[data-pick=gear]").value)];
      if(entry&&!equipmentAllowed(entry))return warn("This supply requires the appropriate GM option or permission.");
@@ -458,7 +466,13 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
  async _onDropItem(event,item){
   if(item.inCompendium&&!equipmentDropAllowed(item))return warn("This supply requires the appropriate GM option or permission.");
   if(["race","class"].includes(item.type))return warn("Use Character to choose a race or class.");
-  return super._onDropItem(event,item);
+  const made=await super._onDropItem(event,item);
+  // An item from a compendium or directory goes into the container it was dropped on.
+  const place=event.target?.closest?.("[data-store]")?.dataset.store;
+  if(place&&place!=="worn"&&made&&made!==item&&made.parent===this.document){
+   try{await store(this.document,made.id,place)}catch(err){warn(err.message)}
+  }
+  return made;
  }
 }
 
@@ -479,6 +493,11 @@ function bindRecord(root,sheet){
     if(!row.hidden)matches++;
    }
    count.textContent=matches+" / "+rows.length;
+   if(key==="gear"){
+    sheet.searching=!!term;
+    root.classList.toggle("searching",sheet.searching);
+    for(const bag of root.querySelectorAll("[data-bag]"))bag.open=sheet.searching||!sheet.foldedBags?.has(bag.dataset.bag);
+   }
   };
   input.addEventListener("input",update);
   update();

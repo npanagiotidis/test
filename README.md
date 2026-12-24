@@ -1,8 +1,17 @@
-# AD&D 2e Native 1.0.9
+# AD&D 2e Native 1.0.10
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
-Foundry VTT 14. Updating from 1.0.7 or 1.0.8 requires no data conversion.
+Foundry VTT 14. Updating from 1.0.7 or later requires no data conversion.
+
+### Character sheet and containers in 1.0.10
+
+- The character record has a new leather and vellum design. The portrait, AC, THAC0 and movement sit in the banner. Page tabs run across the full width. Hit points, saving throws, encumbrance and experience stay in the sidebar.
+- Inventory groups items by place: worn, containers, carried and on the ground. Each container shows its contents and how full it is.
+- Add a Backpack (50 lb) or a Large belt pouch (8 lb) with one click if the character has none. Adding is free of charge, like Add to inventory. Use Shopping to pay for one.
+- Drag an item onto a container, Carried, Worn or the ground, or use the location list. Drop a compendium item on a container to pack it at once. A stack moves as a whole, and a container refuses more than it can hold.
+- Click a container's title to fold it. The equipment search looks inside folded containers.
+- Play lists worn equipment and container contents.
 
 ### Updates in 1.0.9
 
