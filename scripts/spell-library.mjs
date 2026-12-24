@@ -2,8 +2,9 @@ import {ruleFor} from "./automation.mjs";
 import {librarySpells,magicView,spellAction} from "./magic.mjs";
 import {requirements} from "./casting.mjs";
 import {castHint} from "./spells.mjs";
+import {tomeByName} from "./tome-data.mjs";
 import data from "./spell-data.mjs";
-const ns="adnd2e-native",name="adnd2e-spells",key="spellLibrary090";
+const ns="adnd2e-native",name="adnd2e-spells",key="spellLibrary090",done="complete170";
 const active=()=>game.user?.isGM&&game.user.id===game.users.activeGM?.id;
 const check=()=>{if(!active())throw Error("Active GM changed. Import paused.")};
 const book=e=>e.kind==="wizard"?"Wizard":"Priest";
@@ -17,16 +18,20 @@ export function spellItem(e){
 export function cardFor(item){
  const e=librarySpells().find(x=>x.id===idOf(item));
  if(!e)return null;
- const stats=art(e),req=requirements(e.name,e.kind,e.id);
+ const stats=art(e),req=requirements(e.name,e.kind,e.id),tome=e.tome&&tomeByName.get(e.name).options;
  const rows=Object.entries({School:stats.school,Sphere:stats.sphere,Components:req.components,
   Concentration:req.focus?"Required":null,"Casting time":stats.time,Range:stats.range,
-  Duration:stats.duration,"Saving throw":stats.save,"PHB scan":stats.page?"PDF p. "+stats.page:null})
+  Duration:stats.duration,"Saving throw":stats.save,"PHB scan":stats.page?"PDF p. "+stats.page:null,
+  Source:tome?"Tome of Magic"+(tome.wild?" / wild magic":"")+(tome.cooperative?" / cooperative":""):null})
   .filter(([,v])=>v).map(([label,value])=>({label,value}));
  return {...e,book:book(e),rows,hint:ruleFor(e.id)?.note||[stats.hint,castHint(e.name,e.kind)].filter(Boolean).join(" ")};
 }
 export async function setupSpells(repair=null){
- if(!active()||!repair&&game.settings.get(ns,key)==="complete")return;
+ if(!active()||!repair&&game.settings.get(ns,key)===done)return;
  let pack=game.packs.get("world."+name);
+ // Worlds from before 1.7.0 only receive the Tome of Magic. Edited and deleted entries stay as they are.
+ const upgrade=!repair&&game.settings.get(ns,key)==="complete";
+ if(upgrade&&!pack)return;
  if(repair)repair.validate(pack);
  if(!pack){
   if(!repair)await game.settings.set(ns,key,"creating");
@@ -34,7 +39,8 @@ export async function setupSpells(repair=null){
   pack=await foundry.documents.collections.CompendiumCollection.createCompendium({
    name,label:"AD&D 2E - Spells",type:"Item",ownership:{PLAYER:"OBSERVER",TRUSTED:"OBSERVER",ASSISTANT:"OWNER",GAMEMASTER:"OWNER"}
   });
- }else if(!repair&&game.settings.get(ns,key)!=="creating")throw Error("Existing pack with this ID was left untouched.");
+ }else if(!repair&&!upgrade&&game.settings.get(ns,key)!=="creating")throw Error("Existing pack with this ID was left untouched.");
+ if(upgrade&&pack.locked)throw Error("Unlock the Spells pack and reload to add the Tome of Magic spells.");
  if(pack.locked||pack.documentName!=="Item")throw Error("The Spells pack must be an unlocked Item pack.");
  const opts={pack:pack.collection,renderSheet:false,render:false};
  const folders=[...(pack.folders?.contents??pack.folders??[])];
@@ -53,7 +59,7 @@ export async function setupSpells(repair=null){
    dest.set(kind+level,await folder("Level "+level,root));
  }
  const existing=new Set(Array.from(await index(pack),idOf));
- const pending=rows.filter(e=>!existing.has(e.id)).sort((a,b)=>a.name.localeCompare(b.name,"en"));
+ const pending=rows.filter(e=>!existing.has(e.id)&&(!upgrade||e.tome)).sort((a,b)=>a.name.localeCompare(b.name,"en"));
  for(let i=0;i<pending.length;i+=40){
   check();
   const batch=pending.slice(i,i+40).map(e=>({...spellItem(e),folder:dest.get(book(e)+e.level)}));
@@ -61,9 +67,9 @@ export async function setupSpells(repair=null){
   if(created.length!==batch.length)throw Error("Import interrupted. The next GM login will retry missing spells.");
  }
  check();
- await game.settings.set(ns,key,"complete");
+ await game.settings.set(ns,key,done);
  pack.render?.(false);
- ui.notifications.info("Spell library ready in Compendium Packs.");
+ ui.notifications.info(upgrade?"Tome of Magic: "+pending.length+" spells added to the Spells compendium.":"Spell library ready in Compendium Packs.");
 }
 export function registerSpellLibrary(){
  game.settings.register(ns,key,{scope:"world",config:false,type:String,default:""});

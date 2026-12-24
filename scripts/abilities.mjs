@@ -70,7 +70,7 @@ export function physical(a,category,opts={}){
 export function defense(a,deny=false){
  if(a.system.training.transformed)return 0;
  const mod=dexterity(score(a,"dexterity")).ac;
- const immobile=isImmobile(a);
+ const immobile=isImmobile(a)||!!a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.("adnd2e-native","noDex"));
  return deny||immobile||calling(a).noDex||a.system.training.bedDays>0?Math.max(0,mod):mod;
 }
 export function hpMaximum(s,loss=0){

@@ -1,6 +1,7 @@
 import {incapacitated} from "./combat-state.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {deal} from "./damage.mjs";
+import {tomeConditionImmune} from "./tome-effects.mjs";
 import {classLevel} from "./core.mjs";
 const ns="adnd2e-native";
 export const conditions={
@@ -25,7 +26,7 @@ export function afraid(a){return a.effects.some(e=>matches(e,"frightened"))}
 export function immune(a,key,source){
  if(["poisoned","frightened"].includes(key)&&a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")==="Heroes' Feast"))return true;
  if(["poisoned","paralyzed"].includes(key)&&a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")==="Feign Death"))return true;
- if(protectedBy(a,key))return true;
+ if(protectedBy(a,key)||tomeConditionImmune(a,key))return true;
  if(a.type==="npc"&&a.system.monster?.immunities?.[key]===true)return true;
  const race=a.system.identity.race;
  return key==="poisoned"&&(race==="Duergar"&&["magical","alchemical"].includes(source)||source==="natural"&&a.system.identity.className.split("/").includes("Druid")&&classLevel(a,"Druid")>=16)

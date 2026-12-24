@@ -1,5 +1,7 @@
+import {catalog} from "./catalog.mjs";
+import {tomeRows,spheresOf} from "./tome-data.mjs";
 // Reference fields from the local PHB scan, indexed by catalog position.
-export default {
+const data = {
  "wizard.1.1": {
   "page": 132,
   "time": "1",
@@ -3810,3 +3812,10 @@ export default {
   "hint": "Restore missing body parts to a living creature."
  }
 };
+// Tome of Magic entries borrow the icon of a related Player's Handbook spell.
+for(const [kind,levels] of Object.entries(catalog)){
+ const at=name=>levels.flatMap((names,i)=>names.map((n,j)=>[n.replace(/^!/,""),[kind,i+1,j+1].join(".")])).find(([n])=>n===name)?.[1];
+ for(const row of tomeRows.filter(r=>r.kind===kind))
+  data[at(row.name)]={time:row.time,range:row.range,duration:row.duration,save:row.save,school:row.school,...(row.spheres?{sphere:spheresOf(row).join(", ")}:{}),art:data[at(row.art)]?.art??"icons/svg/book.svg"};
+}
+export default data;

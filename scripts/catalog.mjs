@@ -1,3 +1,4 @@
+import {tomeRows,tomeOpen} from "./tome-data.mjs";
 // PHB Appendix 1. ! marks entries outside the standard cleric's sphere access.
 export const catalog = {
   "wizard": [
@@ -523,3 +524,5 @@ export const catalog = {
     ]
   ]
 };
+// Tome of Magic spells follow the Player's Handbook ones, so older positions stay valid.
+for(const row of tomeRows)catalog[row.kind][row.level-1].push((row.kind==="priest"&&!tomeOpen(row,"Cleric")?"!":"")+row.name);

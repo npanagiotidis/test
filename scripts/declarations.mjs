@@ -17,6 +17,7 @@ import {ruleFor} from "./automation.mjs";
 import {naturalSpeed,sequence,routineChoice} from "./monster.mjs";
 import {immobile,afraid} from "./conditions.mjs";
 import {tracked,queue} from "./history.mjs";
+import {hastenedTime} from "./tome-effects.mjs";
 import {declaredTargets} from "./battle-actions.mjs";
 import {worn} from "./items.mjs";
 const ns="adnd2e-native", path="flags."+ns+".plan";
@@ -39,10 +40,11 @@ function catalogTime(id){
 export function castingNote(id){
  return id==="priest.7.fire-storm"?"Fire Storm takes 1 round. Agree on a modifier with the GM to place the spell at the end of the round.":"";
 }
-export function castingTime(id,name){
+export function castingTime(id,name,a=null){
  const r=ruleFor(id);
  const value=(name==="Remove Curse"?(id.startsWith("wizard.")?4:6):name==="Dispel Magic"&&!id.startsWith("wizard.")?6:times[name])??((r?.first||r?.second)&&!r.time?undefined:r?.time)??catalogTime(id);
- return Number.isInteger(value)&&value>=0&&value<=99?value:undefined;
+ const time=a?hastenedTime(a,id,value,r?.casting??""):value;
+ return Number.isInteger(time)&&time>=0&&time<=99?time:undefined;
 }
 export function gear(a,x){
  if(a.system.training.transformed)return "natural";
@@ -101,7 +103,7 @@ export async function prepare(a,x,name){
  if(x.stand&&name==="Other"&&!x.id)return {name,stand:true,declare:s.key,time:0,label:"Stand Up"};
  if(x.retreat&&name==="Other"&&["Flee","Withdraw"].includes(x.retreat))return {...x,declare:s.key,time:0,label:x.retreat};
  if(x.quickCast){
-  const time=castingTime(x.id,name);
+  const time=castingTime(x.id,name,a);
   check(time!=null,"Casting time changed. Choose Cast again.");
   return {...x,declare:s.key,time,label:""};
  }
@@ -110,7 +112,7 @@ export async function prepare(a,x,name){
   const result=await foundry.applications.api.DialogV2.prompt({
    window:{title:"Declare · "+name},
    content:(x.id?"<p>"+(castingNote(x.id)||"Enter the numeric casting time. For longer spells agree a modifier with the GM.")+"</p>":'<label>Action<input name="description" maxlength="60" required></label>')+
-    '<label>'+(x.id?"Casting time":"Modifier")+'<input type="number" name="modifier" min="'+(x.id?0:-99)+'" max="99" required value="'+(x.id?castingTime(x.id,name)??"":0)+'"></label>',
+    '<label>'+(x.id?"Casting time":"Modifier")+'<input type="number" name="modifier" min="'+(x.id?0:-99)+'" max="99" required value="'+(x.id?castingTime(x.id,name,a)??"":0)+'"></label>',
    ok:{label:"Declare",callback:(_,btn)=>{const f=btn.form.elements;return [f.modifier.valueAsNumber,f.description?.value.trim()??""]}},rejectClose:false});
   if(!result)return null;
   [time,label]=result;
@@ -174,7 +176,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
   if(s.open)return queue(async()=>{
    check(x.declare===s.key&&state(b)?.open&&state(b).key===s.key&&!c.defeated,"Declaration closed or combatant defeated.");
    check(!unable(c),"Unable to act.");
-   if(x.quickCast)check(x.id&&x.quickCast===s.key&&x.time===castingTime(x.id,name),"Casting time or round changed.");
+   if(x.quickCast)check(x.id&&x.quickCast===s.key&&x.time===castingTime(x.id,name,a),"Casting time or round changed.");
    check(!plan(c),"Already declared. Ask the GM to clear it first.");
    check(tokens.every(t=>(t.document??t).parent?.id===(b.scene??canvas.scene)?.id),"Target in another scene.");
    if(name==="First Aid")checkAid(a,tokens);

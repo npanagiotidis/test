@@ -160,7 +160,7 @@ function controls(c,s,spell,potion,level){
  if(actions.length)html+='<div class="bb-actions bb-tactics">'+actions.map(k=>button(k,k)).join("")+'</div>';
  const bottles=a.items.filter(readyPotion);
  if(bottles.length)html+='<div class="bb-spell"><select data-potion aria-label="Available potion">'+bottles.map(i=>'<option value="'+esc(i.id)+'" '+(potion===i.id?'selected':'')+'>'+esc(i.name)+' ('+Math.floor(i.system.charges/i.system.chargeCost)+')</option>').join("")+'</select>'+button("drink","Use Potion")+'</div>';
- html+=spellPicker(spells(a),spell,level);
+ html+=spellPicker(spells(a),spell,level,a);
  return html+'<small>Declare once. Initiative includes weapon speed or casting time.</small>';
 }
 export function registerBattle(){
@@ -343,7 +343,7 @@ export function registerBattle(){
       const id=root.querySelector("[data-prepared]").value;
       const selected=spells(a).find(p=>p.id===id);
       if(!selected)throw Error("Spell unavailable. Check memorization.");
-      return await spellAction(a,cmd==="quick"?"cast":cmd,id,0,undefined,false,cmd==="quick"||cmd==="area"&&castingTime(id,selected.name)!=null?s.key:null);
+      return await spellAction(a,cmd==="quick"?"cast":cmd,id,0,undefined,false,cmd==="quick"||cmd==="area"&&castingTime(id,selected.name,a)!=null?s.key:null);
      }
      if(cmd==="other"||cmd==="stand")return await dispatch(a,{name:"Other",stand:cmd==="stand"});
      if(cmd==="aid")return await dispatch(a,{name:"First Aid"});

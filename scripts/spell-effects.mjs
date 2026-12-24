@@ -7,6 +7,8 @@ import {worn} from "./items.mjs";
 import {removable} from "./magic-items.mjs";
 import {matches} from "./conditions.mjs";
 import {feetPerUnit} from "./battlefield.mjs";
+import {tomeRows} from "./tome-data.mjs";
+import {tomeActs} from "./tome-effects.mjs";
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
 const esc=v=>foundry.utils.escapeHTML(String(v));
@@ -20,7 +22,7 @@ const heldBy={
  "Bigby's Grasping Hand":["Up to 1,000 lb","Up to 4,000 lb","Up to 16,000 lb"]
 };
 export const spellVariants={
- ...heldBy,
+ ...heldBy,...Object.fromEntries(tomeRows.filter(r=>r.options.variants).map(r=>[r.name,r.options.variants])),
  "Endure Heat/Endure Cold":["Heat","Cold"],
  "Flame Arrow":["Fiery bolts","Flaming missiles"]
 };
@@ -30,7 +32,7 @@ const automaticEffects=new Set(["Detect Evil","Detect Undead","Detect Invisibili
  "Endure Heat/Endure Cold","Gaze Reflection","Blink","Levitate","Fumble","Phantasmal Killer","Enervation","Enthrall","Rainbow Pattern","Non-Detection",
  ...Object.keys(heldBy),"Leomund's Lamentable Belaborment","Rainbow","Fire Seeds","Repulsion","Tenser's Transformation","Anti-Animal Shell","Anti-Plant Shell",
  "Mordenkainen's Sword","Charm Plants","Control Undead","Spell Turning","Statue","Demand","Otiluke's Telekinetic Sphere","Sink"]);
-export const actsAlone=rule=>automaticEffects.has(rule?.first||rule?.second);
+export const actsAlone=rule=>automaticEffects.has(rule?.first||rule?.second)||!!rule?.tome&&tomeActs(rule.second);
 
 let save;
 export const connectSpellEffects=saving=>{save=saving};
@@ -194,9 +196,11 @@ export const transformedTHAC0=(b,rank)=>Math.min(0,fighterTHAC0(rank)-b.system.c
 const directed=new Set(["Magic Missile","Charm Person","Charm Person or Mammal","Charm Monster","Hold Person","Hold Monster","Suggestion","Blindness","Deafness","Slow","Power Word, Stun"]);
 // Decides who a spell aimed at a warded creature strikes: "target", "caster", "both" or "none".
 export async function turnSpell(a,b,action,rule,{dice,say}){
- const ward=fourthEffect(b,"Spell Turning"),left=flag(ward,"levels")??0,level=action.level??0;
+ const greater=fourthEffect(b,"Spell Turning"),ward=greater??fourthEffect(b,"Minor Spell Turning"),left=flag(ward,"levels")??0,level=action.level??0;
  if(!left||!level||a===b||!(rule?rule.scope==="single":directed.has(action.name)))return "target";
- const other=fourthEffect(a,"Spell Turning");
+ // The lesser ward never turns part of a spell, nor one of level 4 or more.
+ if(!greater&&(level>3||level>left))return "target";
+ const other=fourthEffect(a,"Spell Turning")??fourthEffect(a,"Minor Spell Turning");
  if(flag(other,"levels")){
   const n=await dice(b,"1d100","Spell Turning - resonance");
   if(n<=70){await say(b,action.name+" drains away between the two wards.");return "none"}

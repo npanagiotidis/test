@@ -35,7 +35,7 @@ a.getActiveTokens=()=>[];
 game.users={activeGM:game.user};
 game.actors=[a,b];
 
-const rows=librarySpells().filter(s=>s.level===4);
+const rows=librarySpells().filter(s=>s.level===4&&!s.tome);
 assert.equal(rows.length,67);
 let presets=0;
 for(const s of rows){

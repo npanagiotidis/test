@@ -2,7 +2,7 @@ import {classGroup} from "./core.mjs";
 import {catalog} from "./catalog.mjs";
 import {kits} from "./kits.mjs";
 import {faiths} from "./faiths.mjs";
-import {inSpheres,missingSpheres} from "./spheres.mjs";
+import {inSpheres} from "./spheres.mjs";
 // A calling is what sets a character apart within the class: a kit, or a cleric's specialty priesthood.
 // Both need a single class. Without one, every rule here is neutral.
 const none=Object.freeze({name:"",skills:[],powers:[],notes:[],without:[]});
@@ -37,9 +37,7 @@ export const callingLabel=row=>!row.name?"":isFaith(row)?"Specialty priest of "+
 export function callingNotes(row){
  if(!row.name)return [];
  if(!isFaith(row))return [callingLabel(row),...row.notes];
- const absent=[...row.major,...row.minor].filter(s=>missingSpheres.includes(s));
  return [callingLabel(row),"Major spheres · "+row.major.join(", ")+". Minor, up to 3rd level · "+(row.minor.join(", ")||"none")+".",
-  ...(absent.length?["No spells here yet, their spheres come from the Tome of Magic · "+absent.join(", ")]:[]),
   "Armor · "+row.armor,...row.notes];
 }
 /** Weapons a calling allows. Undefined leaves the class list in charge. */

@@ -44,7 +44,7 @@ export async function useSpellFavorite(command){
  if(c?.defeated||blocked(a))throw Error("Unable to cast. Check the character's conditions.");
  if(s&&plan(c))throw Error("Action already declared. Check Battle.");
  if(s&&!s.open)throw Error("Declarations are closed.");
- const key=s?.open&&castingTime(spell.id,spell.name)!=null?s.key:null;
+ const key=s?.open&&castingTime(spell.id,spell.name,a)!=null?s.key:null;
  return spellAction(a,f.mode,spell.id,0,undefined,false,key);
 }
 

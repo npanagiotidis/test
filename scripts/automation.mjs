@@ -34,6 +34,8 @@ export function compileRule(raw,level){
  r.mod=number(r.mod,-99,99);
  r.time=number(r.time,0,99);
  r.rounds=(number(r.base,0,9999)+number(r.per,0,999)*scaled)*Number(r.unit);
+ if(r.thirds)r.rounds=r.thirds*Math.max(1,Math.floor(rank/3));
+ if(r.halves)r.rounds+=Math.floor(rank/2);
  if(r.second==="Repulsion")r.rounds=Math.max(1,Math.floor(rank/2));
  if(r.second==="Flame Blade")r.rounds+=Math.floor(rank/2);
  if(r.second==="Melf's Acid Arrow")r.rounds+=Math.floor(rank/3);
@@ -93,6 +95,9 @@ export async function configureRule(entry,rank,manual=false){
 
 export const stunDice=hp=>hp<=0||hp>90?null:hp<=30?"4d4":hp<=60?"2d4":"1d4";
 export const areaShapes={
+ "Fire Burst":["circle",10],"Minor Malison":["circle",30],"Greater Malison":["circle",30],"Thunder Staff":["cone",40,20],"Mind Fog":["square",20],
+ "Acid Storm":["circle",20],Suffocate:["circle",10],"Abi-Dalzim's Horrid Wilting":["square",30],"Wail of the Banshee":["aura",30],
+ Hesitation:["circle",20],"Inverted Ethics":["circle",20],"Unearthly Choir":["cone",120,40],Spacewarp:["circle",50],
  "Power Word, Kill":["circle",10],Weird:["circle",20],"Mordenkainen's Disjunction":["aura",30],
  "Mass Charm":["square",30],"Power Word, Blind":["circle",15],"Incendiary Cloud":["square",20],
  "Delayed Blast Fireball":["circle",20],"Reverse Gravity":["square",30],"Prismatic Spray":["spray",70,15],Confusion:["square",40],Sunray:["circle",5],"Holy Word":["aura",30],

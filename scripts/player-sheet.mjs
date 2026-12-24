@@ -3,9 +3,9 @@ import {findMember,plan} from "./tactics.mjs";
 import {spellAim,attackSchedule} from "./play.mjs";
 import {castingBlock} from "./casting.mjs";
 
-export function spellCards(magic){
+export function spellCards(magic,a=null){
  const cards=magic.books.flatMap(book=>book.levels.flatMap(level=>level.prepared.map(spell=>{
-  const time=castingTime(spell.id,spell.name);
+  const time=castingTime(spell.id,spell.name,a);
   return {...spell,aim:spellAim(spell.name),level:level.level,tradition:book.label.split(" / ")[0],time,hasTime:time!=null};
  }))).sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
  return {cards,levels:[...new Set(cards.map(s=>s.level))],multiple:magic.books.length>1};

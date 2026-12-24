@@ -14,7 +14,7 @@ let uid=0;
 const {stats,alignments,races,classGroup}=await import("../scripts/core.mjs");
 const {kits}=await import("../scripts/kits.mjs");
 const {faiths,faithXP}=await import("../scripts/faiths.mjs");
-const {spheres,missingSpheres,inSpheres}=await import("../scripts/spheres.mjs");
+const {spheres,inSpheres}=await import("../scripts/spheres.mjs");
 const {calling,parsePower,grants,grantRows,kitChoices,faithChoices,callingNotes,casterLevel}=await import("../scripts/calling.mjs");
 const play=await import("../scripts/play.mjs");
 const {magicView,librarySpells}=await import("../scripts/magic.mjs");
@@ -36,7 +36,7 @@ for(const row of [...Object.values(kits),...Object.values(faiths)]){
  for(const s of row.skills)assert.ok(skillNames.has(s.split(":")[0]),label+": "+s);
  for(const w of [...(Array.isArray(row.weapons)?row.weapons:[]),...(row.also??[])])assert.ok(weaponNames.includes(w),label+": "+w);
  for(const s of [...(row.major??[]),...(row.minor??[]),...(row.only??[]),...(row.spheres?.major??[]),...(row.spheres?.minor??[])])
-  assert.ok(s==="Elemental"||spheres[s]||missingSpheres.includes(s),label+": "+s);
+  assert.ok(s==="Elemental"||spheres[s],label+": "+s);
  for(const [k,n] of Object.entries(row.min))assert.ok(stats.includes(k)&&n>=9&&n<=18,label+": "+k);
  for(const n of row.align??[])assert.ok(alignments.includes(n),label+": "+n);
  for(const c of [...(row.classes??[]).filter(c=>c!=="Wizard"),...(row.bars??[])])assert.ok(classGroup(c),label+": "+c);

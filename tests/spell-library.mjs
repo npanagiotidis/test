@@ -25,11 +25,11 @@ await assert.rejects(setupSpells(),/interrupted/);
 assert.equal(state,"creating");assert.equal(items.length,40);
 items[0].system.notes="custom";fail=false;
 await setupSpells();await setupSpells();
-assert.equal(items[0].system.notes,"custom");assert.equal(state,"complete");
-assert.equal(folders.length,18);assert.equal(items.length,486);
+assert.equal(items[0].system.notes,"custom");assert.equal(state,"complete170");
+assert.equal(folders.length,18);assert.equal(items.length,713);
 const cards=items.map(cardFor);
-assert.equal(new Set(cards.map(c=>c.id)).size,486);
-assert.equal(cards.filter(c=>c.book==="Wizard").length,312);
+assert.equal(new Set(cards.map(c=>c.id)).size,713);
+assert.equal(cards.filter(c=>c.book==="Wizard").length,398);
 for(const [i,c] of cards.entries()){
  const row=items[i],folder=folders.find(f=>f.id===row.folder);
  assert.equal(folder.name,"Level "+c.level);

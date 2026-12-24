@@ -1,3 +1,4 @@
+import {tomeRows,spheresOf} from "./tome-data.mjs";
 // Player's Handbook priest spells by sphere. Some spells belong to more than one.
 // "Elemental Air" and the like let a faith receive one element only.
 const table=`All|Bless;Combine;Detect Evil;Purify Food & Drink;Atonement
@@ -20,8 +21,9 @@ Summoning|Abjure;Animal Summoning I;Animal Summoning II;Animal Summoning III;Cal
 Sun|Light;Continual Light;Starshine;Moonbeam;Rainbow;Sunray
 Weather|Faerie Fire;Obscurement;Call Lightning;Control Temperature, 10' Radius;Protection From Lightning;Control Winds;Rainbow;Weather Summoning;Control Weather`;
 export const spheres=Object.fromEntries(table.split("\n").map(row=>{const [name,list]=row.split("|");return [name,new Set(list.split(";"))]}));
-// Tome of Magic spheres. The system has no spells for them, so they are listed only.
-export const missingSpheres=["Chaos","Law","Numbers","Thought","Time","Travelers","War","Wards"];
+// The Tome of Magic adds eight spheres and more spells for the old ones.
+spheres.Law=new Set(["Command","Enthrall","Hold Person"]);
+for(const row of tomeRows)for(const name of spheresOf(row))(spheres[name]??=new Set()).add(row.name);
 const elements=Object.keys(spheres).filter(k=>k.startsWith("Elemental "));
 const within=(name,spell)=>name==="Elemental"?elements.some(k=>spheres[k].has(spell)):!!spheres[name]?.has(spell);
 /** Major spheres open every spell level, minor spheres levels 1 to 3. */

@@ -41,6 +41,7 @@ import {equip,worn,equipmentAC,weaponDamage} from "./items.mjs";
 import {conditionRows,conditions} from "./conditions.mjs";
 import {setSheetHP,conditionAction,connect,dispatch,castGrant,usePower,actionLocal,playView,blocked} from "./play.mjs";
 import {family,sightRange,innateMR} from "./core.mjs";
+import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {visionEffect,rollLineage,features,activate} from "./traits.mjs";
 import {magicView,spellAction,preparedSpell,trimDrainedSpells} from "./magic.mjs";
 import {calling,kitChoices,faithChoices,totals} from "./calling.mjs";
@@ -114,10 +115,10 @@ async function saving(a,k,bonus=0,nonmagical=false){
  if(poison)k="paralyzation";
  const target=a.system.combat.saves[k];
  if(!target){warn("Set the target's saving throw in Combat.");return null}
- const roll=await die("1d20 + ("+bonus+")");
+ const roll=await die(luckDie(a)+" + ("+bonus+")");
  const natural=roll.dice[0].total;
  const ok=natural===20||(!dancing(a)&&natural!==1&&roll.total>=target);
- await post(a,roll,(poison?"Poison":saveNames[saves.indexOf(k)])+" save ≥ "+target+" • "+(ok?"Saved":"Failed"));
+ await post(a,roll,luckLabel(a)+(poison?"Poison":saveNames[saves.indexOf(k)])+" save ≥ "+target+" • "+(ok?"Saved":"Failed"));
  return ok;
 }
 connect(preparedSpell,saving,(a,k,mod)=>({target:dancing(a)?20:a.system.combat.saves[k==="poison"?"paralyzation":k],bonus:dancing(a)?0:mod+(a.system.training.save??0)+saveBonus(a,k)}),trimDrainedSpells);
@@ -196,7 +197,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
   const a=this.document,s=a.system,base=a.toObject().system,id=s.identity;
   const monster=game.user.isGM?monsterView(a):null;
   const playerSheet=a.type==="character"&&!a.getFlag?.("adnd2e-native","partyVault");
-  const magic=magicView(a,true),deck=spellCards(magic);
+  const magic=magicView(a,true),deck=spellCards(magic,a);
   if(!this.page&&playerSheet&&s.resources.hitPoints.max>0&&!game.user.isGM)this.page="Play";
   this.page??=monster?"Monster":a.getFlag?.("adnd2e-native","partyVault")?"Inventory":"Character";
   const r=a.items.get(id.raceItemId);
