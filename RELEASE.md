@@ -1,6 +1,10 @@
-## AD&D 2nd Edition Native 1.1.0
+## AD&D 2nd Edition Native 1.1.1
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Rounded boxes in 1.1.1
+
+Input boxes, dropdowns, buttons and panels on the character sheet have clearly rounded corners. Labels no longer touch their boxes. Rules and data are unchanged.
 
 ### Monster abilities in 1.1.0
 
@@ -93,6 +97,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.1.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.1.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.
