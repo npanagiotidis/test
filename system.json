@@ -19,7 +19,7 @@
   "styles": [
     "styles/adnd2e-native.css",
     "styles/character-builder.css",
-    "styles/player-folio-09810.css",
+    "styles/character-sheet.css",
     "styles/battle-tracker.css"
   ],
   "documentTypes": {

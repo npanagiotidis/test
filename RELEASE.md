@@ -1,6 +1,6 @@
 ## AD&D 2nd Edition Native 1.1.0
 
-Foundry VTT 14. When the GM first opens the world after updating from 1.0.9, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
 
 ### Monster abilities in 1.1.0
 
@@ -13,6 +13,15 @@ Monsters now arrive from the compendium with more of their special attacks ready
 - The GM can edit each effect: save type, modifier, chance, duration, onset and damage on a successful save. Add special attacks to any monster with + Add special attack.
 - A row marked Alternative attack is not rolled in the full attack. Giants, for example, now strike once per round instead of using every listed option.
 - Monsters that fight with weapons still need a weapon or an attack row. Slowing and repulsion breath, the Umber Hulk's confusion and the Gas Spore's explosion remain with the GM.
+
+### Character sheet and containers in 1.0.10
+
+- The character record has a new leather and vellum design. The portrait, AC, THAC0 and movement sit in the banner. Page tabs run across the full width. Hit points, saving throws, encumbrance and experience stay in the sidebar.
+- Inventory groups items by place: worn, containers, carried and on the ground. Each container shows its contents and how full it is.
+- Add a Backpack (50 lb) or a Large belt pouch (8 lb) with one click if the character has none. Adding is free of charge, like Add to inventory. Use Shopping to pay for one.
+- Drag an item onto a container, Carried, Worn or the ground, or use the location list. Drop a compendium item on a container to pack it at once. A stack moves as a whole, and a container refuses more than it can hold.
+- Click a container's title to fold it. The equipment search looks inside folded containers.
+- Play lists worn equipment and container contents.
 
 ### Updates in 1.0.9
 
