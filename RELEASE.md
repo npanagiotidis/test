@@ -1,6 +1,19 @@
-## AD&D 2nd Edition Native 1.5.0
+## AD&D 2nd Edition Native 1.6.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Kits and specialty priests in 1.6.0
+
+Characters can now take a kit from the Complete Handbooks, and clerics can serve one of 42 deities of the Forgotten Realms as specialty priests. Both are optional. Characters without one work exactly as before.
+
+- **Choose** in the Character Builder, right after the class, or on the Character page of an existing sheet. Options whose scores, alignment or race do not fit are shown with the reason. The GM may pick them anyway on the sheet. After level 1 only the GM can replace a kit or priesthood.
+- **Kits**: 115 for fighters, paladins, rangers, thieves, bards, clerics, druids and wizards. The system applies bonus proficiencies, extra or fewer slots, allowed weapons, free specialization, thief skill points, changed spell progressions, hit points, AC, saves, reactions and the class abilities a kit gives up.
+- **Specialty priests** have their own spheres, weapons, proficiencies and experience table. They turn or command undead as their faith allows, and some gain a warrior's extra attacks.
+- **Granted powers** that work like a spell appear as buttons on the Abilities page and the icon bar. They do not use a prepared spell. A Long Rest restores the daily uses.
+- Notes on the Abilities page list the rest: weekly powers, role-playing duties and special cases stay with the GM. So do armor limits and the races a faith accepts.
+- Kits and priesthoods need a single class. Multiclass and dual-class characters cannot take one yet. Druids and rangers of nature deities use the normal Druid and Ranger.
+- The spheres Chaos, Law, Numbers, Thought, Time, Travelers, War and Wards come from the Tome of Magic. Their spells are not in the system yet, and the sheet says which ones are missing.
+- Skills that exist only in a handbook are not included.
 
 ### Higher level spells in 1.5.0
 
@@ -147,6 +160,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.5.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.6.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

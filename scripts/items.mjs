@@ -1,3 +1,4 @@
+import {calling} from "./calling.mjs";
 import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
 import {weaponBoost} from "./weapon-powers.mjs";
 import {relicView,relicAction} from "./relics.mjs";
@@ -136,7 +137,8 @@ export function equipmentAC(a,includeDex=true,opts={}){
  const vestment=a.effects?.find(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Magical Vestment");
  const limit=Math.min(vestment?.getFlag("adnd2e-native","baseAC")??Infinity,bark?bark.getFlag("adnd2e-native","baseAC"):armorSpell?6:Infinity);
  const armorAdjustment=Number.isFinite(limit)?Math.min(0,limit-(item?.system.armorValue??a.toObject().system.combat.armorClass)):0;
- return dex+base+armorAdjustment-bonus+(opts.deferLoad?0:a.system.combat.loadAC??0)+(item?item.system.armorValue-a.toObject().system.combat.armorClass:0);
+ const light=calling(a).lightAC&&(!item||["None","Leather","Padded / studded"].includes(item.system.category))?calling(a).lightAC:0;
+ return dex+base-light+armorAdjustment-bonus+(opts.deferLoad?0:a.system.combat.loadAC??0)+(item?item.system.armorValue-a.toObject().system.combat.armorClass:0);
 }
 export async function weaponDamage(a,mode,fallback,reduce=false,opts={},usedWeapon=null){
  const weapon=usedWeapon??(opts.naturalStrike?fallback:a.system.training.transformed?{name:"Natural attack",system:{damageRoll:a.system.training.formDamage,damageBonus:0}}:worn(a,"weapon")??fallback);

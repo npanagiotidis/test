@@ -1,4 +1,6 @@
 import {classGroup,levelGuide,progression} from "./core.mjs";
+import {calling,isFaith} from "./calling.mjs";
+import {faithXP} from "./faiths.mjs";
 import {constitution,hpMaximum,score} from "./abilities.mjs";
 
 // Minimum XP for levels 1–20. PHB 14, 20, 23, 25 and Complete Psionics Handbook 2.
@@ -11,10 +13,12 @@ const tables={
  rogue:[0,1250,2500,5000,10000,20000,40000,70000,110000,160000,220000,440000,660000,880000,1100000,1320000,1540000,1760000,1980000,2200000],
  psion:[0,2200,4400,8800,16500,30000,55000,100000,200000,400000,600000,800000,1000000,1200000,1500000,1800000,2100000,2400000,2700000,3000000]
 };
-export function minimumXP(name,level){
+const xpTable=(name,id)=>isFaith(calling({system:{identity:{...id,className:name}}}))?faithXP:tables[name]??tables[classGroup(name)];
+/** `id` tells a specialty priest from a cleric. */
+export function minimumXP(name,level,id){
  if(level<1)return 0;
  if(name==="Druid"&&level===16)return 1;
- return (tables[name]??tables[classGroup(name)])[level-1];
+ return xpTable(name,id)[level-1];
 }
 const hd={warrior:[10,9,3],wizard:[4,10,1],rogue:[6,10,2],priest:[8,9,2],psion:[6,9,2]};
 const fmt=n=>n.toLocaleString("en-US");
@@ -26,7 +30,7 @@ export function advancement(a){
  if(level>=20)return {...state,reason:"Level 20 · table complete"};
  const druid=name==="Druid";
  if(druid&&level===16&&xp>=3500000)return {...state,reason:"Grand Druid · GM sets XP to 1 after succession"};
- const table=tables[name]??tables[group];
+ const table=xpTable(name,a.system.identity);
  const floor=druid&&level===16?1:table[level-1],threshold=table[level];
  const [faces,cap,flat]=hd[group];
  const dice=next<=cap?"1d"+faces:"";
@@ -47,7 +51,7 @@ export function levelPatch(a,view,die){
  const raw=t.hitDiceLog.trim();
  const con=constitution(score(a,"constitution"),group==="warrior");
  if(dice&&(!Number.isInteger(die)||die<1||die>faces))throw Error("Invalid Hit Die.");
- const gain=dice?Math.max(1,Math.max(die,con.minimum)+con.hp):flat;
+ const gain=(dice?Math.max(1,Math.max(die,con.minimum)+con.hp):flat)+(calling(a).hp??0);
  const stats=progression(s.identity.className,next);
  const changes={"system.identity.level":next,"system.identity.rankApproval":0,"system.combat.thac0":stats.thac0};
  for(const [k,v] of Object.entries(stats.saves))changes["system.combat.saves."+k]=v;
@@ -55,7 +59,7 @@ export function levelPatch(a,view,die){
  if(raw){
   const before=hpMaximum(s);
   const training={hitDiceLog:dice?raw+", "+die:raw,fixedHP:t.fixedHP+(dice?0:flat)};
-  const after=hpMaximum({identity:s.identity,abilities:s.abilities,training});
+  const after=hpMaximum({identity:{...s.identity,level:next},abilities:s.abilities,training});
   if(after-before!==gain)throw Error("Check Hit Dice and Fixed HP before leveling.");
   changes["system.training.hitDiceLog"]=training.hitDiceLog;
   changes["system.training.fixedHP"]=training.fixedHP;

@@ -1,3 +1,4 @@
+import {grantedSpell} from "./calling.mjs";
 import {librarySpells} from "./magic.mjs";
 import spellData from "./spell-data.mjs";
 import {advanceLiving,nextLiving,incapacitated,outOfFight} from "./combat-state.mjs";
@@ -130,6 +131,9 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
    scrollSpell(a,x);
    const reason=readingBlock(a)||castingBlock(a,{components:"V"},name);
    check(!reason,reason);
+  }else if(x.grant){
+   const reason=castingBlock(a,{components:""},name);
+   check(!reason,reason);
   }else checkCasting(a,name,String(x.id).split(".")[0],x.id);
   if(x.counter)check(name==="Dispel Magic"&&c&&tokens.length===1&&tokens[0].actor.uuid!==a.uuid&&member(tokens[0].actor),"Counterspell needs a different combatant and Dispel Magic.");
  }
@@ -234,6 +238,10 @@ export async function interrupt(a){
   try{await eraseSpell(a,p.x)}
   catch(e){ui.notifications.warn("Interrupted scroll: GM must check the item. "+e.message)}
  }
+ else if(p.x.grant){
+  const cost=grantedSpell(a,p.x)?.cost;
+  if(cost)await a.update({"system.training.used":[...a.system.training.used,cost]});
+ }
  else if(i>=0){copies.splice(i,1);await a.update({"system.magic.prepared":copies})}
  await c.update({[path]:JSON.stringify({...p,status:"interrupted"})});
  await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" · Interrupted · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
@@ -265,7 +273,7 @@ export async function execute(b,resolve,fallback=[]){
   const user=game.users.get(p.author);
   check(user&&a.testUserPermission(user,"OWNER"),"Declaration owner changed.");
   if(p.x.id){
-   const reason=p.x.scroll?readingBlock(a)||castingBlock(a,{components:"V"},scrollSpell(a,p.x).name):castingBlock(a,requirements(p.x.counter?"Dispel Magic":p.label,String(p.x.id).split(".")[0],p.x.id),p.label);
+   const reason=p.x.scroll?readingBlock(a)||castingBlock(a,{components:"V"},scrollSpell(a,p.x).name):p.x.grant?castingBlock(a,{components:""},p.label):castingBlock(a,requirements(p.x.counter?"Dispel Magic":p.label,String(p.x.id).split(".")[0],p.x.id),p.label);
    if(reason){await interrupt(a);return ChatMessage.create({content:foundry.utils.escapeHTML(reason)})}
   }
   if(p.x.technique==="shield")check(worn(a,"shield")?.id===p.shieldId,"Restore the declared shield.");

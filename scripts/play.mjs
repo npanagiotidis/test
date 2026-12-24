@@ -1,3 +1,4 @@
+import {calling,casterLevel,grantedSpell} from "./calling.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
 import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
@@ -266,8 +267,8 @@ export function spellAim(name){
  return fixed.has(name)?"One target":"";
 }
 const powerClass={"Lay on Hands":"Paladin","Cure disease (weekly)":"Paladin","Detect evil intent":"Paladin","Animal empathy":"Ranger","Countersong":"Bard","Inspire attacks":"Bard","Inspire saves":"Bard","Inspire morale":"Bard"};
-export const sourceSpell=(a,kind)=>kind==="ranger"?Math.max(1,Math.min(9,classLevel(a,"Ranger")-7)):
- kind==="priest"&&has(a,"Paladin")?Math.max(1,Math.min(9,classLevel(a,"Paladin")-8)):
+export const sourceSpell=(a,kind)=>kind==="ranger"?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Ranger")-7))):
+ kind==="priest"&&has(a,"Paladin")?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Paladin")-8))):
  classLevel(a,kind==="wizard"&&has(a,"Bard")?"Bard":kind);
 function hd(b){return b.system.training.hd||level(b)}
 function undead(b){return b.system.training.creature==="Undead"}
@@ -276,8 +277,8 @@ import {worn} from "./items.mjs";
 export function attackSchedule(a,projectile=false){
  const t=a.system.training;
  const warrior=["Fighter","Paladin","Ranger"].some(k=>has(a,k));
- const base=classLevel(a,"warrior")>=13?4:classLevel(a,"warrior")>=7?3:2;
- const attacks=warrior?base:2;
+ // Some specialty priests gain melee attacks as warriors do.
+ const rank=classLevel(a,warrior?"warrior":"priest"),attacks=!warrior&&!calling(a).melee?2:rank>=13?4:rank>=7?3:2;
  const round=game.combat?.round||1;
  const key=game.combat?.id+"."+round;
  const speed=active(a,"Haste")?2:active(a,"Slow")?0.5:1;
@@ -300,12 +301,12 @@ export function warriorText(a){
 }
 export function playView(a,projectile=!!plan(findMember(a))?.x?.projectile){
  const t=a.system.training;
- const weekly=Math.max(0,Math.ceil(classLevel(a,"Paladin")/5)-t.weekly);
+ const kit=calling(a),weekly=kit.without.includes("cure")?0:Math.max(0,Math.ceil(classLevel(a,"Paladin")/5)-t.weekly);
  const schedule=attackSchedule(a,projectile);
  const race=family(a.system.identity.race);
  return {chargeMV:movement(a,"Charge"),withdrawMV:movement(a,"Withdraw"),fleeMV:movement(a,"Flee"),life:lifeView(a),...defenseView(a),temporary:["Aid","Vampiric Touch"].reduce((n,k)=>n+(active(a,k)?.getFlag(ns,"temporary")||0),0),weekly,...schedule,combat:game.combat?.started,gm:game.user.isGM,
   form:active(a,"shape")?.name,paladin:has(a,"Paladin"),quiet:["Elf","Halfling"].includes(race),
-  canShape:has(a,"Druid")&&classLevel(a,"Druid")>=7,seeMagic:!!active(a,"Detect Magic"),psion:has(a,"Psionicist"),
+  canShape:has(a,"Druid")&&(classLevel(a,"Druid")>=7||!!kit.shape),cures:has(a,"Paladin")&&!kit.without.includes("cure"),seeMagic:!!active(a,"Detect Magic"),psion:has(a,"Psionicist"),
   countersong:!!active(a,"Countersong"),diseased:!!affected(a,"disease").length,
   sleeping:!!affected(a,"sleep").length,shapeOptions:game.actors.filter(b=>b.type==="npc"&&b.testUserPermission(game.user,"OBSERVER")&&["Bird","Mammal","Reptile"].includes(b.system.training.creature)).map(b=>({id:b.id,name:b.name,group:b.system.training.creature}))};
 }
@@ -345,19 +346,29 @@ export async function actionLocal(a,cmd,arg,root,saving){
   return say(a,result<=target?"Can learn · add to spellbook":"Failed to learn");
  }
 
- if(cmd==="revert")return clear(a,"shape");
+ if(cmd==="revert"){
+  await clear(a,"shape");
+  const hp=a.system.resources.hitPoints;
+  if(calling(a).shape===1&&hp.value>0&&hp.value<hp.max)
+   await a.update({"system.resources.hitPoints.value":Math.min(hp.max,hp.value+await dice(a,"1d4","Shapechange · HP regained"))});
+  return;
+ }
  if(cmd==="shape"){
   const animal=game.actors.get(get("form"));
   const type=animal?.system.training.creature;
   requireThat(data.canShape&&data.shapeOptions.some(s=>s.id===animal?.id),"Choose a visible animal NPC with species Bird, Mammal or Reptile.");
-  requireThat(!t.used.includes(type),"This form type has already been used today.");
+  const kit=calling(a),full=level(a)>=7,times=full||kit.shape!==3?kit.shape===1?2:1:0;
+  // Totem changes come on top of the usual forms and never heal.
+  const totem=t.used.filter(k=>k===type).length>=times;
+  if(totem)requireThat(kit.shape===3&&t.used.filter(k=>k==="totem").length<=Math.floor(level(a)/3),"This form type has already been used today.");
+  if(kit.shape===1&&!full)requireThat((animal.system.training.hd||0)<=level(a)/2,"Before level 7 the form may have Hit Dice up to half your level.");
   const hp=a.system.resources.hitPoints;
   requireThat(hp.max>0,"Set maximum HP first.");
-  const percent=await dice(a,"1d6 * 10","Shapechange · % of missing HP");
+  const percent=kit.shape===1||totem?0:await dice(a,"1d6 * 10","Shapechange · % of missing HP");
   const heal=Math.floor(Math.max(0,hp.max-hp.value)*percent/100);
   const changes=[add("training.transformed",true,"override"),add("combat.armorClass",animal.system.combat.armorClass,"override"),add("resources.movement",animal.system.resources.movement,"override"),override("token.texture.src",animal.prototypeToken.texture.src||animal.img),override("token.name",animal.name),add("training.formAttacks",animal.system.training.formAttacks,"override"),add("training.formDamage",animal.system.training.formDamage,"override")];
   await grant(a,a,"shape","Shapechange · "+animal.name,changes,0,animal.img);
-  await a.update({"system.training.used":[...t.used,type],"system.resources.hitPoints.value":hp.value+heal});
+  await a.update({"system.training.used":[...t.used,totem?"totem":type],"system.resources.hitPoints.value":hp.value+heal});
   return say(a,animal.name+" · +"+heal+" HP");
  }
  if(cmd==="formDamage"){
@@ -366,7 +377,7 @@ export async function actionLocal(a,cmd,arg,root,saving){
  }
  if(cmd==="disease"){
   requireThat(game.user.isGM,"GM only.");
-  if(has(a,"Paladin")||protectedBy(a,"disease"))return say(a,"Disease immunity");
+  if(has(a,"Paladin")&&!calling(a).without.includes("disease")||protectedBy(a,"disease"))return say(a,"Disease immunity");
   return grant(a,a,"disease","Disease",[],0,"icons/svg/biohazard.svg");
  }
  if(cmd==="encounter"&&game.user.isGM)return a.update({"system.training.song":""});
@@ -419,6 +430,12 @@ function identify(a,x){
   requireThat(rows.length&&(x.row==="auto"||rows.some(r=>String(r.index)===String(x.row))),"Unavailable turning category.");
   return {name:x.name,turn:x.row==="auto"?{name:"Automatic"}:rows[x.row],rows};
  }
+ if(x.grant){
+  const spell=grantedSpell(a,x);
+  requireThat(spell&&!x.scroll&&!x.counter&&!x.innate,"Granted power unavailable.");
+  requireThat(spell.left>0,"Daily use already spent.");
+  return {...spell,rank:level(a)};
+ }
  if(x.id){
   const spell=lookup(a,x.id);
   requireThat(spell,"Spell is not memorized or preparation is still open.");
@@ -428,8 +445,14 @@ function identify(a,x){
   requireThat(innate(a).includes(x.name),"Innate power unavailable.");
   return {name:x.name,cost:"power:"+x.name,rank:level(a)};
  }
- requireThat(x.name==="Awaken"||Object.hasOwn(powerClass,x.name)&&has(a,powerClass[x.name]),"Class ability unavailable.");
+ requireThat(x.name==="Awaken"||Object.hasOwn(powerClass,x.name)&&has(a,powerClass[x.name])&&!(x.name==="Lay on Hands"&&calling(a).without.includes("hands")),"Class ability unavailable.");
  return {name:x.name,rank:classLevel(a,powerClass[x.name]),cost:x.name==="Lay on Hands"?"hands":null};
+}
+/** Uses one granted power. The argument names the power and the spell it brings. */
+export function castGrant(a,arg){
+ const [grant,id]=arg.split("@"),spell=grantedSpell(a,{grant,id});
+ requireThat(spell,"Granted power unavailable.");
+ return dispatch(a,{id,grant},Object.hasOwn(areaShapes,spell.name)&&!game.user.targets.size);
 }
 export async function dispatch(a,x,area=false,attackTarget=null){
  const request=attackRequest(a,x);
@@ -442,6 +465,9 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  const action=identify(a,x);
  if(x.scroll){
   const reason=readingBlock(a)||castingBlock(a,{components:"V"},action.name);
+  requireThat(!reason,reason);
+ }else if(x.grant){
+  const reason=castingBlock(a,{components:""},action.name);
   requireThat(!reason,reason);
  }else if(x.id)checkCasting(a,action.name,action.kind,x.id);
  if(action.name==="Identify"){
@@ -722,6 +748,10 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(extension)return say(a,name+" - "+await extension(spellWorked),[...new Set([game.user.id,author].filter(Boolean))]);
  if(action.study)return resolveStudy(a,action.study,author,spellWorked);
  if(x.innate)await startCast(a,action,false);
+ if(x.grant){
+  await breakFocus(a,"Ended by new spell");
+  await startCast(a,action,requirements(name,action.kind,x.id).focus);
+ }
  if(summon){
   const group=await createCompanions(a,summon,action.cast?.focus?action.cast.id:"");
   trackSummon(group,a.uuid);
@@ -1587,7 +1617,7 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
  if(name==="Hold Plant")kind="paralyzed";
  if(name==="Fire Charm")kind="charm";
  if(name==="Contagion"){
-  if(has(b,"Paladin")||protectedBy(b,"disease"))return report("Disease immunity.");
+  if(has(b,"Paladin")&&!calling(b).without.includes("disease")||protectedBy(b,"disease"))return report("Disease immunity.");
   kind="disease";
   changes.push(...["strength","dexterity","charisma"].map(k=>add("abilities."+k+".temporary",-2)),add("training.attack",-2));
  }

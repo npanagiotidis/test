@@ -1,7 +1,9 @@
 import {stats,races,raceIssue,options,alignments,sightRange,saves} from "./core.mjs";
-import {draft,baseScores,details,train,gear,cost,budget,validate,finish} from "./character-builder.mjs";
+import {calling,callingNotes} from "./calling.mjs";
+import {draft,baseScores,callings,details,train,gear,cost,budget,validate,finish} from "./character-builder.mjs";
 import {visionEffect,rollLineage} from "./traits.mjs";
 
+const clearCalling=d=>{for(const [key,list] of Object.entries(callings(d)))if(!list.some(c=>c.key===d[key]&&!c.issue))d[key]=""};
 const steps=["Abilities","Race & class","Training","Equipment","Review"];
 const esc=s=>foundry.utils.escapeHTML(String(s));
 const ab=k=>k.slice(0,3).toUpperCase();
@@ -25,6 +27,14 @@ function abilities(d){
  '<p>'+esc(d.method)+' &middot; Choose Swap under two abilities to exchange scores. Use Manual to enter your own.</p>'+scores(d,true)+
  '<p>Racial adjustments are added on the next step. Your current sheet stays unchanged until you finish.</p>';
 }
+function callingFields(d){
+ const {kit,faith}=callings(d);
+ if(!kit.length&&!faith.length)return "";
+ const pick=(title,key,list,blank)=>list.length?label(title,key,opt("",blank,d[key])+list.map(c=>opt(c.key,c.name+(c.issue?" / "+c.issue:""),d[key],!!c.issue)).join("")):"";
+ const notes=callingNotes(calling({system:{identity:{className:d.className,kit:d.kit,faith:d.faith}}}));
+ return '<div class="cb-line">'+pick("Kit (optional)","kit",kit,"No kit")+pick("Priesthood (optional)","faith",faith,"Standard cleric")+'</div>'+
+  (notes.length?'<ul class="cb-notes">'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>':"");
+}
 function identity(d){
  const base=baseScores(d),race=races[d.race],classes=options(base,d.race,d.alignment);
  const current=classes.find(c=>c.name===d.className);
@@ -35,8 +45,9 @@ function identity(d){
  scores(d)+(race?'<p>'+esc([d.race==="Halfling"?"Stout ancestry rolled on finish":sightRange(d.race)?"Infravision "+sightRange(d.race)+" ft":"",race.resistance?"Charm and sleep resistance "+race.resistance+"%":"",race.info].filter(Boolean).join(" / "))+'</p>'+
  label("Class or multiclass","className",opt("","Choose class",d.className)+classes.filter(c=>!c.issue).map(c=>opt(c.name,c.name,d.className)).join(""))+
  (current?.limit?'<p>Level limits &middot; '+esc(current.limit)+'</p>':"")+
+ callingFields(d)+
  (issues.length?'<details><summary>Unavailable classes ('+issues.length+')</summary>'+issues.map(c=>row(c.name,esc(c.issue))).join("")+'</details>':"")+
- '<small>Changing class clears training and equipment selections.</small>':"<p>Choose an eligible race to see classes.</p>");
+ '<small>Changing class, kit or priesthood clears training and equipment selections.</small>':"<p>Choose an eligible race to see classes.</p>");
 }
 function training(d){
  const p=details(d).prof;
@@ -63,7 +74,7 @@ function equipment(d){
 }
 function review(d){
  const m=validate(d),cash=budget(d);
- return '<h3>'+esc(d.name)+'</h3><p>'+esc([d.race,d.className,d.alignment,"Level 1"].join(" / "))+'</p>'+scores(d)+
+ return '<h3>'+esc(d.name)+'</h3><p>'+esc([d.race,d.className,calling(m.preview).name?callingNotes(calling(m.preview))[0]:"",d.alignment,"Level 1"].filter(Boolean).join(" / "))+'</p>'+scores(d)+
  '<div class="cb-totals">THAC0 '+m.combat.thac0+' &middot; HP '+(m.rows.length>1?"average of ":"")+m.dice.join(", ")+" "+signed(m.con.hp)+" CON"+(m.exceptional?" / Roll STR 18/xx":"")+'</div>'+
  '<h3>Base saves</h3><p>'+saves.map((k,i)=>["Death","Rod","Petrification","Breath","Spell"][i]+" "+m.combat.saves[k]).join(" &middot; ")+'</p>'+
  row("Weapons",esc(m.prof.trained.map(t=>t.name+(t.special?" *":"")).join(", ")||"None"))+
@@ -103,9 +114,12 @@ export function openBuilder(actor){
    };
    root.onchange=e=>{
     const k=e.target.name;
-    if(!["race","alignment","className"].includes(k))return;
+    if(!["race","alignment","className","kit","faith"].includes(k))return;
     d[k]=e.target.value;
     if(k==="race"||!options(baseScores(d),d.race,d.alignment).some(o=>o.name===d.className&&!o.issue))d.className="";
+    if(k==="kit"&&d.kit)d.faith="";
+    if(k==="faith"&&d.faith)d.kit="";
+    clearCalling(d);
     refresh();
    };
    root.onclick=async e=>{
@@ -121,12 +135,14 @@ export function openBuilder(actor){
        if(!d.name.trim()||d.name.trim().length>100)throw Error("Enter a character name.");
        if(d.race&&raceIssue(baseScores(d),d.race))d.race="";
        if(!options(baseScores(d),d.race,d.alignment).some(c=>c.name===d.className&&!c.issue))d.className="";
+       clearCalling(d);
        d.swap=null;
       }
       if(step===1){
        const m=details(d);
-       if(d.trainingClass!==d.className){
-        d.prof={weapons:[],nonweapon:[],specialty:""};d.cart=[];d.trainingClass=d.className;
+       const chosen=[d.className,d.kit,d.faith].join("|");
+       if(d.trainingClass!==chosen){
+        d.prof={weapons:[],nonweapon:[],specialty:""};d.cart=[];d.trainingClass=chosen;
         if(d.money!==m.money){d.fundsRoll=d.fundsCache?.[m.money]??null;d.money=m.money}
        }
       }

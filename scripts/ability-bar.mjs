@@ -1,10 +1,11 @@
 import {classLevel} from "./core.mjs";
+import {calling,grantRows} from "./calling.mjs";
 import {worn} from "./items.mjs";
 import {warrior,score,abilityView} from "./abilities.mjs";
 import {features,activate} from "./traits.mjs";
 import {magicView} from "./magic.mjs";
 import {sheetSkill} from "./searches.mjs";
-import {dispatch,actionLocal,playView,blocked} from "./play.mjs";
+import {dispatch,castGrant,actionLocal,playView,blocked} from "./play.mjs";
 import {quickActions,quickRequest} from "./battle.mjs";
 import {abilityRoll,abilityCheck} from "./sheet.mjs";
 import {stats} from "./core.mjs";
@@ -33,8 +34,8 @@ export function classActions(a){
  }
  if(p.paladin){
   const hands=f.daily.find(d=>d.key==="hands");
-  add("power:Lay on Hands","Lay on hands","fa-hand-holding-medical",hands.label.split(" · ")[1]+", once per day",hands.used?"Used today":"");
-  add("power:Cure disease (weekly)","Cure disease","fa-virus-slash",p.weekly+" left this week",p.weekly?"":"None left this week");
+  if(hands)add("power:Lay on Hands","Lay on hands","fa-hand-holding-medical",hands.label.split(" · ")[1]+", once per day",hands.used?"Used today":"");
+  if(p.cures)add("power:Cure disease (weekly)","Cure disease","fa-virus-slash",p.weekly+" left this week",p.weekly?"":"None left this week");
   add("power:Detect evil intent","Detect evil intent","fa-face-angry","60 ft, in one direction");
  }
  if(f.ranger){
@@ -44,6 +45,7 @@ export function classActions(a){
  if(f.turning.length)add("turn","Turn undead","fa-cross","Target the undead, or choose a type to roll only");
  if(p.canShape)add("shape","Shapechange","fa-frog","Bird, mammal or reptile",p.form?"Already in animal form":"");
  if(p.form)add("revert","Return to normal form","fa-person",p.form);
+ for(const g of grantRows(a))add(g.id,g.name,"fa-hands-praying",g.hint,g.spent?"Used today":"");
  if(f.bard){
   add("power:Inspire attacks","Inspire attacks","fa-guitar","Target your allies");
   add("power:Inspire saves","Inspire saves","fa-shield-heart","Target your allies");
@@ -81,7 +83,7 @@ export function scoreActions(a){
    chance("shock","System shock","fa-bolt-lightning",v.con.shock,v.con.shock+"%");
    chance("survive","Resurrection survival","fa-ankh",v.con.survival,v.con.survival+"%");
   }
-  if(key==="charisma")add("roll:reaction","NPC reaction","fa-comments","2d10, adjustment "+signed(v.cha.reaction+a.system.training.reaction));
+  if(key==="charisma")add("roll:reaction","NPC reaction","fa-comments","2d10, adjustment "+signed(v.cha.reaction+a.system.training.reaction+(calling(a).reaction??0)));
  }
  return rows;
 }
@@ -107,6 +109,7 @@ export async function runAction(a,id,adjust=false){
   }
   return abilityRoll(a,arg,form);
  }
+ if(kind==="grant")return castGrant(a,id);
  if(kind==="power")return dispatch(a,{name:arg});
  if(kind==="move"){
   if(arg==="Attack")return dispatch(a,{name:"Attack",weapon:"Melee",ac:10,bonus:0,side:"auto",height:"auto",screen:"",mode:"",technique:""});

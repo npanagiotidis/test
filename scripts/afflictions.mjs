@@ -1,3 +1,4 @@
+import {calling} from "./calling.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {queue} from "./queue.mjs";
 import {immune} from "./conditions.mjs";
@@ -39,7 +40,7 @@ export function validateIllness(d){
  return d;
 }
 export function susceptible(a,d){
- if(d.kind==="disease")return !protectedBy(a,"disease")&&!a.system.identity.className.split("/").includes("Paladin");
+ if(d.kind==="disease")return !protectedBy(a,"disease")&&!(a.system.identity.className.split("/").includes("Paladin")&&!calling(a).without.includes("disease"));
  return d.kind!=="poisoned"||!immune(a,"poisoned",d.source);
 }
 function changes(d){

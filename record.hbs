@@ -20,7 +20,7 @@
 <header class="banner">
 <button type="button" data-cmd="portrait" class="portrait" title="Change portrait"><img src="{{portrait}}" alt="{{person}}"></button>
 <div class="banner-name"><input data-field="name" value="{{person}}" aria-label="Character name">
-<div>{{#if s.identity.race}}<span>{{s.identity.race}}</span>{{/if}}<span>{{#if career.split}}{{career.label}}{{else}}{{s.identity.className}} {{s.identity.level}}{{/if}}</span>{{#if s.identity.alignment}}<span>{{s.identity.alignment}}</span>{{/if}}</div></div>
+<div>{{#if s.identity.race}}<span>{{s.identity.race}}</span>{{/if}}<span>{{#if career.split}}{{career.label}}{{else}}{{s.identity.className}} {{s.identity.level}}{{/if}}</span>{{#if calling}}<span>{{calling}}</span>{{/if}}{{#if s.identity.alignment}}<span>{{s.identity.alignment}}</span>{{/if}}</div></div>
 <div class="record-summary"><span class="crest">AC<b>{{wornAC}}</b></span><span class="crest">THAC0<b>{{s.combat.thac0}}</b></span><span class="crest">MV<b>{{s.resources.movement}}</b></span></div>
 </header>
 <nav aria-label="Record pages">{{#each pages}}<button type="button" data-nav="{{name}}" title="{{name}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i>{{name}}</button>{{/each}}</nav>
@@ -304,6 +304,8 @@
 {{#if career.dual}}<div><strong>Dual Class</strong><br>{{career.label}}</div>{{else}}<label>Class<select data-field="identity.className" {{#if career.split}}{{#unless play.gm}}disabled{{/unless}}{{/if}}><option value="">Choose class</option>{{#each classes}}<option value="{{name}}" {{#if selected}}selected{{/if}} {{#if issue}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>
 {{/if}}{{#if career.split}}<div>{{#if career.held}}Earlier abilities return when the new level exceeds all previous levels.{{else}}{{career.label}}{{/if}}</div>{{else}}
 <label>Level<input type="number" min="1" data-field="identity.level" value="{{s.identity.level}}" {{#unless play.gm}}readonly{{/unless}}></label>{{/if}}
+{{#if kits.length}}<label>Kit<select data-field="identity.kit"><option value="">No kit</option>{{#each kits}}<option value="{{key}}" {{#if selected}}selected{{/if}} {{#if barred}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>{{/if}}
+{{#if faiths.length}}<label>Priesthood<select data-field="identity.faith"><option value="">Standard cleric</option>{{#each faiths}}<option value="{{key}}" {{#if selected}}selected{{/if}} {{#if barred}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>{{/if}}
 </div>
 {{#if play.gm}}<div class="row"><label>Award XP<input data-input="awardXP" type="number" min="1" step="1" placeholder="XP"></label><button type="button" data-cmd="grantXP">Add XP</button>{{#if treasureXP}}<button type="button" data-cmd="treasureXP" title="Award the entered XP to the Thief class only">Treasure XP</button>{{/if}}<span>Total {{advance.xp}}</span></div>{{/if}}
 {{#if career.split}}
@@ -355,7 +357,7 @@
 {{#each actions}}<button type="button" data-cmd="search" data-arg="{{@index}}">{{label}} · {{trait}} in 6</button>{{/each}}
 <h2>{{s.identity.className}} · Level {{s.identity.level}}</h2>
 <div class="powers">
-{{#if play.paladin}}<button type="button" data-cmd="classAction" data-arg="Detect evil intent">Detect evil intent</button><button type="button" data-cmd="classAction" data-arg="Cure disease (weekly)">Cure disease · {{play.weekly}} left this week</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="week">Start new week</button>{{/if}}{{/if}}
+{{#if play.paladin}}<button type="button" data-cmd="classAction" data-arg="Detect evil intent">Detect evil intent</button>{{#if play.cures}}<button type="button" data-cmd="classAction" data-arg="Cure disease (weekly)">Cure disease · {{play.weekly}} left this week</button>{{/if}}{{#if play.gm}}<button type="button" data-cmd="local" data-arg="week">Start new week</button>{{/if}}{{/if}}
 {{#if feat.ranger}}<label>Tracking modifier<input type="number" value="0" data-play="terrain"></label><button type="button" data-cmd="local" data-arg="tracking">Track · WIS</button><button type="button" data-cmd="classAction" data-arg="Animal empathy">Animal empathy</button>{{/if}}
 {{#if feat.bard}}<button type="button" data-cmd="classAction" data-arg="Inspire attacks">Inspire attacks</button><button type="button" data-cmd="classAction" data-arg="Inspire saves">Inspire saves</button><button type="button" data-cmd="classAction" data-arg="Inspire morale">Inspire morale</button><button type="button" data-cmd="classAction" data-arg="Countersong">Countersong</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="encounter">New encounter</button>{{/if}}{{/if}}
 {{#if play.canShape}}<label>Animal form<select data-play="form"><option value="">Select an animal NPC</option>{{#each play.shapeOptions}}<option value="{{id}}">{{group}} · {{name}}</option>{{/each}}</select></label><button type="button" data-cmd="local" data-arg="shape">Shapechange</button>{{/if}}
