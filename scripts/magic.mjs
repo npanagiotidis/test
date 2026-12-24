@@ -1,3 +1,4 @@
+import {actsAlone} from "./spell-effects.mjs";
 import spellData from "./spell-data.mjs";
 import {summonKind} from "./companions.mjs";
 import {requirements,configureCasting} from "./casting.mjs";
@@ -91,6 +92,7 @@ export function spellResolution(e,builtin=automatic(e.name),rule=!builtin&&ruleF
   if(special==="Death Spell")return "HD roll";
   return "GM resolves";
  }
+ if(actsAlone(rule))return "Automatic effect";
  if(rule.mode==="mark")return "Timed marker";
  return ({damage:"Damage",heal:"Healing",attack:"Attack modifier",armorClass:"AC modifier",saves:"Save modifier",movement:"Movement modifier",condition:"Condition"})[rule.mode]??"Spell rule";
 }

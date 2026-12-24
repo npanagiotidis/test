@@ -1,3 +1,5 @@
+import {conjuredForce,spendConjured} from "./conjured.mjs";
+import {attackBarred,endsOnAttack,wraithImmune,hammerResisted,levitationPenalty} from "./spell-wards.mjs";
 import {attackFlags} from "./combat-feedback.mjs";
 import {innateMR} from "./core.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
@@ -72,7 +74,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const projectile=["Bow","Crossbow","Thrown","Sling"].includes(category)||x.projectile||x.enchanted||!!gear?.system.ranges&&category==="Other";
  const water=waterAttack(a,category,projectile,gear,weaponType(gear?.system??{kind:x.damageType},resolved?.ammo?.system),naturalName||a.system.training.transformed);
  let field=battlefield(a,target,x,gear,resolved?.ammo,projectile,context.at,water);
- if(projectile&&target){
+ if(projectile&&target&&!gear?.conjured?.guided){
   const actual=await missileTarget(a,target,x);
   if(actual!==target){
    target=actual;b=target.actor;
@@ -84,12 +86,16 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   if(!chain.bonus)await provokeAction(a,target,'Missile attack');
  }
  if(field.label)x={...x,rear:field.rear,ignoreShield:field.ignoreShield,denyDex:field.denyDex};
+ const barred=await attackBarred(a,b);
+ if(barred){chain.again=false;await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(barred)});return}
+ if(gear?.conjured?.magical)x={...x,enchanted:true};
+ if(["Bow","Crossbow"].includes(category)&&fourthEffect(a,"Flame Arrow"))elementDice.push({key:"fire",formula:"1",name:"Flame Arrow"});
  const tactics=bonuses(findMember(a),findMember(b),x,projectile);
  if(tactics.rear)x={...x,rear:true,ignoreShield:true};
  const training=trainingFor(a,gear,projectile,pointBlank(a,target,category,x.pointBlank));
  if(resolved?.stones&&training.hit<0){training.hit=0;training.label="Magical Stone"}
  x={...x,category,projectile,resolved,training};
- const ability=naturalName?{hit:0}:physical(a,category,{...x,strBow:gear?.system.strBow??x.strBow});
+ const ability=naturalName||gear?.conjured?.guided?{hit:0}:gear?.conjured&&!gear.conjured.strength?physical(a,"Sling"):physical(a,category,{...x,strBow:gear?.system.strBow??x.strBow});
  const protection=physicalDefense(b,category,b?equipmentAC(b,false,{...x,deferLoad:true,rear:x.rear||x.mode==="backstab"}):x.ac,x);
  const ac=protection.ac+tactics.ac+(b?.system.combat.loadAC??0)+(b?dexDefense(b,tactics.deny||x.denyDex||x.mode==="backstab"):0);
  const defense=a.system.identity.alignment.endsWith("E")?(b?.system.training.protection??0):0;
@@ -97,7 +103,9 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const fatigue=marchPenalty(a);
  const mounted=mountedAttack(a,target,projectile);
  const boost=resolved?.boost??0;
- const extra=boost+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
+ if(await hammerResisted(a,b,gear)){chain.again=false;return}
+ const unsteady=await levitationPenalty(a,projectile);
+ const extra=boost+unsteady+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
  const roll=await new Roll("1d20 + ("+(x.bonus+extra)+")").evaluate();
  const natural=roll.dice[0].total,needed=a.system.combat.thac0-ac;
  const critical=criticalHit(natural,roll.total,needed);
@@ -113,24 +121,29 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   }
   await resolved.ammo.update({"system.quantity":quantity,"system.equipped":quantity>0});
  }
+ if(gear?.conjured&&await spendConjured(a)===0){chain.empty=true;await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(gear.name+" - none left. Spell ended.")})}
  if(schedule.combat&&!x.extra)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.used+1});
- for(const e of a.effects.filter(e=>e.active&&e.getFlag("adnd2e-native","kind")==="Invisibility"))await e.delete();
+ for(const e of a.effects.filter(endsOnAttack))await e.delete();
  const speaker=ChatMessage.getSpeaker({actor:a});
- await roll.toMessage({speaker,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML((boost?"Target bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"")+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
+ await roll.toMessage({speaker,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML((unsteady?"Levitating "+unsteady+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"")+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
  if(natural===1)await wear(a,gear);
  if(natural===1)await resolveFumble(a,context.item&&!context.item.id?null:gear,!!naturalName||a.system.training.transformed);
- const sourceWeapon=resolved?.shillelagh||resolved?.stones?{kind:gear.system.kind,magicBonus:1}:naturalName?{kind:x.criticalKind}:boost?{...gear.system,magicBonus:(gear.system.magicBonus??0)+boost}:gear?.system??{kind:x.damageType};
+ const sourceWeapon=gear?.conjured?conjuredForce(gear,b):resolved?.shillelagh||resolved?.stones?{kind:gear.system.kind,magicBonus:1}:naturalName?{kind:x.criticalKind}:boost?{...gear.system,magicBonus:(gear.system.magicBonus??0)+boost}:gear?.system??{kind:x.damageType};
  const invulnerable=hit&&b&&protectedAttack(a,b,naturalName,sourceWeapon,resolved?.ammo?.system,x.enchanted||elementDice.length);
- const blocked=invulnerable?"Potion of Invulnerability":hit&&b&&immunity(b,sourceWeapon,resolved?.ammo?.system,naturalName?a.system.monster?.naturalMagic:0,elementDice.length>0);
+ const blocked=invulnerable?"Potion of Invulnerability":hit&&b&&wraithImmune(a,b,sourceWeapon,resolved?.ammo?.system,naturalName)||hit&&b&&immunity(b,sourceWeapon,resolved?.ammo?.system,naturalName?a.system.monster?.naturalMagic:0,elementDice.length>0);
  const intercepted=!blocked&&b&&await intercept(b,hit,protection,a);
  logEvent(a,b,{kind:"attack",label:naturalName||gear?.name||context.label||"Attack",natural,hit:hit&&!intercepted,critical:!!critical&&!intercepted,note:blocked|| (intercepted?"Intercepted":"")});
  if(blocked){chain.again=false;await ChatMessage.create({speaker,content:foundry.utils.escapeHTML(b.name+" - "+blocked+" - no damage")});return}
+ if(hit&&category==="Thrown"&&gear?.id){
+  const charm=fourthEffect(a,"Enchanted Weapon");
+  if(charm?.getFlag("adnd2e-native","weaponId")===gear.id)await charm.delete();
+ }
  if(intercepted)return;
  if(!hit)return;
  if(!damage)return ChatMessage.create({speaker,content:"No damage dice supplied."});
  if(touch){chain.again=false;return !!b&&b.system.resources.hitPoints.max>0}
  let injury,damageMode=critical;
- const kind=weaponType(sourceWeapon,resolved?.ammo?.system);
+ const kind=gear?.conjured?.element??weaponType(sourceWeapon,resolved?.ammo?.system);
  if(critical==="injury"&&b&&damageResult(b,1,kind).percent){
   const source=naturalName?{system:{kind:x.criticalKind,size:x.criticalSize}}:gear;
   const plan=injuryPlan(a,b,source,resolved?.ammo);
@@ -144,7 +157,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
    if(!injury)await ChatMessage.create({speaker,content:"Unknown damage type. GM resolves the injury."});
   }
  }
- const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},context.item);
+ const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
  if(!b||b.system.resources.hitPoints.max<=0)return ChatMessage.create({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
  const bluntMagic=kind.split("/").includes("B")&&Math.max(sourceWeapon?.magicBonus||0,resolved?.ammo?.system?.magicBonus||0)>0&&b.flags?.["adnd2e-native"]?.bestiaryId==="straskel-0-0"&&b.system.monster?.damageRates?.B===50;
  const silver=silverHit(b,sourceWeapon,resolved?.ammo?.system);

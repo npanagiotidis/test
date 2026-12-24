@@ -19,11 +19,12 @@ export function matches(e,key){
 }
 export function immobile(a){
 
- return incapacitated(a)||a.effects.some(e=>e.active&&e.getFlag?.(ns,"kind")==="Tasha's Uncontrollable Hideous Laughter"&&[1,2].includes(e.getFlag(ns,"pulse"))||["Temporal Stasis","Imprisonment","Maze","Trap the Soul","Otto's Irresistible Dance","Symbol - Sleep","Hypnotic Pattern","sleep","asleep","unconscious","paralyzed","stunned","petrified","dead","shockDeath"].some(k=>matches(e,k)));
+ return incapacitated(a)||a.effects.some(e=>e.active&&e.getFlag?.(ns,"kind")==="Tasha's Uncontrollable Hideous Laughter"&&[1,2].includes(e.getFlag(ns,"pulse"))||["Temporal Stasis","Imprisonment","Maze","Trap the Soul","Otto's Irresistible Dance","Symbol - Sleep","Hypnotic Pattern","Rainbow Pattern","Enthrall","Feign Death","sleep","asleep","unconscious","paralyzed","stunned","petrified","dead","shockDeath"].some(k=>matches(e,k)));
 }
 export function afraid(a){return a.effects.some(e=>matches(e,"frightened"))}
 export function immune(a,key,source){
  if(["poisoned","frightened"].includes(key)&&a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")==="Heroes' Feast"))return true;
+ if(["poisoned","paralyzed"].includes(key)&&a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")==="Feign Death"))return true;
  if(protectedBy(a,key))return true;
  if(a.type==="npc"&&a.system.monster?.immunities?.[key]===true)return true;
  const race=a.system.identity.race;

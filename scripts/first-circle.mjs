@@ -39,11 +39,11 @@ w("Change Self","self","Disguise only. No change to physical abilities.",0,2,{du
 w("Chill Touch","touch","Confirm one successful touch. Save or lose 1d4 HP and 1 STR. Undead may flee. GM handles later touches.",0,0,{...save,mode:"damage",value:"1d4",damageType:"magic",time:1});
 w("Color Spray","many","Nearest 1d6 sighted creatures. HD determine unconsciousness, blindness or stun.",0,0,save);
 w("Comprehend Languages","self","Understand speech or writing by touch.",0,5);
-w("Detect Undead","self","Scan for undead. GM reports concealed creatures.",30);
+w("Detect Undead","self","Lists undead in range to the GM.",30);
 w("Erase","self","GM checks the writing, magical protections and chance of erasure.",0,0,record);
 w("Feather Fall","many","Reduces falling speed. Check combined weight with the GM.",0,1);
 w("Friends","self","Temporary Charisma increase. GM determines reactions.",0,1,{durationDie:"1d4"});
-w("Gaze Reflection","self","Reflect a qualifying gaze. GM resolves the reflected attack.",2,1);
+w("Gaze Reflection","self","Turns a monster's gaze back on it. Passive gazes such as a medusa's are not reflected.",2,1);
 w("Grease","many","Initial save or fall prone. GM handles later checks and greased objects.",3,1,save);
 w("Hold Portal","self","Bar a door or opening. GM checks attempts to force it.",0,1);
 w("Hypnotism","many","Up to 1d6 listeners in selection order. GM checks language and suggestion.",1,1,save);
@@ -68,19 +68,19 @@ p("Animal Friendship","single","GM confirms eligibility, intent and training lim
 p("Combine","self","GM verifies assisting priests and adjusts the effective level for the next casting.");
 p("Command","single","State a one-word order. GM checks language. INT 13+ or 6+ HD allow a save.",1,0,{...save,time:1});
 p("Create Water","self","Provide a suitable container. GM records the water.",0,0,record);
-p("Detect Evil","self","GM reports qualifying evil emanations in the chosen direction.",10,5);
+p("Detect Evil","self","Lists undead and strongly evil creatures in range to the GM, who checks the chosen direction.",10,5);
 p("Detect Poison","self","GM checks the examined creature or object for poison.",10);
 p("Detect Snares & Pits","self","GM reveals eligible hazards along the search path.",10,1);
-p("Endure Heat/Endure Cold","one","Declare heat or cold. GM adjudicates exposure and the first qualifying hit.",1440);
+p("Endure Heat/Endure Cold","one","Choose heat or cold. Natural extremes do no harm. The first magical fire or cold loses up to 10 damage and ends the spell.",1440);
 p("Entangle","many","Target vegetation. Failed save stops movement. Success allows escape at 10 ft per round.",10,0,save);
-p("Invisibility to Animals","many","GM checks animal senses and actions that end concealment.",10,1);
-p("Invisibility to Undead","one","GM checks undead HD and actions that end concealment.",6);
+p("Invisibility to Animals","many","Ordinary animals cannot attack the recipients. Attacking ends it for that creature.",10,1);
+p("Invisibility to Undead","one","Undead up to 4 HD cannot attack the recipient, stronger ones must save. Attacking ends it. GM ends it on hostile spells.",6);
 p("Light","one","Illuminate a willing bearer for 20 feet.",60,10,{time:4});
 p("Locate Animals or Plants","self","Name a species and direction. GM reports the nearest match.",0,1);
 p("Magical Stone","self","Equip ordinary sling stones. Up to three shots count as +1 for immunity and deal 1d4 or 2d4 against undead.",30);
 p("Pass Without Trace","one","Conceal tracks and scent. GM resolves tracking attempts.",0,10);
 p("Purify Food & Drink","self","GM records the purified supplies.",0,0,record);
-p("Sanctuary","one","Attackers must save before a direct attack. GM checks attacks and early termination.",2,1);
+p("Sanctuary","one","Each attacker saves once or cannot attack the recipient. Attacking ends it. Area effects still work. GM ends it on hostile spells.",2,1);
 p("Shillelagh","self","Equip an ordinary oak club or quarterstaff. +1 to hit, 2d4 damage or 1d4+1 against large targets.",4,1);
 
 export function firstRule(id){

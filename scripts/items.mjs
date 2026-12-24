@@ -1,3 +1,4 @@
+import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
 import {weaponBoost} from "./weapon-powers.mjs";
 import {relicView,relicAction} from "./relics.mjs";
 import {mindView,mindAction} from "./intelligent.mjs";
@@ -79,7 +80,7 @@ export function initiativeSpeed(actor,transformed){
 }
 export const validDamage=value=>/^[1-9]\d?d[1-9]\d?([+-]\d{1,2})?$/.test(value);
 const slot=i=>i.type==="armor"&&i.system.shield?"shield":i.type==="equipment"&&i.system.ammo?"ammo":i.type;
-export const worn=(a,type)=>a.items.find(i=>slot(i)===type&&(type==="weapon"||!broken(i))&&i.system.equipped&&i.system.quantity!==0&&!onGround(a,i)&&!i.system.bag);
+export const worn=(a,type)=>a.items.find(i=>slot(i)===type&&(type==="weapon"||!broken(i))&&i.system.equipped&&i.system.quantity!==0&&!onGround(a,i)&&!i.system.bag)??(type==="weapon"?conjuredWeapon(a):undefined);
 export function profile(a,weapon,target){
  readyGear(weapon);
  const s=weapon.system;
@@ -87,13 +88,15 @@ export function profile(a,weapon,target){
  if(s.ammo&&!ammo?.system.ammo.split(" ").includes(s.ammo))throw Error("Equip compatible ammunition for "+weapon.name);
  const dice=ammo?.system??s;
  const large=["L","H","G"].includes(target?.system.training.size);
+ if(weapon.conjured)return {damage:conjuredDamage(weapon,target,large),ammo:null,large};
  const effect=kind=>a.effects?.find(e=>e.active&&e.getFlag?.("adnd2e-native","kind")===kind);
  const club=weapon.id&&effect("Shillelagh")?.getFlag("adnd2e-native","weaponId")===weapon.id;
  const stones=ammo?.id&&effect("Magical Stone");
  if(club)return {damage:large?"1d4+1":"2d4",ammo,large,shillelagh:true};
  if(stones&&stones.getFlag("adnd2e-native","ammoId")===ammo.id&&stones.getFlag("adnd2e-native","remaining")>0)
   return {damage:target?.system.training.creature==="Undead"?"2d4":"1d4",ammo,large,stones};
- const boost=weaponBoost(weapon,target);
+ const enchanted=weapon.id&&effect("Enchanted Weapon")?.getFlag("adnd2e-native","weaponId")===weapon.id;
+ const boost=weaponBoost(weapon,target)+Number(!!enchanted);
  return {damage:large&&dice.damageLarge||dice.damageRoll,ammo,large,...(boost?{boost}:{})};
 }
 function conflict(i,j){
@@ -143,7 +146,7 @@ export async function weaponDamage(a,mode,fallback,reduce=false,opts={},usedWeap
  const c=a.system.identity;
  const factor=opts.chargeDouble?2:mode==="backstab"&&c.className.split("/").includes("Thief")?Math.min(5,2+Math.floor((classLevel(a,"Thief")-1)/4)):1;
  const extra=(opts.training??trainingFor(a,weapon,opts.projectile)).damage;
- const ability=opts.naturalStrike?0:physical(a,opts.category||weapon.system.category||opts.weapon,{...opts,strBow:weapon.system.strBow??opts.strBow}).damage;
+ const ability=opts.naturalStrike||weapon.conjured?0:physical(a,opts.category||weapon.system.category||opts.weapon,{...opts,strBow:weapon.system.strBow??opts.strBow}).damage;
  const bonus=extra+boost+(weapon.system.magicBonus??0)+(ammo?.system.magicBonus??0)+weapon.system.damageBonus+a.system.training.damage+ability;
  const plan=damagePlan(damage,factor,bonus,opts.critical);
  const roll=await new Roll(plan.formula).evaluate({maximize:plan.maximize});

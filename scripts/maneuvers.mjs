@@ -69,7 +69,7 @@ export function special(a,x,tokens){
  }
  if(k==="disarm"){
   const foe=worn(b,"weapon");
-  check(w&&foe&&!w.system.ammo&&size(foe.system.size)-size(w.system.size)<2,"Disarm requires suitable equipped weapons.");
+  check(w&&foe&&!foe.conjured&&!w.system.ammo&&size(foe.system.size)-size(w.system.size)<2,"Disarm requires suitable equipped weapons.");
   speed++;
  }
  if(k==="trip")check(w&&/bill|bola|bow|flail|harpoon|javelin|khopesh|lasso|mancatcher|net|pick|polearm|quarterstaff|scourge|spear|staff sling|whip|halberd|glaive|ranseur|partisan|trident|bardiche|voulge|guisarme|spetum|fork|pike|fauchard|corbin|lucern/i.test(w.system.proficiency||w.name),"Equip a tripping weapon.");

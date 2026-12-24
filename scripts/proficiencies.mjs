@@ -181,6 +181,8 @@ export async function rollSkill(a,index,adjustment){
 // Half-attacks per round use the existing alternating-round scheduler.
 export function trainingFor(a,item,projectile=false,pointBlank=false){
  const neutral={hit:0,damage:0,rate:null,label:""};
+ // Magic made into a weapon needs no training. Some of it sets its own rate of fire.
+ if(item?.conjured)return {...neutral,rate:item.conjured.rate??null};
  const data=a.system.proficiencies;
  if(!data||!item||a.system.training.transformed||a.type==="npc"&&!data.weapons.length)return neutral;
  const b=limits(a),name=weaponKey(item);
