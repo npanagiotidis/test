@@ -363,13 +363,12 @@
 {{#if feat.bard}}<button type="button" data-cmd="classAction" data-arg="Inspire attacks">Inspire attacks</button><button type="button" data-cmd="classAction" data-arg="Inspire saves">Inspire saves</button><button type="button" data-cmd="classAction" data-arg="Inspire morale">Inspire morale</button><button type="button" data-cmd="classAction" data-arg="Countersong">Countersong</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="encounter">New encounter</button>{{/if}}{{/if}}
 {{#if play.canShape}}<label>Animal form<select data-play="form"><option value="">Select an animal NPC</option>{{#each play.shapeOptions}}<option value="{{id}}">{{group}} · {{name}}</option>{{/each}}</select></label><button type="button" data-cmd="local" data-arg="shape">Shapechange</button>{{/if}}
 {{#if play.form}}<span>{{play.form}} · AC {{s.combat.armorClass}} · MV {{s.resources.movement}} · {{s.training.formAttacks}} attacks</span><button type="button" data-cmd="local" data-arg="formDamage">Roll {{s.training.formDamage}}</button><button type="button" data-cmd="local" data-arg="revert">Return to normal</button>{{/if}}
-{{#if play.psion}}<label>Hours<input data-play="hours" type="number" min="1" value="1"></label><label>Recovery<select data-play="rate"><option value="3">Light activity</option><option value="6">Rest</option><option value="12">Sleep</option></select></label><button type="button" data-cmd="local" data-arg="recover">Recover PSPs</button>{{/if}}
 {{#if play.quiet}}<label>Approach<select data-play="approach"><option value="0">Normal</option><option value="4">Quiet · eligible group</option><option value="2">Quiet · opening a door</option></select></label><button type="button" data-cmd="local" data-arg="surprise">Opponent surprise</button>{{/if}}
 </div>
 {{#each feat.notes}}<p>{{this}}</p>{{/each}}
-{{#if feat.psion}}<label>PSPs spent<input type="number" min="0" max="{{feat.maxPSP}}" data-field="training.spentPSP" value="{{s.training.spentPSP}}"></label>
-<div class="pair"><label>Power score<input type="number" value="10" data-input="powerScore"></label><label>Initial PSP cost<input type="number" min="0" value="1" data-input="powerCost"></label></div>
-<button type="button" data-cmd="psionic">Power check · half cost on failure</button>{{/if}}
+{{#if psionic}}<button type="button" data-nav="Psionics">Open psionic powers</button>{{/if}}
+{{#if wild}}<button type="button" data-cmd="psi" data-arg="wild">Test for a wild psionic talent &middot; {{wild.chance}}%</button>{{/if}}
+{{#if openPsionics}}<button type="button" data-cmd="psionicsPage">Give psionic powers</button>{{/if}}
 {{#if feat.ranger}}<label>Species enemy<select data-field="training.enemy"><option value="">Choose</option>{{#each feat.enemy}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
 {{#each feat.daily}}<button type="button" data-cmd="use" data-arg="{{key}}" {{#if used}}disabled{{/if}}>{{label}} {{#if used}}· Spent{{/if}}</button>{{/each}}
 {{#each feat.checks}}<button type="button" data-cmd="check" data-arg="{{@index}}">{{name}} · {{formula}} ≤ {{goal}}</button>{{/each}}
@@ -394,6 +393,7 @@
 {{#if trap}}<button type="button" data-cmd="skill" data-arg="{{@index}}" data-remove-trap {{#unless goal}}disabled{{/unless}}>{{#if privateRoll}}GM &middot; {{/if}}Remove {{goal}}%</button>{{/if}}
 {{/if}}</div>{{/each}}
 {{/if}}</section>
+{{#if psionic}}<section data-page="Psionics" class="psi-page">{{{psionicHTML}}}</section>{{/if}}
 <section data-page="Proficiencies" class="prof-panel">
 <h2>Proficiencies · {{s.identity.className}} {{s.identity.level}}</h2>
 {{#if prof.enabled}}

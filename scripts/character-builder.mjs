@@ -5,10 +5,12 @@ import {advancement} from "./advancement.mjs";
 import {paths} from "./careers.mjs";
 import {proficiencyView,purchase} from "./proficiencies.mjs";
 import {catalog} from "./gear.mjs";
+import {train as trainMind} from "./psionics.mjs";
 
 const check=(v,m)=>{if(!v)throw Error(m)};
 const ns="adnd2e-native";
 const empty=()=>({weapons:[],nonweapon:[],specialty:""});
+export const noPsionics=()=>({powers:[],disciplines:[],defenses:[]});
 const funds={warrior:"5d4",priest:"3d6",psion:"3d4",rogue:"2d6",wizard:"1d4+1"};
 export const gear=catalog.filter(i=>i.system.kind!=="repair-supplies");
 export const cost=i=>i.system.price*(i.system.quantity??1);
@@ -25,7 +27,7 @@ export function draft(a){
  check(eligible(a),"Use a new level 1 character with no race, class, XP, HP or training.");
  const s=a.toObject().system;
  return {revision:a._stats?.modifiedTime,original:JSON.stringify(s),name:a.name,race:"",alignment:s.identity.alignment||"N",className:"",kit:"",faith:"",
-  scores:stats.map(k=>s.abilities[k].value),method:"Manual",prof:empty(),cart:[],fundsRoll:null,scoreRolls:[],
+  scores:stats.map(k=>s.abilities[k].value),method:"Manual",prof:empty(),psi:noPsionics(),cart:[],fundsRoll:null,scoreRolls:[],
   existingMoney:Object.values(s.resources.coins).some(n=>n>0),noFunds:false};
 }
 export function baseScores(d){
@@ -66,6 +68,12 @@ export function train(d,cmd,key,detail=""){
  // Removal affects only this uncommitted draft.
  d.prof=purchase(preview,cmd,key,detail,["removeWP","removeNW","unspecialize","decrease"].includes(cmd));
 }
+/** Psionic picks of a new psionicist. Taking one back is free until the character is finished. */
+export const psionicist=d=>d.className.split("/").includes("Psionicist");
+export function trainPsionics(d,action,name){
+ check(psionicist(d),"Only a psionicist learns powers.");
+ d.psi=trainMind(d.psi,1,action,name);
+}
 export function budget(d){
  const model=details(d),roll=d.fundsRoll;
  const gp=d.existingMoney||d.noFunds?0:roll?.formula?.replaceAll(" ","")===model.money?roll.total*10:null;
@@ -101,7 +109,7 @@ export async function finish(a,d,{visionEffect,rollLineage}){
   const race=ancestry(d.race);
   if(range)race.effects.push(visionEffect(range));
   const delta={name,"system.identity.race":d.race,"system.identity.alignment":d.alignment,"system.identity.className":d.className,"system.identity.kit":d.kit,"system.identity.faith":d.faith,
-   "system.identity.paths":m.rows.length>1?m.rows:[],"system.combat.thac0":m.combat.thac0,"system.proficiencies":structuredClone(d.prof),
+   "system.identity.paths":m.rows.length>1?m.rows:[],"system.combat.thac0":m.combat.thac0,"system.proficiencies":structuredClone(d.prof),...(psionicist(d)?{"system.psionics.powers":structuredClone(d.psi.powers),"system.psionics.disciplines":[...d.psi.disciplines],"system.psionics.defenses":[...d.psi.defenses]}:{}),
    "system.resources.hitPoints.max":hp,"system.resources.hitPoints.value":hp,"system.training.hitDiceLog":m.rows.length===1?String(hpRolls[0].total):"",
    "system.training.initialCon":m.preview.system.abilities.constitution.value,"system.training.exceptional":strength?.total??0};
   for(const key of saves)delta["system.combat.saves."+key]=m.combat.saves[key];

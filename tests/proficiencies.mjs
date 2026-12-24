@@ -6,7 +6,7 @@ let a=make("Fighter",3);
 const buy=(...args)=>a.system.proficiencies=purchase(a,...args);
 const view=()=>proficiencyView(a);
 const weapon=(name,thrown=false,close=false)=>trainingFor(a,catalog.find(i=>i.name===name),thrown,close);
-assert.equal(new Set(skills.map(v=>v.name)).size,65);
+assert.equal(new Set(skills.map(v=>v.name)).size,69);
 assert.equal(view().wp,5);
 assert.equal(view().nw,4);
 assert.equal(weapon("Long sword").hit,-2);

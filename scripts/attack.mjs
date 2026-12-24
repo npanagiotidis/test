@@ -1,3 +1,4 @@
+import {cushion} from "./psionic-guards.mjs";
 import {conjuredForce,spendConjured} from "./conjured.mjs";
 import {attackBarred,endsOnAttack,wraithImmune,hammerResisted,levitationPenalty,handCover} from "./spell-wards.mjs";
 import {attackFlags} from "./combat-feedback.mjs";
@@ -163,7 +164,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(!b||b.system.resources.hitPoints.max<=0)return ChatMessage.create({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
  const bluntMagic=kind.split("/").includes("B")&&Math.max(sourceWeapon?.magicBonus||0,resolved?.ammo?.system?.magicBonus||0)>0&&b.flags?.["adnd2e-native"]?.bestiaryId==="straskel-0-0"&&b.system.monster?.damageRates?.B===50;
  const silver=silverHit(b,sourceWeapon,resolved?.ammo?.system);
- const physicalPoints=fourthEffect(a,"Animal Growth")?points*2:points;
+ const physicalPoints=Math.max(0,(fourthEffect(a,"Animal Growth")?points*2:points)-await cushion(b,projectile,damage));
  const base=silver&&b.system.monster.silverHalf?Math.floor(physicalPoints/2):physicalPoints;
  if(silver)await ChatMessage.create({speaker,content:foundry.utils.escapeHTML(b.name+" - silver bypasses weapon immunity"+(base!==physicalPoints?" / half damage "+physicalPoints+" to "+base:""))});
  const {physical:applied,total}=await dealWeapon(a,b,base,kind,extras,adjust,bluntMagic);

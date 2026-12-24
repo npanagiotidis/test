@@ -1,3 +1,4 @@
+import {containEnergy} from "./psionic-guards.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 import {fireProtection,fireBonus} from "./third-circle.mjs";
 import {tomeRate} from "./tome-effects.mjs";
@@ -38,8 +39,9 @@ export function damageResult(b,amount,kind,bluntMagic=false){
  const percent=effective(key);
  return {label:types[key]||"Untyped",percent,points:Math.floor(Math.max(0,amount)*percent/100)};
 }
-export async function deal(a,b,amount,kind,adjust,failedSave=false){
+export async function deal(a,b,amount,kind,adjust,failedSave){
  let {label,percent,points}=damageResult(b,amount,kind);
+ points=containEnergy(b,kind,points,failedSave);
  if(percent!==100)await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - "+label+" "+amount+" x "+percent+"% = "+points+" damage")});
  if(["fire","lightning"].includes(kind)&&points){
   const ward=kind==="fire"?fireProtection(b):fourthEffect(b,"Protection From Lightning");

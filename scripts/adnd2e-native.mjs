@@ -43,6 +43,7 @@ import {registerCriticals} from "./criticals.mjs";
 import {registerConditions} from "./condition-panel.mjs";
 import {conditions} from "./conditions.mjs";
 import {registerMonsterHP} from "./monster.mjs";
+import {registerPsionics} from "./psionic-use.mjs";
 import {registerBleeding,registerPlayerSaves} from "./play.mjs";
 import {registerRules} from "./automation.mjs";
 import {registerParty} from "./party.mjs";
@@ -114,6 +115,13 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
         spentPSP:integer(0,{min:0}),stout:integer(-1),armor:text("Leather"),enemy:text(),creature:text(),summoned:text("No"),
         used:new fields.ArrayField(text(),{initial:[]}),
         ...Object.fromEntries(Array.from({length:8},(_,i)=>["p"+i,integer(0,{min:0})]))
+      }),
+      psionics:new fields.SchemaField({
+        powers:new fields.ArrayField(new fields.SchemaField({name:text(),bonus:integer(0,{min:0}),wild:new fields.BooleanField({initial:false})}),{initial:[]}),
+        disciplines:new fields.ArrayField(text(),{initial:[]}),defenses:new fields.ArrayField(text(),{initial:[]}),
+        picks:new fields.ArrayField(new fields.SchemaField({discipline:text(),rank:text("D")}),{initial:[]}),
+        defense:text(),guard:text(),round:text(),affinity:text(),tested:new fields.BooleanField({initial:false}),
+        wildPSP:integer(0,{min:0}),wildLevel:integer(0,{min:0}),psp:integer(0,{min:0}),score:integer(0,{min:0,max:25}),level:integer(0,{min:0,max:20})
       }),
       magic: new fields.SchemaField({
         focus:text(),silenced:new fields.BooleanField({initial:false}),bound:new fields.BooleanField({initial:false}),missingMaterials:new fields.BooleanField({initial:false}),
@@ -303,6 +311,7 @@ Hooks.once("init", () => {
   registerRules();
   registerCasting();
   registerTome();
+  registerPsionics();
   registerPlayerSaves();
   registerDeathRules();
   registerBleeding();

@@ -6,8 +6,8 @@ import {classGroup} from "./core.mjs";
 import {calling,callingClass,callingLevel,learned,weaponRule} from "./calling.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
-const budgets={warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
-const access={Fighter:"W",Paladin:"WP",Ranger:"WZ",Cleric:"P",Druid:"PW",Thief:"R",Bard:"RWZ"};
+const budgets={psion:[2,5,4,3,3],warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
+const access={Fighter:"W",Paladin:"WP",Ranger:"WZ",Cleric:"P",Druid:"PW",Thief:"R",Bard:"RWZ",Psionicist:"X"};
 const stats={I:"intelligence",S:"strength",C:"constitution",D:"dexterity",W:"wisdom",H:"charisma"};
 export const skills=`G 1 I 0 Agriculture
 G 1 W -1 Animal Handling
@@ -45,17 +45,21 @@ P 2 W -2 Healing
 PZ 2 I -2 Herbalism
 PZ 1 I 0 Languages, Ancient
 PR 1 H 0 Local History
-PR 1 D -1 Musical Instrument
+PRX 1 D -1 Musical Instrument
 PWZ 1 I -2 Navigation
-PZ 1 I 1 Reading/Writing
-PZ 1 W 0 Religion
+PZX 1 I 1 Reading/Writing
+PZX 1 W 0 Religion
 PZ 1 I -2 Spellcraft
+X 2 W -1 Harness Subconscious
+X 1 H -2 Hypnosis
+X 1 W 1 Meditative Focus
+X 1 W -1 Rejuvenation
 R 1 I 0 Appraising
 RW 2 - 0 Blind-fighting
 R 1 H -1 Disguise
 R 1 D -1 Forgery
 RW 1 H 0 Gaming
-RZ 2 D -2 Gem Cutting
+RZX 2 D -2 Gem Cutting
 R 1 D -1 Juggling
 R 1 S 0 Jumping
 R 2 I -2 Reading Lips
@@ -81,7 +85,8 @@ W 3 I -3 Weaponsmithing`.split("\n").map(line=>{
 const baseName=name=>name?.replace(/ \((one hand|two hands)\)$/,"");
 const weapons=new Map(catalog.filter(i=>i.type==="weapon").map(i=>[baseName(i.name),i.system]));
 const wizard=["Dagger or dirk","Quarterstaff","Dart","Knife","Sling"];
-const allowed={Thief:[...wizard,"Club","Hand crossbow","Lasso","Short bow","Broad sword","Long sword","Short sword"],
+const allowed={Psionicist:["Short bow","Hand crossbow","Light crossbow","Dagger or dirk","Knife","Club","Hand or throwing axe","Horseman's mace","Horseman's pick","Scimitar","Spear","Short sword","Warhammer"],
+ Thief:[...wizard,"Club","Hand crossbow","Lasso","Short bow","Broad sword","Long sword","Short sword"],
  Druid:["Club","Sickle","Dart","Spear","Dagger or dirk","Scimitar","Sling","Quarterstaff"],
  Cleric:["Club","Footman's flail","Horseman's flail","Footman's mace","Horseman's mace","Morning star","Quarterstaff","Sling","Staff sling","Warhammer"]};
 const related=[
@@ -130,7 +135,8 @@ const specialist=b=>b.classes.length===1&&(b.classes[0]==="Fighter"||!!b.row.spe
 const specialties=p=>[...new Set([p.specialty,...(p.additionalSpecialties??[])].filter(Boolean))];
 function entries(a,data){
  const b=limits(a),ranger=b.classes.includes("Ranger"),given=freeSkills(b);
- const options=skills.map(s=>{
+ // Psionic skills need a psionic mind. Hypnosis is open to everyone.
+ const options=skills.filter(s=>s.groups!=="X"||s.name==="Hypnosis"||b.groups.includes("X")||data.nonweapon.some(v=>v.name===s.name)).map(s=>{
   const cross=![...s.groups].some(g=>b.groups.includes(g));
   const free=!detailed.test(s.name)&&given.some(g=>g.name===s.name);
   const mod=s.mod+(s.name==="Tracking"?(ranger?Math.floor(classLevel(a,"Ranger")/3):-6):0)+(b.learned.bonus?.[s.name]??0);

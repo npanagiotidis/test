@@ -9,6 +9,9 @@ import {dispatch,castGrant,actionLocal,playView,blocked} from "./play.mjs";
 import {quickActions,quickRequest} from "./battle.mjs";
 import {abilityRoll,abilityCheck} from "./sheet.mjs";
 import {stats} from "./core.mjs";
+import {isPsionic,psionicData,leftPSP,maxPSP,knownPowers,powerScore} from "./psionics.mjs";
+import {defenseOf,costLabel,keepLabel} from "./psionic-use.mjs";
+import {requestPower,chooseDefense} from "./psionic-sheet.mjs";
 // Icon bar for the selected character: class abilities above, characteristics below.
 const ns="adnd2e-native",barId="adnd-ability-bar";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -60,12 +63,18 @@ export function classActions(a){
  }
  for(const c of f.checks.slice(f.raceChecks))
   add("check:"+c.name,c.name,c.name==="Bard lore"?"fa-book":"fa-scroll",c.goal+"%");
- if(f.psion){
-  add("psionic","Psionic power check","fa-infinity",Math.max(0,f.maxPSP-t.spentPSP)+" of "+f.maxPSP+" PSP left");
+ if(isPsionic(a)){
+  const known=psionicData(a).powers.length;
+  add("psionics","Psionics","fa-infinity",leftPSP(a)+" of "+maxPSP(a)+" PSP left. "+(known?"Open your powers.":"Choose your powers."));
+  add("defense","Defense mode","fa-chess-rook",defenseOf(a)||"None",psionicData(a).defenses.length?"":"No defense mode known");
   add("recover","Recover PSP","fa-bed",t.spentPSP+" PSP spent",t.spentPSP?"":"No PSP spent");
  }
  if(magicView(a).books.length)add("spells","Spells","fa-wand-sparkles","Open your spell page");
  return rows;
+}
+/** One icon for each known power, with its score and cost. */
+export function powerActions(a){
+ return knownPowers(a).map(p=>({id:"power!:"+p.name,name:p.name,icon:p.icon,hint:"Score "+powerScore(a,p.name)+" · "+costLabel(p)+(keepLabel(p)?" · "+keepLabel(p):""),off:p.lost?"Lost for now":""}));
 }
 export function scoreActions(a){
  const v=abilityView(a),rows=[];
@@ -99,6 +108,7 @@ export async function runAction(a,id,adjust=false){
  const [kind,arg,extra]=id.split(":");
  if(kind==="ability")return abilityCheck(a,arg);
  if(kind==="spells"){a.sheet.page="Magic";return a.sheet.render({force:true})}
+ if(kind==="psionics"){a.sheet.page="Psionics";return a.sheet.render({force:true})}
  if(kind==="revert")return actionLocal(a,"revert");
  check(!blocked(a)||kind==="roll"&&["shock","survive"].includes(arg),"Unable to act. Check recovery in Combat and active conditions.");
  if(kind==="roll"){
@@ -162,10 +172,8 @@ export async function runAction(a,id,adjust=false){
   const form=await ask("Shapechange",pick("Animal form",'data-play="form"',forms.map(s=>[s.id,s.group+" · "+s.name])),"Change");
   return form&&actionLocal(a,"shape",undefined,form);
  }
- if(kind==="psionic"){
-  const form=await ask("Psionic power check",numberField("Power score","data-score",10)+numberField("Initial PSP cost","data-cost",1,'min="0"')+"<small>A failed check spends half the cost.</small>","Roll");
-  return form&&activate(a,"psionic",[options(form,"data-score"),options(form,"data-cost")]);
- }
+ if(kind==="power!")return requestPower(a,arg,adjust);
+ if(kind==="defense")return chooseDefense(a);
  if(kind==="recover"){
   const form=await ask("Recover PSP",numberField("Hours",'data-play="hours"',1,'min="1"')+pick("Recovery",'data-play="rate"',[[3,"Light activity"],[6,"Rest"],[12,"Sleep"]]),"Recover");
   return form&&actionLocal(a,"recover",undefined,form);
@@ -185,7 +193,7 @@ const button=r=>'<button type="button" data-ability="'+esc(r.id)+'" data-name="'
 const row=(label,rows)=>rows.length?'<div class="bar-row" role="group" aria-label="'+esc(label)+'">'+rows.map(button).join("")+"</div>":"";
 export function barHTML(a){
  return '<div class="bar-grip" title="Drag to move. Double-click to put it back."><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></div><div class="bar-rows">'+
-  row(a.system.identity.className||"Class",a.system.identity.className?classActions(a):[])+row("Characteristics",scoreActions(a))+'</div><div class="bar-tip" hidden></div>';
+  row(a.system.identity.className||"Class",a.system.identity.className?classActions(a):[])+row("Psionic powers",powerActions(a))+row("Characteristics",scoreActions(a))+'</div><div class="bar-tip" hidden></div>';
 }
 
 let timer,shown;

@@ -1,8 +1,30 @@
-# AD&D 2e Native 1.10.0
+# AD&D 2e Native 1.11.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### The psionicist in 1.11.0
+
+The psionicist is now a complete class. Before, the sheet only counted psionic strength points (PSP) and rolled a general check.
+
+- **153 powers** in six disciplines, each with its own score, cost, upkeep, range, preparation time and a short description. They have their own **Psionics** page on the sheet and their own row in the icon bar.
+- **Using a power:** select a target and press Use. The system rolls the power check, takes the PSP (half on a failure), pays the upkeep as time passes and ends the power when the points run out. In combat it allows one power each round, waits out the preparation time and stops the preparation when you are hurt.
+- **Powers with rules of their own** apply damage, healing, Armor Class, ability scores and conditions themselves. Saving throws appear as a chat button for player characters and are rolled at once for monsters.
+- **Contact and psionic combat:** telepathic powers need contact. A closed psionic mind has to be opened first with the five attack modes against the five defense modes. Three hits give full contact. Choose your defense mode on the Psionics page and it answers each attack.
+- **Learning:** disciplines, sciences, devotions and defense modes follow the level table, with prerequisites and the primary discipline. Choose them in the Character Builder at level 1 and on the Psionics page later. A pick may also raise a known power by 1.
+- **Multiclass and dual class** psionicists use their psionicist level.
+- **Wild talents:** anyone else may test once on the Abilities page. The chance, the tables and the mishaps are the handbook's.
+- **Skills and weapons:** Harness Subconscious, Hypnosis, Meditative Focus and Rejuvenation are new, and the class has its own slots and weapon list.
+- **Psionic monsters:** the mind flayer, aboleth, couatl, yuan-ti, intellect devourer and others in the Monsters compendium know their powers.
+
+**Existing characters** keep their PSP and spent points. A psionicist made before this version opens the Psionics page and chooses the powers for their level.
+
+**Monsters already in your world** are not changed. On their sheet the GM opens Abilities, presses Give psionic powers and then loads the handbook's psionics, or imports the monster again.
+
+**World setting:** the special results on an exact score and on a natural 20 are on. The GM may turn them off.
+
+**Left to the GM:** illusions, information, travel, summoning and other results that need judgment. The system still handles their check, cost and duration and says what to decide. A monster's PSP is the average of its range, and its scores follow the middle of its Intelligence range where the handbook gives none.
 
 ### Kits for multiclass and dual class in 1.10.0
 
@@ -299,7 +321,7 @@ Set the class and level, then open Proficiencies. Existing characters start with
 
 Weapon training follows the proficiency field on the equipped item. Older items fall back to their English names. Assign a proficiency on a renamed or custom item. The GM adjudicates manual attacks without equipped items, unusual class exceptions and related groups beyond the PHB examples. NPCs with no training entries keep their existing attack rolls. One single-class Fighter specialization is supported. Point blank uses a unique source token and scene units in feet, yards or meters. Use the Combat override for ambiguous scenes. Resolve pre-initiative shots manually.
 
-The 65 distinct non-weapon entries use tables 37–38. Choose a language, terrain or other specialty in the detail box when applicable. Situational modifiers apply to the next proficiency check. A natural 20 fails. Passive benefits, individual task outcomes, required tools and training time need GM adjudication. Ranger Tracking is free. Multiclass characters use separate levels, best base allowances, best non-proficiency penalty and combined access groups. Psionicist-only progression is outside these PHB tables.
+The 69 distinct non-weapon entries use tables 37–38 and the four skills of the psionics handbook. Choose a language, terrain or other specialty in the detail box when applicable. Situational modifiers apply to the next proficiency check. A natural 20 fails. Passive benefits, individual task outcomes, required tools and training time need GM adjudication. Ranger Tracking is free. Multiclass characters use separate levels, best base allowances, best non-proficiency penalty and combined access groups. Psionicist-only progression is outside these PHB tables.
 
 ## Equipment in 0.11.0
 Inventory → PHB equipment → Add to inventory creates an owned item. Equip body armor, shield, weapon and ammunition separately. Click an item to edit its details. Prices use copper per unit. Full plate starts at the lower end of its price range. Totals include unequipped gear. Adding gear does not spend coins or enforce carrying limits.
