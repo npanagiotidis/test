@@ -152,13 +152,24 @@ await use(a,"Mind Thrust",[foe],{dice:[5,1,7]});
 assert.deepEqual(rules.psiRules(foe,"lost"),["Contact"]);assert.ok(rules.knownPowers(foe)[0].lost);
 await assert.rejects(use(foe,"Contact",[orc]),/lost/);
 
-// Interactive saves for players, results through the chat card.
+// Saves roll at once for a player's character too, and the chat says how the check and the save ended.
+const reports=()=>msgs.filter(m=>m.flags?.[ns]?.psiReport).map(m=>m.content.replace(/<[^>]+>/g," "));
 orc.hasPlayerOwner=true;a.system.training.spentPSP=0;msgs.length=0;
-await use(a,"Detonate",[orc],{dice:[3,9]});
-const card=msgs.find(m=>m.flags?.[ns]?.areaSave).flags[ns].areaSave;
-assert.equal(card.rows[0].category,"breath");assert.equal(card.rows[0].damage,9);
-const hp=orc.system.resources.hitPoints.value;
-assert.equal(await play.applyPlayerSave(a,orc,"Detonate",card.rows[0],true),4);assert.equal(orc.system.resources.hitPoints.value,hp-4);
+let hp=orc.system.resources.hitPoints.value;
+await use(a,"Detonate",[orc],{dice:[3,9],saved:[true]});
+assert.equal(orc.system.resources.hitPoints.value,hp-4);hp-=4;
+assert.ok(!msgs.some(m=>m.flags?.[ns]?.areaSave));
+assert.match(reports()[0],/Power check succeeded.*Rolled 3, needed 13 or less.*18 PSP spent/);assert.match(reports()[1],/Orc · saving throw against Detonate.*Saving throw succeeded/);
+msgs.length=0;await use(a,"Detonate",[orc],{dice:[20]});
+assert.match(reports()[0],/Power check failed.*Natural 20: always fails\. The air around you explodes.*The GM applies it/);
+msgs.length=0;await use(a,"Contact",[orc],{dice:[1]});assert.match(reports()[0],/succeeded.*Natural 1: always works\. No drawback/);
+await endPower(a,maintained(a).find(v=>v.name==="Contact"&&v.targets[0]===orc.uuid).id);
+// A saving throw that a natural 20 asks for is rolled at once as well.
+await use(a,"Contact",[orc],{dice:[3]});msgs.length=0;await use(a,"Mindlink",[orc],{dice:[20],saved:[false]});
+assert.match(reports()[1],/Mira · saving throw against Mindlink.*Saving throw failed/);
+await endPower(a,maintained(a).find(v=>v.name==="Contact"&&v.targets[0]===orc.uuid).id);
+const {mishaps,quirks,riskSaves}=await import("../scripts/psionic-rolls.mjs");
+for(const n of [...Object.keys(mishaps),...Object.keys(quirks),...Object.keys(riskSaves[20])])assert.ok(powers[n],n);
 orc.hasPlayerOwner=false;
 
 // Own rules of single powers.
@@ -169,7 +180,7 @@ assert.equal(await deal(orc,a,10,"fire",async()=>{},true),5);assert.equal(await 
 a.system.training.spentPSP=0;a.system.resources.hitPoints.value=50;
 await use(a,"Cell Adjustment",[a],{dice:[4],opts:{work:"heal",points:3}});assert.equal(a.system.resources.hitPoints.value,53);assert.equal(spent(a),15);
 await use(a,"Death Field",[orc],{dice:[4],opts:{points:12},saved:[false]});
-assert.equal(a.system.resources.hitPoints.value,41);assert.equal(orc.system.resources.hitPoints.value,hp-16);
+assert.equal(a.system.resources.hitPoints.value,41);assert.equal(orc.system.resources.hitPoints.value,hp-12);
 a.system.training.spentPSP=0;const before=orc.system.resources.hitPoints.value;
 await use(a,"Molecular Agitation",[orc],{dice:[4]});game.time.worldTime+=60;rolls.push(3);await settlePsionics();game.time.worldTime+=60;rolls.push(5);await settlePsionics();
 assert.equal(orc.system.resources.hitPoints.value,before-1-3-5);

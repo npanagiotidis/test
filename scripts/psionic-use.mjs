@@ -2,11 +2,11 @@ import {score,shockChance} from "./abilities.mjs";
 import {deal} from "./damage.mjs";
 import {matches,immobile} from "./conditions.mjs";
 import {incapacitated} from "./combat-state.mjs";
-import {publishSaves} from "./area-saves.mjs";
 import {tracked,includeActor} from "./history.mjs";
 import {equipmentAC} from "./items.mjs";
 import {power,powers,psionicData,psiFlag,psiRules,isPsionic,leftPSP,maxPSP,mindLevel,contactCost,powerScore,knowsPower,knownPowers,attackModes,disciplines} from "./psionics.mjs";
 import {clash,defenseModes,unitRounds,affinities} from "./psionic-data.mjs";
+import {report,special,riskSaves} from "./psionic-rolls.mjs";
 // Using psionic powers. The active GM resolves every power; players only ask for it.
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -183,17 +183,34 @@ export async function resolvePower(a,x,tokens){
  const paid=ok?plan.cost:p.name==="Complete Healing"?5:Math.ceil(plan.cost/2);
  await spend(a,paid);
  const names=targets.length?" → "+targets.map(b=>b.name).join(", "):"";
- await api.say(a,p.name+names+" · "+(ok?"success":"failed")+(exact?" · exact score":fumble?" · natural 20":"")+" · "+paid+" PSP spent"+left(a));
+ await tell(a,p,p.name+names,die,plan.score,ok,paid,exact);
  const c={a,p,die,ok,exact,fumble,score:plan.score,opts,targets,cost:plan.cost,keep:plan.keep,level:mindLevel(a),id:foundry.utils.randomID(),notes:[]};
  if(!ok){
   if(p.name==="Ultrablast"){
    const days=await api.dice(a,"1d10","Ultrablast · days in a coma");
    await rule(a,a,"unconscious","Ultrablast · coma",{},[],days*1440,"icons/svg/unconscious.svg",["unconscious"]);
   }
-  if(fumble)await backlash(c);
+  if(fumble){await risk(c,a);await backlash(c)}
   return;
  }
- return succeed(c);
+ await succeed(c);
+ if(die===1)await risk(c,targets[0]);
+}
+/** Says in the chat whether a power check worked and what its die brings. */
+const tell=(a,p,title,die,goal,ok,paid,exact)=>report(a,{title,ok,yes:"Power check succeeded",no:"Power check failed",
+ lines:["Rolled "+die+", needed "+goal+" or less",paid+" PSP spent"+left(a)],
+ note:special(p.name,die,{extremes:extremes(),auto:!!twenties[p.name],exact})});
+/** Rolls one psionic saving throw and says how it ended. */
+async function rollSave(b,name,key,mod){
+ const ok=await api.save(b,key,mod);
+ await report(b,{title:b.name+" · saving throw against "+name,ok:ok===true,yes:"Saving throw succeeded",no:"Saving throw failed",lines:ok==null?["No saving throw number on the sheet, so it counts as failed."]:[]});
+ return ok===true;
+}
+async function risk(c,b){
+ const key=riskSaves[c.die]?.[c.p.name];
+ if(!key||!b)return;
+ includeActor(b);
+ await rollSave(b,c.p.name,key,0);
 }
 async function backlash(c){
  const {a,p}=c,out=await twenties[p.name]?.(c);
@@ -202,7 +219,7 @@ async function backlash(c){
 const lose=async(c,formula,label)=>{const v=/^\d+$/.test(String(formula))?Number(formula):await api.dice(c.a,formula,label);await api.adjust(c.a,c.a,-v);return v};
 // What a natural 20 brings, where the rules have a plain result.
 const twenties={
- Disintegrate:async c=>{if(await api.save(c.a,"paralyzation",5)===false)await api.kill(c.a,"Disintegrate turned on its user");return "The power turns on you. Save against death at +5."},
+ Disintegrate:async c=>{if(!await rollSave(c.a,"Disintegrate","paralyzation",5))await api.kill(c.a,"Disintegrate turned on its user");return "The power turns on you. Save against death at +5."},
  "Project Force":async c=>{await deal(c.a,c.a,await force(c,c.a),"magic",api.adjust);return "The blow lands on you."},
  "Ballistic Attack":async c=>{await deal(c.a,c.a,await api.dice(c.a,"1d6","Ballistic Attack - on yourself"),"B",api.adjust);return "The missile hits you."},
  "Death Field":async c=>{await lose(c,c.opts.points,"");return "You lose the hit points for nothing."},
@@ -249,21 +266,13 @@ async function succeed(c){
  if(p.contact||p.aim==="1")for(const b of targets)if(p.keep)await put(c,b,"from "+a.name);
  await api.say(a,p.name+" · "+p.info+(c.exact?" Exact score: the GM gives the best result.":""));
 }
-/** Saves: players press a button on the chat card, other creatures roll at once. */
+/** Every psionic saving throw is rolled at once, for players and monsters alike. */
 async function saves(c,key,mod,data={}){
- const rows=[];
  for(const b of c.targets){
-  const row={name:c.p.name,id:c.id,exact:c.exact,keep:!!c.p.keep,...data};
-  if(b.hasPlayerOwner&&api.stats){
-   const {target,bonus}=api.stats(b,key,mod);
-   rows.push({state:"pending",uuid:b.uuid,name:b.name,category:key,target,bonus,psionic:row,...(row.damage!=null?{damage:row.damage,half:!!row.half}:{}),...(row.risk?{risk:row.risk}:{})});
-  }else{
-   includeActor(b);
-   const ok=await api.save(b,key,mod);
-   await settleSave(c.a,b,row,ok===true);
-  }
+  includeActor(b);
+  const ok=await rollSave(b,c.p.name,key,mod);
+  await settleSave(c.a,b,{name:c.p.name,id:c.id,exact:c.exact,keep:!!c.p.keep,...data},ok);
  }
- if(rows.length)await publishSaves(c.a,c.p.name,rows);
 }
 /** Applies a saved or failed psionic save. */
 export async function settleSave(a,b,row,ok){
@@ -271,10 +280,7 @@ export async function settleSave(a,b,row,ok){
  if(row.keep&&!own)return void await api.say(b,row.name+" · the power has already ended");
  const c={a,id:row.id,name0:row.name,p:power(row.name),exact:row.exact,targets:[b]};
  const result=await outcomes[row.name]?.(c,b,row,ok);
- if(ok&&row.keep){
-  await dropTarget(a,own,b);
-  await api.say(b,row.name+" · resisted");
- }
+ if(ok&&row.keep)await dropTarget(a,own,b);
  return Number.isFinite(result)?result:undefined;
 }
 async function dropTarget(a,own,b){
@@ -287,8 +293,8 @@ const half=n=>Math.floor(n/2);
 const outcomes={
  Detonate:(c,b,r,ok)=>deal(c.a,b,ok?half(r.damage):r.damage,"magic",api.adjust,!ok),
  "Project Force":(c,b,r,ok)=>deal(c.a,b,ok?half(r.damage):r.damage,"magic",api.adjust,!ok),
- Disintegrate:async(c,b,r,ok)=>{if(ok)return void await api.say(b,"Disintegrate · resisted");await api.kill(b,"Disintegrate")},
- "Death Field":(c,b,r,ok)=>ok?api.say(b,"Death Field · resisted").then(()=>0):api.adjust(c.a,b,-r.damage).then(()=>r.damage),
+ Disintegrate:async(c,b,r,ok)=>{if(!ok)await api.kill(b,"Disintegrate")},
+ "Death Field":(c,b,r,ok)=>ok?0:api.adjust(c.a,b,-r.damage).then(()=>r.damage),
  Domination:async(c,b,r,ok)=>{if(!ok)await put(c,b,"obeys "+c.a.name)},
  "Mass Domination":async(c,b,r,ok)=>{if(!ok)await put(c,b,"obeys "+c.a.name)},
  Awe:async(c,b,r,ok)=>{if(!ok)await put(c,b,"will not attack "+c.a.name)},
@@ -296,9 +302,9 @@ const outcomes={
  "Phobia Amplification":async(c,b,r,ok)=>{if(!ok)await put(c,b,"lost in fear",{statuses:["fear"]})},
  "Inflict Pain":async(c,b,r,ok)=>{if(!ok)await put(c,b,"attacks at -4",{changes:[add("training.attack",-4)]})},
  Aging:async(c,b,r,ok)=>{const years=r.years+Number(!ok&&!r.exact);await b.update({"system.training.magicalYears":(b.system.training.magicalYears??0)+years});await api.say(b,"Aging · "+years+" years older")},
- "Psychic Crush":async(c,b,r,ok)=>ok?api.say(b,"Psychic Crush · resisted").then(()=>0):deal(c.a,b,await api.dice(c.a,"1d8","Psychic Crush - "+b.name),"magic",api.adjust,true),
+ "Psychic Crush":async(c,b,r,ok)=>ok?0:deal(c.a,b,await api.dice(c.a,"1d8","Psychic Crush - "+b.name),"magic",api.adjust,true),
  "Psionic Blast":async(c,b,r,ok)=>{
-  if(ok)return void await api.say(b,"Psionic Blast · resisted");
+  if(ok)return;
   const lost=Math.floor(b.system.resources.hitPoints.value*.8);
   if(lost<1)return;
   await api.adjust(c.a,b,-lost);
@@ -492,10 +498,11 @@ export function defenseOf(b){
 }
 const moment=()=>roundKey()||"t"+Math.floor(clock()/60);
 /** Rolls or keeps the defender's number against one attack. Returns 0 for a failed or missing defense. */
-async function defend(b,state,attack){
+async function defend(b,state,attack,seen){
  if(!state.mode)return 0;
  if(state.roll&&state.roll>=attack)return state.roll;
  const goal=powerScore(b,state.mode),die=await roll20(b,state.mode+" · "+goal+" or less");
+ seen(die);
  state.roll=good(die,goal)?die:0;
  return state.roll;
 }
@@ -515,8 +522,9 @@ async function attackMind(a,plan){
  includeActor(b);
  if(inContact(a,b)){
   const die=await roll20(a,p.name+" · power check "+plan.score+" or less"),ok=good(die,plan.score);
-  await spend(a,ok?plan.cost:Math.ceil(plan.cost/2));
-  await api.say(a,p.name+" → "+b.name+" · "+(ok?"success":"failed")+left(a));
+  const paid=ok?plan.cost:Math.ceil(plan.cost/2);
+  await spend(a,paid);
+  await tell(a,p,p.name+" → "+b.name,die,plan.score,ok,paid,ok&&die===plan.score&&extremes());
   if(ok)return strikeMind({a,p,id:foundry.utils.randomID(),targets,exact:die===plan.score&&extremes()},b);
   if(die===20&&extremes())await backlash({a,p,targets,opts:{}});
   return;
@@ -525,22 +533,26 @@ async function attackMind(a,plan){
  for(const v of maintained(a))if(v.name==="Contact"&&(v.count??3)<3&&v.targets[0]!==b.uuid)await finish(a,v.id);
  const state=await raise(b),mod=state.mode?clash[p.name][defenseModes.indexOf(state.mode)]:0,goal=plan.score+mod;
  let count=contactOf(a,b)?.count??0,any=false;
- const start=count,log=[];
+ const start=count,lines=[],notes=[],unusual=(name,n)=>{const t=[1,20].includes(n)?special(name,n,{extremes:extremes(),auto:false}):"";if(t)notes.push(name+", "+t)};
  for(let i=0;i<2&&count<3;i++){
   const die=await roll20(a,p.name+" against "+(state.mode||"no defense")+" · "+goal+" or less");
-  if(!good(die,goal)){log.push("missed");continue}
+  const at="Attack "+(i+1)+": rolled "+die+", needed "+goal+" or less, ";
+  unusual(p.name,die);
+  if(!good(die,goal)){lines.push(at+"missed");continue}
   any=true;
-  const guard=await defend(b,state,die);
-  if(guard>=die)log.push("stopped by "+state.mode);
-  else{count++;log.push("tangent "+count)}
+  const guard=await defend(b,state,die,n=>unusual(state.mode,n));
+  if(guard>=die)lines.push(at+"stopped by "+state.mode);
+  else{count++;lines.push(at+"tangent "+count+" of 3")}
  }
  await b.update({"system.psionics.guard":[moment(),state.mode,state.roll].join("|")});
- await spend(a,any?plan.cost:Math.ceil(plan.cost/2));
+ const paid=any?plan.cost:Math.ceil(plan.cost/2);
+ await spend(a,paid);
  if(count>start){
   const c={a,p:power("Contact"),id:foundry.utils.randomID(),targets,keep:1,count};
   await keepUp(c,{label:count<3?count+" of 3 tangents":""});
  }
- await api.say(a,p.name+" → "+b.name+" · "+log.join(", ")+(count>=3?" · full contact, usable from the next round":"")+left(a));
+ await report(a,{title:p.name+" → "+b.name,ok:count>start,yes:count>=3?"Full contact, usable from the next round":"Attack succeeded",no:"Attack failed",
+  lines:[...lines,paid+" PSP spent"+left(a)],note:notes.join(" ")});
 }
 async function strikeMind(c,b){
  const {a,p}=c;

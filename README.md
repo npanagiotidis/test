@@ -1,8 +1,15 @@
-# AD&D 2e Native 1.11.0
+# AD&D 2e Native 1.11.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Psionic results in the chat in 1.11.1
+
+- **Every power check** posts a card that says whether it succeeded, with the die, the number needed and the PSP spent. Psionic attacks show each of their attack rolls and how the defense held.
+- **Natural 1** always works. Some powers then have a drawback, such as a flaw in a created object, and the card names it.
+- **Natural 20** always fails. The card says what else happens for that power and whether the system applied it or the GM has to. With the world setting for special results off, a 20 only fails.
+- **Saving throws against psionic powers** are rolled at once for players and monsters, and a card says whether they succeeded. Spells keep the button that the player presses.
 
 ### The psionicist in 1.11.0
 
@@ -10,7 +17,7 @@ The psionicist is now a complete class. Before, the sheet only counted psionic s
 
 - **153 powers** in six disciplines, each with its own score, cost, upkeep, range, preparation time and a short description. They have their own **Psionics** page on the sheet and their own row in the icon bar.
 - **Using a power:** select a target and press Use. The system rolls the power check, takes the PSP (half on a failure), pays the upkeep as time passes and ends the power when the points run out. In combat it allows one power each round, waits out the preparation time and stops the preparation when you are hurt.
-- **Powers with rules of their own** apply damage, healing, Armor Class, ability scores and conditions themselves. Saving throws appear as a chat button for player characters and are rolled at once for monsters.
+- **Powers with rules of their own** apply damage, healing, Armor Class, ability scores and conditions themselves. Saving throws are rolled at once (since 1.11.1).
 - **Contact and psionic combat:** telepathic powers need contact. A closed psionic mind has to be opened first with the five attack modes against the five defense modes. Three hits give full contact. Choose your defense mode on the Psionics page and it answers each attack.
 - **Learning:** disciplines, sciences, devotions and defense modes follow the level table, with prerequisites and the primary discipline. Choose them in the Character Builder at level 1 and on the Psionics page later. A pick may also raise a known power by 1.
 - **Multiclass and dual class** psionicists use their psionicist level.
