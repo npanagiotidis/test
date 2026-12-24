@@ -8,6 +8,8 @@ export function confusionAction(n){
  if(n<=9)return "Attack the nearest creature this round.";
  return "Act normally this round.";
 }
+// Both spheres shut their occupant off from everything outside.
+export const enclosed=a=>["Otiluke's Resilient Sphere","Otiluke's Telekinetic Sphere"].find(k=>fourthEffect(a,k));
 export function installFourth(add){
  const w=(...args)=>add("wizard",...args),p=(...args)=>add("priest",...args);
  const save={save:"negate"},record={mode:"record"};

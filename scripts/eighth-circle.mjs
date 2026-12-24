@@ -9,13 +9,13 @@ export function installEighth(add){
  w("Bigby's Clenched Fist","single","First punch. GM directs later strikes, checks cover and tracks fist HP.",0,1);
  w("Binding","single","GM chooses the binding form, checks assistants, save eligibility and release.",0,0,record);
  w("Clone","self","GM tracks growth, duplicate identity and survival.",0,0,record);
- w("Demand","single","GM delivers up to 25 words and checks whether the suggestion is possible.",0,0,{...save,mod:-2});
+ w("Demand","single","Charmed into following the message. GM delivers up to 25 words and checks whether the suggestion is possible.",0,0,{...save,mod:-2});
  w("Glassteel","self","GM marks the treated glass or crystal.",0,0,record);
  w("Incendiary Cloud","many","Fire on rounds 3-5. GM checks the source and removes markers on exit.",4,0,{durationDie:"1d6",damageType:"fire"});
  w("Mass Charm","many","GM checks the 30 ft cube and later resistance.",0,0,{...save,mod:-2,time:8});
  w("Maze","single","Target cannot act in the encounter. GM handles removal and return.");
  w("Mind Blank","one","Blocks mental magic. GM resolves remote observation and exceptional powers.",1,0,{unit:1440});
- w("Otiluke's Telekinetic Sphere","single","GM moves the sphere and checks size, weight and barriers.",0,2,save);
+ w("Otiluke's Telekinetic Sphere","single","No attack, spell or damage passes in or out. GM moves the sphere and checks size and weight.",0,2,save);
  w("Otto's Irresistible Dance","touch","No actions or shield, AC worsens by 4 and only natural 20 saves.",1,0,{durationDie:"1d4"});
  w("Permanency","self","GM checks spell eligibility and Constitution cost.",0,0,record);
  w("Polymorph Any Object","self","GM checks similarity, duration, eligible saves, form and system shock.",0,0,record);
@@ -23,7 +23,7 @@ export function installEighth(add){
  w("Prismatic Wall","self","GM places the wall, resolves layers in order and tracks dispelled colors.",0,10);
  w("Screen","self","GM sets the false scene and checks direct disbelief.",0,60);
  w("Serten's Spell Immunity","many","Duration shared equally. Bonuses apply to incoming spell saves.",0,10,{divide:true});
- w("Sink","single","GM tracks sinking, intervention and release.",0,0,save);
+ w("Sink","single","Rooted to the spot. GM tracks sinking and release.",0,0,save);
  w("Symbol","many","GM selects creatures exposed to the triggered wizard rune.",0,0,{wizardSymbol:true});
  w("Trap the Soul","single","GM checks the gem, trigger and eventual release.",0,0,save);
 }

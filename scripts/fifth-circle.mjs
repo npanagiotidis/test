@@ -20,7 +20,7 @@ export function installFifth(add){
  w("Airy Water","many","Mark occupants. GM removes protection on leaving the bubble.",0,10);
  w("Animal Growth","many","Double physical weapon damage. GM adjusts animal HD, size and attacks.",0,1);
  w("Avoidance","self","GM records the repelling object and handles contact.",0,0,record);
- w("Bigby's Interposing Hand","self","GM places the hand, tracks its HP and applies cover against the chosen foe.",0,1);
+ w("Bigby's Interposing Hand","single","Choose the foe and its weight. Cover and slowing are applied. GM tracks the hand's HP.",0,1);
  w("Chaos","many","Choose in priority order. Eligible creatures save. Behavior rolls each round.",0,1,{...save,mod:-2});
  w("Cloudkill","many","Lethal poison at low HD. Mark only creatures still exposed. GM removes markers on exit.",0,1,{...save,category:"poison"});
  w("Contact Other Plane","self","GM checks plane, sanity, knowledge and reliability.",0,0,record);
@@ -33,7 +33,7 @@ export function installFifth(add){
  w("Fabricate","self","GM checks materials, volume, workmanship and casting time.",0,0,record);
  w("False Vision","self","GM supplies false information to remote observers.",0,1,{durationDie:"1d4"});
  w("Feeblemind","single","GM verifies magical ability. Blocks casting until Heal or equivalent relief.",0,0,save);
- w("Leomund's Lamentable Belaborment","many","GM checks language and resolves further stages of the conversation.",0,0,save);
+ w("Leomund's Lamentable Belaborment","many","Conversation, then confusion or rage by round. GM checks language. End the spell when the caster stops talking.",0,0,save);
  w("Leomund's Secret Chest","self","GM tracks the chest and checks loss after 60 days.",60,0,{unit:1440});
  w("Magic Jar","self","GM tracks the receptacle, possession attempts and return to the body.");
  w("Major Creation","self","GM creates an object of the chosen material.",0,0);
@@ -52,7 +52,7 @@ export function installFifth(add){
  w("Wall of Stone","self","GM checks anchor points and places the wall.",0,0,record);
  p("Air Walk","one","GM handles changes in elevation and wind.",60,10);
  p("Animal Growth","many","Double physical weapon damage. GM adjusts animal size, HD, HP and attacks.",0,2);
- p("Anti-Plant Shell","self","GM enforces the moving plant barrier.",0,10);
+ p("Anti-Plant Shell","self","Plant creatures cannot strike the caster in melee. GM handles other occupants.",0,10);
  p("Atonement","single","GM checks intent, penance and restored standing.",0,0,record);
  p("Commune","self","GM answers yes or no.",0,0,record);
  p("Commune With Nature","self","GM supplies facts about the local environment.",0,0,record);
@@ -64,7 +64,7 @@ export function installFifth(add){
  p("Pass Plant","self","GM checks tree species and moves the caster.",0,0,record);
  p("Plane Shift","many","GM checks the focus, planar restrictions and destination.",0,0,{...save,...record});
  p("Quest","single","GM tracks fulfillment and applies penalties for each day of evasion.",0,0,save);
- p("Rainbow","self","GM checks the rainbow source and resolves the chosen form.",0,1);
+ p("Rainbow","self","Bow: seven +2 missiles, up to four per round. GM checks the rainbow source, double damage by color, magic resistance and the bridge.",0,1);
  p("Spike Stones","self","GM checks attacks on entry and each round, twice when running or charging.",0,10,{durationDie:"3d4",durationScale:10});
  p("Transmute Rock to Mud","self","GM marks altered terrain and checks sinking.",0,0,record);
  p("True Seeing","one","Bypasses Mirror Image and Improved Invisibility. GM reveals other hidden details.",0,1);

@@ -1,14 +1,22 @@
 // Weapons made of magic. They exist only as an effect flag, so nothing is added to the inventory.
 const ns="adnd2e-native";
 export const undead=b=>b?.system?.training?.creature==="Undead";
+const fighterTHAC0=level=>Math.max(1,21-Math.max(1,level));
 const hammerBonus=rank=>Math.min(3,Math.ceil(rank/6));
 const forms={
  "Flame Blade":()=>({img:"icons/svg/fire.svg",element:"fire",strength:true,system:{category:"Melee",size:"M",speed:5,damageRoll:"1d4+4"}}),
  "Produce Flame":rank=>({img:"icons/svg/fire.svg",element:"fire",magical:true,rate:2,uses:rank,system:{category:"Thrown",size:"S",damageRoll:"1d4+1",ranges:"1 4/4/4"}}),
  "Melf's Minute Meteors":rank=>({img:"icons/svg/fire.svg",element:"fire",magical:true,rate:10,uses:rank,system:{category:"Thrown",size:"S",damageRoll:"1d4",attackBonus:2}}),
+ "Rainbow":()=>({img:"icons/svg/sun.svg",rate:8,uses:7,system:{category:"Bow",kind:"P",size:"M",speed:6,damageRoll:"1d6",magicBonus:2,ranges:"4 5/10/18"}}),
+ "Fire Seeds":()=>({img:"icons/svg/fire.svg",element:"fire",magical:true,rate:2,uses:4,system:{category:"Thrown",size:"S",damageRoll:"2d8",ranges:"1 4/4/4"}}),
+ // Swung by thought alone: a fighter of half the caster's level, and 19 or 20 always hits.
+ "Mordenkainen's Sword":rank=>({img:"icons/svg/sword.svg",magical:true,guided:true,rate:2,surely:19,thac0:fighterTHAC0(Math.floor(rank/2)),system:{category:"Thrown",kind:"S",size:"M",damageRoll:"5d4",damageLarge:"5d6",ranges:"1 3/3/3"}}),
  "Spiritual Hammer":rank=>({img:"icons/svg/sword.svg",magical:true,guided:true,rate:2,tested:[],system:{category:"Thrown",kind:"B",size:"M",damageRoll:"1d4+1",damageLarge:"1d4",magicBonus:hammerBonus(rank),ranges:"1 "+[rank,rank,rank].join("/")}})
 };
-export const conjures=name=>Object.hasOwn(forms,name);
+// Some spells offer a weapon as only one of their forms.
+const weaponForm={Rainbow:"Bow","Fire Seeds":"Acorns"};
+export const conjures=(name,variant)=>Object.hasOwn(forms,name)&&(!weaponForm[name]||weaponForm[name]===variant);
+export {fighterTHAC0};
 export const conjure=(name,rank)=>forms[name](rank);
 export function conjuredEffect(a){
  return a?.effects?.find(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"conjured"));

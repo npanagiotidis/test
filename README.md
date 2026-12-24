@@ -1,8 +1,21 @@
-# AD&D 2e Native 1.4.0
+# AD&D 2e Native 1.5.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Higher level spells in 1.5.0
+
+Eighteen more spells, of levels 5 to 8, apply their rules instead of only showing a timer. They are labelled **Automatic effect** in the spell lists.
+
+- **Spell weapons**: Mordenkainen's Sword, the Rainbow bow and the acorns of Fire Seeds are used through the normal Attack. Tenser's Transformation fights with a fighter's THAC0, and better with a dagger or quarterstaff.
+- **Bigby's hands**: Interposing, Forceful and Grasping Hand now need one target. Choose the foe's weight when casting. The hand slows, pushes away or holds that foe, and the first two give the caster cover (-4 to the foe's attacks). The GM tracks the hand's hit points.
+- **Keeping foes away**: Anti-Animal Shell, Anti-Plant Shell and Repulsion stop melee attacks on the caster. Controlled undead cannot attack their controller. Otiluke's Telekinetic Sphere stops attacks, spells and damage in both directions.
+- **Spell Turning** sends single-target spells back at their caster until its hidden capacity is spent. The GM divides a partly turned spell and judges touch and area spells.
+- **Other effects**: Sink roots the target. Demand and Charm Plants charm. Statue rolls the risk of the first change and can kill, so check the target before casting. Leomund's Lamentable Belaborment holds listeners in conversation, then rolls the later saves for confusion, rage or lament.
+- Only magical weapons now hit a creature under Wind Walk.
+- Your own spell rules, items, monsters and compendium changes are kept. A spell you configured yourself keeps your settings.
+- The GM still handles walls, terrain, illusions, information, travel and summoned guardians.
 
 ### Spells that do more in 1.4.0
 
@@ -15,7 +28,7 @@ Twenty-nine spells of levels 1 to 4 that only showed a timer, or a note for the 
 - **Detection**: Detect Evil, Detect Undead, Detect Invisibility and Detect Charm send the GM a private list of the creatures in range. The GM decides what the player learns. Non-Detection makes the caster save first.
 - **Other effects**: Blink rolls each round. Levitate makes missile attacks unsteady. Fumble makes targets fall and drop their weapon. Enthrall and Rainbow Pattern hold their targets while you concentrate. Enervation lowers levels. Phantasmal Killer attacks each round and can kill, so check the target before casting.
 - Your own spell rules, items, monsters and compendium changes are kept. A spell you configured yourself keeps your settings.
-- The GM still handles walls, fog, illusions, terrain and information spells, and most timer-only spells from level 5 up.
+- The GM still handles walls, fog, illusions, terrain and information spells.
 
 ### DM Workshop in 1.3.0
 

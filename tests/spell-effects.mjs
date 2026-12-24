@@ -214,6 +214,116 @@ const api={dice:async()=>rolls.shift(),say:async(_,t)=>msgs.push({content:t}),sa
  await cast(a,"wizard.2.detect-evil",[],{saved:[false]});assert.match(report().content,/no strong evil/);
  await cast(a,"wizard.2.detect-evil",[],{saved:[true]});assert.match(report().content,/Target/);
 }
+// Level 5 and up
+{ // The sword strikes as a fighter of half the caster's level and always hits on 19.
+ const [a,b]=fresh({"system.combat.armorClass":-10,"system.training.size":"L"});
+ a.system.identity.level=14;
+ await cast(a,"wizard.7.mordenkainen-s-sword");
+ assert.ok(a.system.magic.focus);
+ const sword=worn(a,"weapon");assert.equal(sword.conjured.thac0,14);assert.equal(profile(a,sword,b).damage,"5d6");
+ await hit(a,b,[18]);assert.equal(hp(b),100);
+ await hit(a,b,[19,20]);assert.equal(hp(b),80);
+ b.system.combat.armorClass=4;await hit(a,b,[10,20]);assert.equal(hp(b),60);
+}
+{ // Rainbow bow and fire seeds. The other forms leave the hands alone.
+ const [a,b]=fresh(),mace=give(a,"Mace",{kind:"B"});
+ await cast(a,"priest.5.rainbow",[],{variant:"Bridge"});assert.equal(mace.system.equipped,true);
+ await cast(a,"priest.5.rainbow",[],{variant:"Bow"});assert.equal(mace.system.equipped,false);
+ assert.equal(play.attackSchedule(a,true).maximum,4);
+ for(let i=0;i<7;i++)await hit(a,b,[15,5]);
+ assert.equal(hp(b),65);assert.ok(!effect(a,"Rainbow"));
+ await cast(a,"priest.6.fire-seeds",[],{variant:"Holly berries"});assert.equal(worn(a,"weapon"),undefined);
+ await cast(a,"priest.6.fire-seeds",[],{variant:"Acorns"});
+ await hit(a,b,[15,9]);assert.equal(hp(b),56);assert.equal(flag(a,"Fire Seeds","conjured").uses,3);
+}
+{ // Tenser's Transformation
+ const [a,b]=fresh(),dagger=give(a,"Dagger",{damageRoll:"1d4"});
+ await cast(a,"wizard.6.tenser-s-transformation");
+ const row=effect(a,"Tenser's Transformation").toObject().system.changes.find(c=>c.key.endsWith("thac0"));
+ assert.equal(row.value,"-9");
+ assert.equal(play.attackSchedule(a).maximum,2);
+ await hit(a,b,[19,4]);assert.equal(formulas.at(-1),"(1d4) * 1 + (2)");
+ dagger.name="Quarterstaff";assert.equal(play.attackSchedule(a).maximum,1);
+}
+{ // Barriers stop melee, not missiles.
+ const [a,b]=fresh({type:"npc"});
+ await cast(a,"priest.6.anti-animal-shell");
+ await hit(b,a);assert.match(last(),/Anti-Animal Shell/);
+ b.name="Golem, Stone";await hit(b,a,[2]);
+ b.name="Treant";await hit(b,a,[2]);
+ await cast(a,"priest.5.anti-plant-shell");await hit(b,a);assert.match(last(),/Anti-Plant Shell/);
+ give(b,"Dart",{category:"Thrown"});await hit(b,a,[2]);
+}
+{ // Repulsion and controlled undead concern only their caster.
+ const [a,b]=fresh(),c=make("Other");actors[c.uuid]=c;
+ await assert.rejects(cast(a,"wizard.6.repulsion",[a]),/opponent/);
+ await cast(a,"wizard.6.repulsion",[b]);
+ await hit(b,a);assert.match(last(),/driven away/);await hit(b,c,[2]);
+ b.effects=[];b.system.training.creature="Undead";b.system.training.hd=2;
+ await cast(a,"wizard.7.control-undead",[b],{numbers:[1,5]});
+ await hit(b,a);assert.match(last(),/controlled/);await hit(b,c,[2]);
+}
+{ // Bigby's hands
+ const [a,b]=fresh();
+ await assert.rejects(cast(a,"wizard.5.bigby-s-interposing-hand",[],{variant:"Under 2,000 lb"}),/target|opponent|creature/i);
+ await cast(a,"wizard.5.bigby-s-interposing-hand",[b],{variant:"Under 2,000 lb"});
+ assert.equal(effect(b,"Bigby's Interposing Hand").toObject().system.changes[0].value,"0.5");
+ await hit(b,a,[2]);assert.match(formulas.at(-1),/-4/);
+ b.effects=[];
+ await cast(a,"wizard.6.bigby-s-forceful-hand",[b],{variant:"Up to 500 lb"});
+ await hit(b,a);assert.match(last(),/pushed away/);
+ await cast(a,"wizard.7.bigby-s-grasping-hand",[b],{variant:"Up to 4,000 lb"});assert.ok(!immobile(b));
+ await cast(a,"wizard.7.bigby-s-grasping-hand",[b],{variant:"Up to 1,000 lb"});assert.ok(immobile(b));
+}
+{ // Spheres, sinking, statue, charms
+ const [a,b]=fresh();
+ await cast(a,"wizard.8.otiluke-s-telekinetic-sphere",[b],{saved:[false]});
+ await play.adjust(a,b,-9);assert.equal(hp(b),100);await hit(a,b);assert.match(last(),/sphere/);
+ b.effects=[];
+ await cast(a,"wizard.8.sink",[b],{saved:[true]});assert.ok(!immobile(b));
+ await cast(a,"wizard.8.sink",[b],{saved:[false]});assert.ok(immobile(b));
+ b.effects=[];
+ await cast(a,"wizard.8.demand",[b],{saved:[false]});assert.ok(effect(b,"charm"));
+ b.effects=[];
+ await cast(a,"wizard.7.charm-plants",[b],{saved:[false]});assert.ok(effect(b,"charm"));
+ b.effects=[];
+ await cast(a,"wizard.7.statue",[b],{numbers:[94]});assert.ok(effect(b,"Statue"));
+ b.effects=[];
+ await cast(a,"wizard.7.statue",[b],{numbers:[95]});assert.ok(!effect(b,"Statue"));assert.ok(b.effects.some(e=>/dead/i.test(e.getFlag(ns,"kind"))));
+}
+{ // Belaborment runs through its stages.
+ const [a,b]=fresh(),name="Leomund's Lamentable Belaborment",id="wizard.5.leomund-s-lamentable-belaborment";
+ const at=async(round,saved=[],numbers=[])=>{game.time.worldTime=60*round;saves=[...saved];rolls.push(...numbers);await expireSpells();assert.deepEqual([saves,rolls],[[],[]])};
+ b.system.abilities.intelligence.value=2;await cast(a,id,[b]);assert.ok(!effect(b,name));
+ b.system.abilities.intelligence.value=12;
+ await cast(a,id,[b],{saved:[false]});assert.ok(immobile(b));
+ await at(2);await at(3,[false],[4]);
+ assert.ok(!effect(b,name));assert.ok(effect(b,"Belaborment - wandering"));
+ b.effects=[];game.time.worldTime=0;
+ await cast(a,id,[b],{saved:[false]});await at(5,[true,true,true]);await at(6,[true],[3]);
+ assert.ok(immobile(b));await play.adjust(a,b,-1);assert.ok(!immobile(b));
+ game.time.worldTime=0;
+}
+{ // Spell Turning
+ const [a,b]=fresh();
+ a.system.abilities.wisdom.value=12;
+ await cast(b,"wizard.7.spell-turning",[],{numbers:[8]});
+ assert.equal(flag(b,"Spell Turning","levels"),8);
+ await cast(a,"wizard.8.sink",[b],{saved:[false]});
+ assert.ok(immobile(a));assert.ok(!effect(b,"Sink"));assert.ok(!effect(b,"Spell Turning"));
+ a.effects=[];
+ await cast(b,"wizard.7.spell-turning",[],{numbers:[7]});
+ await cast(a,"wizard.8.sink",[b],{saved:[false]});
+ assert.ok(immobile(b));assert.ok(msgs.some(m=>/7\/8 of Sink/.test(m.content)));
+ b.effects=[];
+ await cast(b,"wizard.7.spell-turning",[],{numbers:[10]});await cast(a,"wizard.7.spell-turning",[],{numbers:[10]});
+ await cast(a,"wizard.8.sink",[b],{numbers:[50]});
+ assert.ok(!immobile(a)&&!immobile(b));
+}
+{ // Vapor is touched only by magic.
+ const [a,b]=fresh();
+ await cast(a,"priest.7.wind-walk",[a]);await hit(b,a,[18]);assert.equal(hp(a),100);assert.match(last(),/Wind Walk/);
+}
 assert.equal(spellResolution(spells.find(s=>s.id==="priest.1.sanctuary")),"Automatic effect");
 assert.equal(spellResolution(spells.find(s=>s.name==="Tongues")),"Timed marker");
 console.log(spells.filter(s=>spellResolution(s)==="Automatic effect").length+" spells act on their own");

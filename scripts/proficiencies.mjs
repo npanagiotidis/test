@@ -1,6 +1,7 @@
 import {classLevel} from "./core.mjs";
 import {intelligence,score} from "./abilities.mjs";
 import {catalog} from "./gear.mjs";
+import {fourthEffect} from "./fourth-circle.mjs";
 import {classGroup} from "./core.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
@@ -179,7 +180,15 @@ export async function rollSkill(a,index,adjustment){
  return roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label)});
 }
 // Half-attacks per round use the existing alternating-round scheduler.
-export function trainingFor(a,item,projectile=false,pointBlank=false){
+// Tenser's Transformation makes a mage quick with a dagger and strong with a staff.
+export function trainingFor(a,item,...rest){
+ const training=weaponTraining(a,item,...rest);
+ const name=item?.id&&fourthEffect(a,"Tenser's Transformation")&&weaponKey(item);
+ if(name==="Dagger")return {...training,damage:training.damage+2,rate:4};
+ if(name==="Quarterstaff")return {...training,hit:training.hit+2,damage:training.damage+2,rate:2};
+ return training;
+}
+function weaponTraining(a,item,projectile=false,pointBlank=false){
  const neutral={hit:0,damage:0,rate:null,label:""};
  // Magic made into a weapon needs no training. Some of it sets its own rate of fire.
  if(item?.conjured)return {...neutral,rate:item.conjured.rate??null};
