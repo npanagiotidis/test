@@ -132,7 +132,11 @@
 <label>Creature type<select data-field="training.creature"><option value="">Unspecified</option>{{#each feat.creature}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label></div>
 <div class="row"><label>Critical anatomy<select data-field="training.criticalBody">{{#each bodies}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label><input type="checkbox" data-field="monster.bloodless" {{#if base.monster.bloodless}}checked{{/if}}> No bleeding</label><label><input type="checkbox" data-field="monster.ignoreInjury" {{#if base.monster.ignoreInjury}}checked{{/if}}> Ignore injuries</label></div>
 <div class="row"><button type="button" data-cmd="monster" data-arg="roll" {{#unless monster.formula}}disabled{{/unless}}>Roll HP · {{#if monster.formula}}{{monster.formula}}{{else}}Set HD{{/if}}</button>
+<button type="button" data-cmd="monsterNumbers" title="Fill in THAC0, saving throws and average hit points for these Hit Dice">Set THAC0, saves and HP from HD</button>
 <label><input type="checkbox" data-field="monster.rollOnDrop" {{#if base.monster.rollOnDrop}}checked{{/if}}> Roll HP for new unlinked tokens</label></div>
+<h2>Add an ability</h2>
+<div class="monster-preset"><select data-preset aria-label="Ready-made ability">{{#each presets}}<optgroup label="{{label}}">{{#each options}}<option value="{{key}}">{{name}}</option>{{/each}}</optgroup>{{/each}}</select><button type="button" data-cmd="monsterPreset">Add</button></div>
+<small>Adds a finished attack, gaze, breath weapon or defense below, where you can change every number. A second breath weapon replaces the first.</small>
 <h2>Undead</h2>
 <button type="button" data-cmd="monster" data-arg="undead">Set Undead + no bleeding, sleep or poison</button>
 <label>Turn as<select data-field="monster.turnAs"><option value="">Use HD or selected category</option><option value="immune" {{#if monster.turnImmune}}selected{{/if}}>Immune</option>{{#each monster.turnOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>

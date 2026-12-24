@@ -17,6 +17,7 @@ export const screenHTML=`<section class="gm-screen" hidden>
  <button type="button" data-gm-search>Searches</button>
  <button type="button" data-gm-illness>Afflictions</button>
  <label><input type="checkbox" data-gm-alerts> Alerts only</label>
+ <button type="button" data-gm-workshop>DM Workshop</button>
  <button type="button" data-gm-packs>Compendium Health</button>
  <button type="button" data-gm-qa>Release Checks</button>
  <button type="button" data-gm-refresh>Refresh</button></div>
@@ -111,11 +112,12 @@ export function bindScreen(panel,root,api){
  view.onclick=async event=>{
   const button=event.target.closest("button");
   if(!button||panel.busy||!game.user.isGM)return;
-  const {gmSheet,gmHp,gmDie,gmTurn,gmCheck,gmIllness,gmSearch,gmPacks,gmQa}=button.dataset;
-  if(!gmSheet&&!gmHp&&!gmDie&&!gmTurn&&!gmCheck&&gmIllness===undefined&&gmSearch===undefined&&gmPacks===undefined&&gmQa===undefined)return;
+  const {gmSheet,gmHp,gmDie,gmTurn,gmCheck,gmIllness,gmSearch,gmPacks,gmQa,gmWorkshop}=button.dataset;
+  if(!gmSheet&&!gmHp&&!gmDie&&!gmTurn&&!gmCheck&&gmIllness===undefined&&gmSearch===undefined&&gmPacks===undefined&&gmQa===undefined&&gmWorkshop===undefined)return;
   panel.busy=true;
   try{
    if(gmQa!==undefined)await (await import("./release-check.mjs")).openChecks();
+   else if(gmWorkshop!==undefined)await (await import("./workshop.mjs")).openWorkshop();
    else if(gmPacks!==undefined)await (await import("./compendium-health.mjs")).openHealth();
    else if(gmSearch!==undefined)await manageSearch(api);
    else if(gmIllness!==undefined)await manageIllness(api);

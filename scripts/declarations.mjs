@@ -192,7 +192,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
     check(foe&&foe.uuid!==a.uuid&&member(foe)&&!member(foe).defeated,"Choose another active combatant.");
     check(!x.projectile&&!x.enchanted&&!x.pursuit&&!(x.charge&&x.brace)&&x.mode!=="backstab"&&!["Bow","Crossbow","Thrown","Sling"].includes(w?.system.category||x.weapon),"Choose a melee attack.");
     if(x.charge)check(movement(a,"Charge")>0,"Cannot charge without movement.");
-    if(x.brace)check(w&&/spear|pike|halberd|glaive|ranseur|partisan|trident|polearm|bardiche|voulge|guisarme|bill-guisarme|spetum|fork/i.test(w.name),"Equip a suitable spear or polearm first.");
+    if(x.brace)check(w&&/spear|pike|halberd|glaive|ranseur|partisan|trident|polearm|bardiche|voulge|guisarme|bill-guisarme|spetum|fork/i.test(w.name+" "+(w.system.proficiency||"")),"Equip a suitable spear or polearm first.");
    }
    if(x.retreat)x={...x,time:0,label:x.retreat+" · MV "+movement(a,x.retreat)+(x.retreat==="Flee"?" · free rear attacks":"")};
    const speed=move?move.speed:x.routine?routineChoice(a,x).speed:x.breath?naturalSpeed(a):attack?Number(a.system.combat.weaponSpeed):x.time;

@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {classGroup,classLevel} from "./core.mjs";
 import {magicView} from "./magic.mjs";
 import {payment} from "./shops.mjs";
@@ -26,7 +27,7 @@ function recipe(i){
  if(i?.type!=="equipment")return;
  const s=i.system;
  if((s.relicId&&mode()==="dust")||s.secretId||s.ground||s.bag||s.cursed||s.capacity||s.quantity!==1||!Number.isInteger(s.charges)||!Number.isInteger(s.chargeMax)||s.charges<0||s.charges>=s.chargeMax)return;
- return Object.keys(powers).find(k=>k.toLowerCase()===i.name.trim().toLowerCase());
+ return Object.keys(powers).find(k=>k.toLowerCase()===powerName(i).toLowerCase());
 }
 export function rechargeRows(a,rows){
  if(a.type==="character"&&!a.isToken&&enabled())for(const row of rows)row.recharge=!!recipe(a.items.get(row.id));

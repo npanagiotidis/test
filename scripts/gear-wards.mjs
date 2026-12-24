@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 export const types={S:"Slashing",P:"Piercing",B:"Bludgeoning",fire:"Fire",cold:"Cold",lightning:"Lightning",acid:"Acid",poison:"Poison",magic:"Magic",sound:"Sound"};
 const labels={flame:"Normal fire immunity, intense fire save +4 and damage -2 per die (minimum 1 per die)",free:"Free Action underwater, immunity to Hold and Slow",water:"Water breathing",disease:"Disease immunity",mind:"Immune to ESP, Detect Lie and Know Alignment",feather:"Feather falling (5 ft or more)",poisoned:"Poisoned",paralyzed:"Paralysis",frightened:"Fear",stunned:"Stun",sleep:"Sleep",blind:"Blindness",deaf:"Deafness",petrified:"Petrification"};
@@ -12,7 +13,7 @@ function values(i){
 export function wards(i){
  if(!i?.system||i.system.secretId||!["armor","weapon","equipment"].includes(i.type)||i.type==="equipment"&&i.system.ammo)return [];
  const result=[],v=values(i);
- const builtin=i.type==="equipment"&&defaults.get(i.name?.trim().toLowerCase());
+ const builtin=i.type==="equipment"&&defaults.get(powerName(i).toLowerCase());
  if(!builtin&&!i.system.equipBonuses)return result;
  for(const [key,label] of Object.entries(labels)){
   if(key===builtin||v["ward_"+key]===1)result.push({key,label:key===builtin||["free","water","disease","mind","feather","flame"].includes(key)?label:"Immune to "+label});

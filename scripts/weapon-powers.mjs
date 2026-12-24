@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {classGroup} from "./core.mjs";
 
 // The higher enchantment replaces the base for this strike only.
@@ -11,7 +12,9 @@ const rules=new Map([
 ]);
 function rule(i){
  if(i?.type!=="weapon"||i.system.secretId||i.system.cursed)return;
- return rules.get(i.name?.trim());
+ const {versus,versusBonus}=i.system;
+ if(versus&&versusBonus>0)return [versusBonus,versus,(_,t)=>t.creature===versus];
+ return rules.get(powerName(i));
 }
 export function weaponHint(i){
  const r=rule(i);

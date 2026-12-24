@@ -16,10 +16,10 @@ export const categories=["Melee","Bow","Crossbow","Short sword","Long sword","Sl
 export const armors=["Leather","None","Elven chain","Padded / studded","Chain (Bard)","Heavier"];
 export class GearSheet extends api.HandlebarsApplicationMixin(sheets.ItemSheetV2){
  static DEFAULT_OPTIONS={classes:["native-record"],position:{width:430,height:720},window:{resizable:true}};
- static PARTS={item:{template:"systems/adnd2e-native/item.hbs"}};
+ static PARTS={item:{template:"systems/adnd2e-native/item.hbs",scrollable:["main"]}};
  async _prepareContext(opts){
   const i=this.document;
-  return {...await super._prepareContext(opts),label:i.name,portrait:i.img,spellCard:i.type==="spell"&&i.flags?.["adnd2e-native"]?.spellId?(await import("./spell-library.mjs")).cardFor(i):null,wear:wearView(i),relic:relicView(i),mind:mindView(i),artifact:magicView(i),masked:concealed(i)&&!game.user.isGM,editKind:game.user.isGM&&(i.type==="weapon"||i.type==="equipment"&&!!i.system.ammo),
+  return {...await super._prepareContext(opts),...(await import("./item-design.mjs")).designView(i),label:i.name,portrait:i.img,spellCard:i.type==="spell"&&i.flags?.["adnd2e-native"]?.spellId?(await import("./spell-library.mjs")).cardFor(i):null,wear:wearView(i),relic:relicView(i),mind:mindView(i),artifact:magicView(i),masked:concealed(i)&&!game.user.isGM,editKind:game.user.isGM&&(i.type==="weapon"||i.type==="equipment"&&!!i.system.ammo),
    showElements:(i.type==="weapon"||i.type==="equipment"&&!!i.system.ammo)&&(game.user.isGM||elements.some(k=>i.system.elements?.[k])),
    elementRows:elements.map(key=>({key,label:types[key],value:i.system.elements?.[key]||""})).filter(row=>game.user.isGM||row.value),
    kinds:Object.entries({"":"Untyped","-":"Use ammunition",B:"Bludgeoning",P:"Piercing",S:"Slashing","P/S":"Piercing / Slashing","P/B":"Piercing / Bludgeoning","B/S":"Bludgeoning / Slashing"}).map(([key,label])=>({key,label,selected:i.system.kind===key})),storage:i.type==="equipment"&&!i.system.ammo,profs:weaponNames.map(name=>({name,selected:name===i.system.proficiency})),effectiveSpeed:effectiveSpeed(i),s:i.system,ammo:i.type==="equipment"&&!!i.system.ammo,weapon:i.type==="weapon",armor:i.type==="armor",
@@ -30,6 +30,10 @@ export class GearSheet extends api.HandlebarsApplicationMixin(sheets.ItemSheetV2
   const useButton=this.element.querySelector("[data-spell-use]");
   if(useButton)useButton.disabled=false;
   this.element.querySelector(".gear-form").onclick=async e=>{
+   if(e.target.closest("[data-portrait]")){
+    if(this.isEditable&&game.user.isGM)new foundry.applications.apps.FilePicker({type:"image",current:this.document.img,callback:img=>this.document.update({img})}).render({force:true});
+    return;
+   }
    if(e.target.closest("[data-spell-use]")){
     if(this.usingMagic)return;
     this.usingMagic=true;
@@ -55,6 +59,12 @@ export class GearSheet extends api.HandlebarsApplicationMixin(sheets.ItemSheetV2
    }
    if((k==="damageRoll"||k==="damageLarge"&&el.value)&&!validDamage(el.value))return ui.notifications.warn("Use a roll like 1d8 or 2d4+1");
    const value=el.type==="checkbox"?el.checked:el.type==="number"?el.valueAsNumber:el.value;
+   const {designKeys,designPatch}=await import("./item-design.mjs");
+   if(designKeys.includes(k)||k.startsWith("onHit.")){
+    try{await this.document.update(designPatch(this.document,k,value))}
+    catch(err){ui.notifications.warn(err.message);this.render({force:true})}
+    return;
+   }
    try{validateStack(this.document,k,value)}catch(err){ui.notifications.warn(err.message);this.render({force:true});return}
    await this.document.update({[k==="name"?k:"system."+k]:value});
   };

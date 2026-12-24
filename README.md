@@ -1,8 +1,21 @@
-# AD&D 2e Native 1.2.0
+# AD&D 2e Native 1.3.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### DM Workshop in 1.3.0
+
+The GM can now make new items and monsters and change existing ones. Open the DM Workshop from the button at the top of the Items or Actors sidebar, or from Shift+P > GM Screen.
+
+- **New item**: pick a kind, such as weapon, ammunition, armor, shield, potion, wand or container, and give it a name. The item opens so you can set the rest.
+- **New monster**: enter Hit Dice, AC, movement, size and attacks. THAC0, saving throws and average hit points follow from the Hit Dice. Tick ready-made abilities such as a poisonous bite, a petrifying gaze or fire breath.
+- **Copy** makes your own version of any item or monster and leaves the original alone. **Edit** opens the original, including entries in an unlocked compendium. Drag a row onto a sheet or the map to use it.
+- System updates never replace what you make. It lives in your world, in the folders DM Workshop items and DM Workshop monsters. Editing a compendium monster does not change copies already in the world.
+- The item sheet has new GM fields: picture, size, ammunition, ammunition damage, shield type, a bonus against one creature type and an effect on hit, such as poison or paralysis. An effect can be permanent or last a number of hits.
+- **Built-in power** lets an item with any name work like a listed potion, wand, ring, cloak, girdle or special weapon. Copies keep the power of the original.
+- The monster sheet can add a ready-made ability and set THAC0, saves and HP from the Hit Dice.
+- A copy does not take over an intelligent item's mind or an artifact profile. Set those again on the copy.
 
 ### Ability bar in 1.2.0
 

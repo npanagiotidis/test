@@ -1,5 +1,5 @@
 <div class="ledger gear-form">
-<header><input aria-label="Name" data-key="name" value="{{label}}" {{#if artifact.hidden}}readonly{{/if}}></header>
+<header>{{#if canPicture}}<button type="button" class="gear-portrait" data-portrait title="Change picture"><img src="{{portrait}}" alt=""></button>{{/if}}<input aria-label="Name" data-key="name" value="{{label}}" {{#if artifact.hidden}}readonly{{/if}}></header>
 <main><section>
 {{#if spellCard}}
 <article class="spell-entry">
@@ -71,6 +71,10 @@
 <div class="pair"><label>Quantity<input type="number" min="0" data-key="quantity" value="{{s.quantity}}"></label>
 <label>Weight (lb)<input type="number" min="0" step="any" data-key="weight" value="{{s.weight}}"></label></div>
 <label>Unit value (cp)<input type="number" step="any" min="0" data-key="price" value="{{s.price}}"></label>
+{{#if powerGroups}}<label>Built-in power<select data-key="worksLike"><option value="">Decided by the item's name</option>{{#each powerGroups}}<optgroup label="{{label}}">{{#each names}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/each}}</select></label>
+<small>The item works like the chosen magic item under any name. Potions and devices also get charges if they have none.</small>{{/if}}
+{{#if sizes}}<label>Size<select data-key="size">{{#each sizes}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+{{#if ammoKinds}}<label>{{#if ammo}}Fits{{else}}Ammunition it fires{{/if}}<select data-key="ammo">{{#each ammoKinds}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
 {{#if editKind}}<label><input type="checkbox" data-key="silvered" {{#if s.silvered}}checked{{/if}}> Silvered weapon or ammunition</label><label>Damage / critical type<select data-key="kind">{{#each kinds}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
 {{#if showElements}}
 <h2>Extra damage</h2>
@@ -78,7 +82,8 @@
 {{#if editKind}}<small>Enter dice or a fixed bonus. Leave unused types blank. Maximum criticals maximize all dice. Multipliers affect base damage only.</small>{{/if}}
 <div class="pair">{{#each elementRows}}<label>{{label}}<input type="text" data-key="elements.{{key}}" value="{{value}}" maxlength="12" placeholder="1d6" {{#unless ../editKind}}readonly{{/unless}}></label>{{/each}}</div>
 {{/if}}
-{{#if ammo}}<p>Ammo · {{s.ammo}} · {{s.damageRoll}} / {{s.damageLarge}}</p>{{/if}}
+{{#if ammo}}{{#if editKind}}<div class="pair"><label>Damage S/M<input type="text" data-key="damageRoll" value="{{s.damageRoll}}"></label><label>Damage L+<input type="text" data-key="damageLarge" value="{{s.damageLarge}}" placeholder="Same as S/M"></label></div>
+<label>Magic bonus<input type="number" min="0" data-key="magicBonus" value="{{s.magicBonus}}"></label>{{else}}<p>Ammo · {{s.ammo}} · {{s.damageRoll}} / {{s.damageLarge}}</p>{{/if}}{{/if}}
 {{#if weapon}}<label>Proficiency<select data-key="proficiency"><option value="">Match item name</option>{{#each profs}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><p>{{s.size}} · {{s.kind}} {{#if s.ammo}} · requires {{s.ammo}} ammunition{{/if}}</p>
 <div class="pair"><label>Melee reach in feet (0 = auto)<input type="number" min="0" step="1" data-key="reach" value="{{s.reach}}"></label><label>ROF and ranges<input data-key="ranges" value="{{s.ranges}}" placeholder="2 7/14/21"></label></div>
 <label><input type="checkbox" data-key="underwater" {{#if s.underwater}}checked{{/if}}> Underwater crossbow (half range)</label>
@@ -91,6 +96,19 @@
 <label><input type="checkbox" data-key="strBow" {{#if s.strBow}}checked{{/if}}> Bow fitted for Strength</label>
 {{#unless s.ammo}}<label>Damage S/M<input type="text" data-key="damageRoll" value="{{s.damageRoll}}"></label><label>Damage L+<input data-key="damageLarge" value="{{s.damageLarge}}" placeholder="Same as S/M"></label>{{/unless}}
 <div class="pair"><label>Extra attack bonus<input type="number" data-key="attackBonus" value="{{s.attackBonus}}"></label><label>Extra damage bonus<input type="number" data-key="damageBonus" value="{{s.damageBonus}}"></label></div>{{/if}}
+{{#if versusKinds}}<h2>Better against one kind of creature</h2><div class="pair"><label>Creature type<select data-key="versus"><option value="">None</option>{{#each versusKinds}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label>Magic bonus against it<input type="number" min="0" max="10" data-key="versusBonus" value="{{s.versusBonus}}"></label></div>{{/if}}
+{{#if hit}}
+<h2>Effect on hit</h2>
+<div class="on-hit"><label>The target suffers<select data-key="onHit.effect"><option value="">Nothing extra</option>{{#each hit.choices}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+{{#if hit.effect}}<label>Hits left (0 = permanent)<input type="number" min="0" max="999" data-key="onHitUses" value="{{s.onHitUses}}"></label>
+<label>Rounds (0 = until removed)<input type="number" min="0" max="9999" data-key="onHit.rounds" value="{{hit.rounds}}"></label><label>Duration dice (instead of rounds)<input type="text" data-key="onHit.durationRoll" placeholder="1d6+2" value="{{hit.durationRoll}}"></label><label>Duration dice count<select data-key="onHit.durationUnit">{{#each hit.units}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label><label><input type="checkbox" data-key="onHit.durationTurns" {{#if hit.durationTurns}}checked{{/if}}> Dice count turns, not rounds</label>
+<label><input type="checkbox" data-key="onHit.allowSave" {{#if hit.allowSave}}checked{{/if}}> Allow saving throw</label><label>Saving throw<select data-key="onHit.save">{{#each hit.saves}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label><label>Save modifier<input type="number" min="-99" max="99" data-key="onHit.saveMod" value="{{hit.saveMod}}"></label><label>Chance to take effect (%)<input type="number" min="1" max="100" data-key="onHit.chance" value="{{hit.chance}}"></label><label>Damage on a successful save<input type="text" data-key="onHit.onSave" placeholder="0" value="{{hit.onSave}}"></label>
+{{#if hit.poison}}<label>Poison damage on failure<input type="text" data-key="onHit.poisonDamage" placeholder="2d4" value="{{hit.poisonDamage}}"></label>{{/if}}
+{{#if hit.delayed}}<label>Onset in rounds<input type="text" data-key="onHit.delayRoll" placeholder="15, 2d6 or 1d4x10" value="{{hit.delayRoll}}"></label>{{/if}}
+{{#if hit.draining}}<label>Drain amount<input type="number" min="1" max="25" data-key="onHit.drain" value="{{hit.drain}}"></label>{{/if}}
+<small>Applies after a hit that deals damage. Use Hits left for a coating of poison. Undo does not restore a used coating.</small>{{/if}}</div>
+{{/if}}
+{{#if shields}}<label>Shield type<select data-key="shield">{{#each shields}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
 {{#if armor}}{{#if s.shield}}<label>{{s.shield}} · Shield bonus{{else}}<label>Armor group<select data-key="category">{{#each options}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label>Worn AC{{/if}}<input type="number" data-key="armorValue" value="{{s.armorValue}}"></label>{{/if}}
 {{#if storage}}<label>Container capacity (lb, 0 for ordinary items)<input type="number" min="0" step="any" data-key="capacity" value="{{s.capacity}}"></label>{{/if}}
 {{#if armor}}<label><input type="checkbox" data-key="magicArmor" {{#if s.magicArmor}}checked{{/if}}> Magical armor · exempt while worn</label>{{/if}}

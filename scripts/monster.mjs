@@ -41,7 +41,7 @@ export const powers=a=>(a.system.monster?.powers??[]).map(({name,shape="",length
 const amount=/^(?:\d{1,4}|[1-9]\d?d[1-9]\d{0,2}(?:[+-]\d{1,3})?)$/;
 export const durationRounds=(n,row)=>n*(row.durationUnit==="days"?1440:row.durationUnit==="hours"?60:row.durationTurns?10:1);
 export const durationLabel=row=>row.durationUnit||(row.durationTurns?"turns":"rounds");
-function checkEffect(r){
+export function checkEffect(r){
  check(validDuration(r.durationRoll),"Use duration dice such as 1d6+2 or clear the field for fixed rounds.");
  check((!r.effect||Object.hasOwn(effects,r.effect))&&Number.isInteger(r.rounds)&&r.rounds>=0&&r.rounds<=9999&&Number.isInteger(r.saveMod)&&Math.abs(r.saveMod)<=99,"Check effect, rounds and save adjustment.");
  check(typeof r.allowSave==="boolean"&&Number.isInteger(r.drain)&&r.drain>=1&&r.drain<=25&&amount.test(r.poisonDamage),"Check poison dice or drain amount.");
@@ -77,12 +77,12 @@ export function sequence(a){
  check(strikes.length<=24,"Maximum 24 strikes per routine.");
  return strikes;
 }
+const pick=(map,value)=>Object.entries(map).map(([k,v])=>({k,label:Array.isArray(v)?v[0]:v,selected:k===(value??"")}));
+export const effectView=r=>({...optional,...r,poison:r.effect==="poisoned",delayed:["poisoned","death"].includes(r.effect),draining:["level","energy",...stats].includes(r.effect),choices:pick(effects,r.effect),saves:pick(saveKeys,r.save),units:pick(units,r.durationUnit)});
 export function monsterView(a){
  if(!isMonster(a))return null;
  const t=a.system.training,m=a.system.monster;
  const xp=xpValue(t.hd,t.hdBonus,m.xpAdjustment);
- const pick=(map,value)=>Object.entries(map).map(([k,v])=>({k,label:Array.isArray(v)?v[0]:v,selected:k===(value??"")}));
- const effectView=r=>({...optional,...r,poison:r.effect==="poisoned",delayed:["poisoned","death"].includes(r.effect),draining:["level","energy",...stats].includes(r.effect),choices:pick(effects,r.effect),saves:pick(saveKeys,r.save),units:pick(units,r.durationUnit)});
  const rows=profiles(a).map(r=>({...effectView(r),types:types.map(k=>({k,selected:k===r.criticalKind})),sizes:sizes.map(k=>({k,selected:k===r.criticalSize}))}));
  const special=powers(a).map((r,index)=>({...effectView(r),index,area:!!r.shape,flat:["cone","line"].includes(r.shape),shapes:pick(powerShapes,r.shape)}));
  const immunities=Object.entries(conditions).map(([k,[label]])=>({k,label,on:!!m.immunities?.[k]}));

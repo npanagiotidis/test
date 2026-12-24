@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {fireWard} from "./potions.mjs";
 import {areaTargets,areaShapes} from "./automation.mjs";
 import {classGroup} from "./core.mjs";
@@ -23,7 +24,7 @@ const powers={
  "rod of terror":[{name:"Terror",cost:1,save:true,terror:true,shape:["aura",30]}]
 };
 function list(i){
- const name=String(i.name??'').trim().toLowerCase().replace(/^staff of the magi$/,"staff of magi");
+ const name=powerName(i).toLowerCase().replace(/^staff of the magi$/,"staff of magi");
  return i.type==="equipment"&&!i.system.secretId&&Object.hasOwn(powers,name)?powers[name]:[];
 }
 export const devicePowers=i=>list(i).map(({name,cost})=>({name,cost}));
@@ -71,7 +72,7 @@ export function planDevice(i,req,user,api,approved){
  check(user.isGM||targets.every((b,j)=>approved?.[j]===b.uuid),"GM approval required.");
  check(!api.isDead(a)&&!api.blocked(a),"Unable to use this item.");
  const patch={},now=game.time.worldTime;
- if(i.name.trim().toLowerCase().startsWith("wand of ")&&game.combat?.started){
+ if(powerName(i).toLowerCase().startsWith("wand of ")&&game.combat?.started){
   const round=game.combat.id+"/"+game.combat.round,prior=i.getFlag(ns,"wandRound");
   const uses=prior?.round===round?prior.uses:0;
   check(uses<(p.missile?2:1),"No more uses this round.");

@@ -1,3 +1,4 @@
+import {powerName} from "./item-powers.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native";
@@ -22,12 +23,12 @@ const recipes={
 };
 function recipe(i){
  if(i.type!=="equipment")return;
- const key=/^Potion of (.+)$/i.exec(i.name.trim())?.[1].toLowerCase();
+ const key=/^Potion of (.+)$/i.exec(powerName(i))?.[1].toLowerCase();
  return Object.hasOwn(recipes,key)?recipes[key]:null;
 }
 export function potionHint(i){
  if(i.type!=="equipment"||i.system.secretId)return "";
- if(/^Potion of (Healing|Extra-healing)$/i.test(i.name))return "Restore "+(/Extra/i.test(i.name)?"3d8+3":"2d4+2")+" HP. Requires a living, injured target.";
+ if(/^Potion of (Healing|Extra-healing)$/i.test(powerName(i)))return "Restore "+(/Extra/i.test(powerName(i))?"3d8+3":"2d4+2")+" HP. Requires a living, injured target.";
  const p=recipe(i);
  if(!p)return "";
  return p.kind+" / "+(p.rounds?p.rounds+" rounds":(p.roll??"1d4+4")+(p.turns||!p.roll?" turns":" rounds"))+". "+(p.note||"Giant type rolled on use.");
@@ -35,7 +36,7 @@ export function potionHint(i){
 export function readyPotion(i){
  const s=i?.system;
  return !!(i?.type==="equipment"&&s&&!s.secretId&&!s.ground&&!s.bag&&s.quantity===1&&s.chargeMax>0&&s.chargeCost>=1&&s.charges>=s.chargeCost&&
-  (recipe(i)||/^Potion of (Healing|Extra-healing)$/i.test(i.name)));
+  (recipe(i)||/^Potion of (Healing|Extra-healing)$/i.test(powerName(i))));
 }
 function has(a,kind){
  return a?.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")===kind);
