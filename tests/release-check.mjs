@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import {worldSnapshot} from "../scripts/world-snapshot.mjs";
+import {differences,openChecks,summary} from "../scripts/release-check.mjs";
+const gm={id:"gm",isGM:true},store=new Map();
+globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+const actor={name:"Hidden name",system:{identity:{experience:9},resources:{hitPoints:{value:10}},magic:{known:["Hidden spell"]},monster:{xp:100}},flags:{a:1,b:2},effects:[{_id:"e"}],items:[{_id:"a"},{_id:"b"}]};
+const item={id:"i",documentName:"Item",toObject:()=>({name:"secret"})};
+const token={id:"t",actorId:"a",toObject:()=>({delta:{hp:4}})};
+globalThis.game={system:{id:"adnd2e-native",version:"0.99.3"},world:{id:"world"},user:gm,users:{activeGM:gm},actors:[{id:"a",toObject:()=>structuredClone(actor)}],items:[item],macros:[{id:"m",documentName:"Macro",toObject:()=>({command:"hidden code"})}],scenes:[{id:"s",tokens:[token]}],modules:[],version:"14.363"};
+globalThis.ui={notifications:{info(){}}};
+const dialog={confirm:async()=>false};
+globalThis.foundry={applications:{api:{DialogV2:dialog}},utils:{escapeHTML:x=>x.replaceAll("<","&lt;")}};
+const before=await worldSnapshot(true);
+assert.equal(before.rows.length,4);
+const key=[...store.keys()][0];
+assert.doesNotMatch(store.get(key),/hidden|secret/i);
+game.system.version="0.99.4";
+actor._stats={modifiedTime:1};actor.items.reverse();actor.flags={b:2,a:1};
+assert.deepEqual(differences(before,await worldSnapshot()),[]);
+actor.system.identity.experience++;actor.system.resources.hitPoints.value--;
+actor.system.magic.known=[];actor.system.monster.xp++;
+actor.items.pop();actor.effects=[];actor.flags.a++;
+game.macros=[];game.items.push({...item,id:"j"});
+token.toObject=()=>({delta:{hp:3}});
+await worldSnapshot(true);
+assert.equal(JSON.parse(store.get(key)).version,"0.99.3");
+const after=await worldSnapshot();
+assert.deepEqual(differences(before,after),[["Actor.a","XP, HP, magic, monster, inventory, effects, flags"],["Item.j","added"],["Scene.s.Token.t","delta"],["Macro.m","missing"]]);
+assert.throws(()=>differences(before,{...after,world:"other"}),/Invalid/);
+let calls=0;
+dialog.prompt=async d=>{
+ if(calls++===0)return d.ok.callback(null,{form:{elements:{namedItem:k=>({value:k==="action"?"compare":k==="state0"?"Fail":k==="note0"?"<private>":"Pending"})}}});
+ assert.match(d.content,/4 documents differ/);assert.match(d.content,/1 failed/);assert.doesNotMatch(d.content,/<private>/);
+ return null;
+};
+await openChecks();assert.equal(calls,2);
+assert.deepEqual(summary(JSON.parse(store.get(key+".0.99.4"))),{passed:0,failed:1,pending:10});
+for(const user of [{id:"other",isGM:true},{id:"player",isGM:false}]){
+ game.user=user;
+ await assert.rejects(openChecks(),/GM/);await assert.rejects(worldSnapshot(true),/GM/);
+}
+console.log("World snapshots, change detection, QA log and GM permissions passed");

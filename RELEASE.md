@@ -1,0 +1,73 @@
+## AD&D 2nd Edition Native 1.0.8
+
+Foundry VTT 14. Updating from 1.0.7 requires no data conversion.
+
+### Spell preparation in 1.0.8
+
+After a GM Long Rest, open Magic. Choose one spell per numbered slot. Select the same spell in several slots for additional copies. Replace a choice directly or select Clear slot. Info opens the spell reference. The specialty restriction follows your choices. The existing spell search also fills open slots.
+
+Drag a selected spell's icon onto a hotbar position or click the icon to save a shortcut. Finish preparation before casting. The shortcut follows the character and spell, so changing a slot never changes an existing macro. Spending the last copy disables casting until you prepare that spell again. Area and Counterspell buttons still support their own shortcuts.
+
+### Death and recovery in 1.0.7
+
+In System Settings, choose Death and recovery for characters. Existing wounds retain their rule until resolved. NPCs die at zero. Use the Unconscious condition for a nonlethal knockout.
+
+- Normal healing (default) retains the previous rules. At 0 through -9 HP, First Aid stabilizes without restoring HP. Further damage resumes bleeding. Death occurs at -10 HP.
+- Immediate death marks characters dead at 0 HP or below.
+- Death's Door uses the -10 threshold and clears prepared spells on collapse. Ordinary magical healing brings a fallen character to 1 HP. Further cures and combat require a day of rest or Heal. Heal restores normal vitality without restoring prepared spells. A separate Raise Dead rest requirement remains in force.
+
+The GM can complete a day under Combat > Life & recovery or track complete bed rest for 24 hours on the party calendar. Long Rest by itself does not advance this timer. Use a new Long Rest after recovery to prepare lost spells. Sheet and token HP entries are direct corrections. Use the spell buttons to calculate healing. Use an active GM for token updates and Undo.
+
+### Warrior attack order in 1.0.6
+
+Use the Battle Tracker (Shift+B), Advance in order on the sidebar, or player End Turn. After the first pass, Warriors with regular attacks left act again in initiative order. For A with two attacks, B with one and C with two, play A, B, C, A, C. Select a target for each follow-up. Ending a follow-up without rolling forfeits further passes for that actor. Off-hand attacks stay with the first strike. Monster routines, transformed forms, charges and explicitly granted extras use their existing timing.
+
+Warrior attacks in initiative order is enabled by default for new declaration rounds. Disable it in world settings to keep attacks together. Foundry core turn and round controls bypass the system order.
+
+### Individual XP in 1.0.5
+
+With an active GM, Warriors earn 10 base XP per 6 HP actually removed from other targets. Unused damage carries forward. A prepared spell earns 100 base XP per spell level once when the system detects an effect, including delayed saving throws. Review narrative outcomes manually. For treasure the GM enters XP on the Thief record and clicks Treasure XP.
+
+Class awards go to the earning path. General awards split before the 10% prime bonus. The GM can preview manual awards, skip included bonuses or lift the one-level cap. Level Up remains manual. Undo later changes first.
+
+### Rules corrections in 1.0.4
+
+- Two-weapon fighting requires an active warrior or rogue class. The attack checks the current class and equipment again when resolving a declaration.
+- Low Dexterity now worsens both attack penalties. Positive reaction adjustments can reduce each penalty to zero. The ranger exception is unchanged.
+- The second weapon must be smaller and lighter than the main weapon. A dagger (including the catalog dagger or dirk) is exempt. A knife still needs to pass both checks.
+- Shout uses the catalog casting time of 1 for both ordinary and area declarations.
+- Fire Storm takes one round. The tracker prompts for a GM-agreed numeric modifier instead of offering +7. The GM must arrange its place at the end of the round. The system does not schedule full-round spells automatically.
+
+### Combat feedback in 1.0.3
+
+- Visible combatants show red HP losses and green gains, including manual changes. Only the change appears above the token.
+- Critical Hit and Miss appear over the target. Fumble appears over the attacker when fumbles are enabled. Private rolls respect message visibility.
+- A turquoise ring marks the active turn after declarations. Hover still uses gold. Neither moves the camera.
+- Joining a fight with targets already down keeps warnings in the tracker without repeating them on the next update.
+
+### Battle Tracker changes in 1.0.2
+
+- Hover over a tracker row to highlight its visible token locally. The camera stays in place.
+- Players see broad wound descriptions for visible NPCs they do not own. Exact HP remain in the owner and GM views.
+- A pending attack shows Target down if its visible target falls. Next Available Target cycles through living opponents in label order and replaces the current selection. Use Change target to redirect an eligible declaration.
+- Opposing token dispositions determine enemies. Neutral, unspecified or uniformly hostile dispositions use character versus NPC. Use the dropdown to select an ally.
+
+### Also available from 1.0.1
+
+- Duplicate NPC names appear as Goblin #1, Goblin #2 and so on. Numbers follow scene token IDs and stay the same when initiative changes or a creature falls. Adding, removing or hiding tokens can change the numbering. Saved names stay intact.
+- Use Choose target to select one available combatant, including in compact mode. Shift-click crosshairs to target several creatures. Changing selection leaves pending declarations intact.
+- Quick Cast now uses numeric catalog times for more spells, including Aid (+5). Edit time remains available. Use manual timing for spells measured in rounds or turns.
+
+### At the table
+
+- Build single-class and multiclass characters, spend proficiency slots and choose when to level up.
+- Declare attacks and spells in the Battle Tracker. Weapon speed and casting time affect initiative. The tracker shows attacks remaining this round.
+- Use Long Rest on a character's Magic tab as GM, or use the moon tool for a group. With no tokens selected, tick the characters you want to rest. Uncast spells remain prepared.
+- The private Undo card separates targets from actors whose state changed. If later changes conflict, undo the newer actions first.
+- Review monster routines and spell descriptions before play. The GM resolves effects marked for manual handling.
+
+### Install or update
+
+[Install manifest](https://github.com/npanagiotidis/adnd2e-native/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/adnd2e-native/blob/v1.0.8/SETUP.md)
+
+Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

@@ -1,0 +1,90 @@
+/* Battle Tracker - shared player folio palette */
+#adnd2e-battle .window-content{padding:0;min-height:0;overflow:auto;background:#f4ead5}
+#adnd2e-battle .bb-body{
+ --ink:#30271e;--wine:#712439;--night:#17353b;--brass:#b58d50;
+ color:var(--ink);background:radial-gradient(ellipse at 48% 35%,#fffaf0,#f6ecd9 70%,#e9d8b8);
+ padding:0 12px 12px;gap:8px;align-content:start;scrollbar-color:#ad9160 #eaddc2;
+ font:14px/1.35 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ container:battle / inline-size
+}
+#adnd2e-battle .window-content>p{color:#38291d;padding:15px;margin:0}
+#adnd2e-battle .bb-body header{
+ position:sticky;top:0;z-index:2;margin:0 -12px;padding:9px 12px;
+ background:linear-gradient(112deg,#11272e,#21474d 55%,#102329);color:#ffe5b6;
+ border:0;border-bottom:3px double #cda56a;font:small-caps bold 20px Georgia
+}
+#adnd2e-battle .bb-body header span{font-size:11px;letter-spacing:1.6px}
+#adnd2e-battle .bb-body button,#adnd2e-battle .bb-body select{
+ color:#542538;background:#fffbf2;border:1px solid #ba9c6a;border-radius:3px;
+ font:600 13px "Segoe UI",system-ui,sans-serif;min-height:31px;height:auto;
+ white-space:normal;overflow-wrap:anywhere;box-shadow:none;padding:5px 8px
+}
+#adnd2e-battle .bb-body select{color:#35281d;min-width:0;max-width:100%;height:34px}
+#adnd2e-battle .bb-body option{color:#30271e;background:#fff9ed}
+#adnd2e-battle .bb-body header .bb-toggle{font-size:12px;color:#ffe5b6;background:#10292f;border-color:#c4a26b;min-height:28px}
+#adnd2e-battle .bb-body .bb-main,#adnd2e-battle .bb-body .bb-aim[aria-pressed=true]{
+ background:linear-gradient(#8d3348,#632038);color:#fff6e2;border-color:#57192e;
+ box-shadow:inset 0 0 0 1px #e8c88355
+}
+#adnd2e-battle .bb-active{
+ display:flex;gap:10px;align-items:center;overflow-wrap:anywhere;
+ background:#f6e1ac;border-left:4px solid #9a5c1f;color:#512138;
+ padding:6px 9px;font:bold 16px Georgia
+}
+#adnd2e-battle .bb-active span{flex:none;font:700 11px "Segoe UI";letter-spacing:1px;text-transform:uppercase;color:#6b461c}
+#adnd2e-battle .bb-list{scrollbar-width:thin;scrollbar-color:#ad9160 #eadfc8;max-height:28vh;grid-auto-rows:max-content}
+#adnd2e-battle .bb-entry button[data-row]{background:#fffcf4;color:#352b22;border:1px solid #d6c6a8;border-left:4px solid transparent;opacity:1}
+#adnd2e-battle .bb-entry button[data-row]:disabled{cursor:default;filter:none}
+#adnd2e-battle .bb-entry button[data-row]>b{font:bold 17px Georgia;color:#712439}
+#adnd2e-battle .bb-entry button[data-row].chosen{background:#e2eee8;border-color:#37716c;border-left-color:#20605b}
+#adnd2e-battle .bb-entry button[data-row].current{border:1px solid #af782f;border-left:4px solid #ac6320;background:linear-gradient(95deg,#f6dfaa,#fff6e3)}
+#adnd2e-battle .bb-entry button[data-row].current.chosen{box-shadow:inset 0 0 0 2px #28615d}
+#adnd2e-battle .bb-body .bb-aim{padding:0}
+#adnd2e-battle .bb-focus{border-block:1px solid #b99458;background:#fffbefab;padding:8px 10px}
+#adnd2e-battle .bb-focus>div{min-width:0;overflow-wrap:anywhere}
+#adnd2e-battle .bb-focus strong{color:var(--wine);font: bold 19px Georgia;margin-bottom:3px}
+#adnd2e-battle .bb-focus .bb-move{display:block;color:#1e5554;font-weight:650;margin-top:3px}
+#adnd2e-battle .bb-targets{background:#1b3b40;padding:7px 10px;color:#fff4d8;border-radius:3px;flex-wrap:wrap}
+#adnd2e-battle .bb-targets span{flex:1 1 175px}
+#adnd2e-battle .bb-targets b{color:#ffe1a4}
+#adnd2e-battle .bb-body .bb-plan{color:#62263a;font-weight:650}
+#adnd2e-battle .bb-body .bb-repeat{background:#f5e1b5;border-color:#be924b}
+#adnd2e-battle .bb-body footer{padding-top:8px;border-color:#c4a26b}
+#adnd2e-battle .bb-body footer button{flex:1 1 auto}
+#adnd2e-battle .bb-body button:enabled:hover{background:#21474d;color:white;border-color:#c69b5a}
+#adnd2e-battle .bb-body button[data-row]:enabled:hover{background:#e4f0ea;color:#18353a;border-color:#346864}
+#adnd2e-battle .bb-body :is(button,select):focus-visible{outline:2px solid #b27520;outline-offset:1px}
+#adnd2e-battle .bb-body[data-compact=true]{gap:5px}
+#adnd2e-battle [data-compact=true] .bb-list,#adnd2e-battle [data-compact=true] .bb-list+small{display:none}
+#adnd2e-battle [data-compact=true] .bb-focus{padding:4px 8px}
+#adnd2e-battle [data-compact=true] .bb-actions button{min-height:29px;padding:4px 6px}
+@container battle (max-width:395px){
+ #adnd2e-battle .bb-entry button[data-row]{grid-template-columns:22px 32px minmax(0,1fr);gap:4px}
+ #adnd2e-battle .bb-entry button[data-row] small{grid-column:3;text-align:left}
+ #adnd2e-battle .bb-portrait{height:32px;width:32px}
+ #adnd2e-battle .bb-turn{margin-left:0}
+ #adnd2e-battle .bb-progress{flex-wrap:wrap}
+ #adnd2e-battle .bb-spell select{flex-basis:100%}
+}
+
+#adnd2e-battle select.bb-pick{width:100%;min-width:0;flex:none;background:#fff9eb;color:#49202a;border:1px solid #aa874a;font-weight:600}
+#adnd2e-battle .bb-entry:has(.bb-aim[aria-pressed="true"]){box-shadow:inset 4px 0 #b57921;background:#f6e3b9}
+
+.adnd2e-target-ring{position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-50%);border:3px solid #ffdc72;border-radius:35%;box-shadow:0 0 0 2px #4e2914,0 0 14px 4px #ffbd38,inset 0 0 8px #ffc55b}
+#adnd2e-battle .bb-wound{display:block;color:#286056;font:bold 12px Georgia}
+#adnd2e-battle .bb-wound[data-state="Wounded"]{color:#85500f}
+#adnd2e-battle .bb-wound:is([data-state="Bloodied"],[data-state="Critical"],[data-state="Down"]){color:#882338}
+#adnd2e-battle .bb-lost{display:block;border-left:3px solid #982b39;background:#ffe5cf;color:#721b29;padding:3px 6px;font-weight:bold}
+#adnd2e-battle button.bb-cycle{width:100%;background:#264d50;color:#fff4d8;border:1px solid #977436}
+#adnd2e-battle button.bb-cycle:hover{background:#356467}
+
+.adnd2e-turn-ring,.adnd2e-float{position:fixed;pointer-events:none;z-index:4;transform:translate(-50%,-50%)}
+.adnd2e-turn-ring{border-radius:50%;border:3px solid #78f7ed;box-shadow:0 0 0 2px #08373b,0 0 12px #00d9bf,inset 0 0 8px #00d9bf}
+.adnd2e-turn-ring::before{content:"";position:absolute;left:50%;top:-14px;transform:translateX(-50%);border:6px solid transparent;border-top:9px solid #78f7ed;filter:drop-shadow(0 1px 2px #001914)}
+.adnd2e-float{z-index:6;white-space:nowrap;font:bold 24px/1 Georgia,serif;color:#fff4db;text-shadow:0 2px 3px #100905,1px 0 2px black,-1px 0 2px black;animation:adnd2e-rise 1.65s ease-out both}
+.adnd2e-float.damage{color:#ff7766}
+.adnd2e-float.heal{color:#7dffa1}
+.adnd2e-float.critical{color:#ffda69;font-size:27px}
+.adnd2e-float.fumble{color:#ff967e}
+@keyframes adnd2e-rise{0%{opacity:0;transform:translate(-50%,-45%) scale(.85)}12%{opacity:1}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-230%)}}
+@media(prefers-reduced-motion:reduce){.adnd2e-float{animation:none}}

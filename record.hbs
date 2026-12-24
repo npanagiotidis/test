@@ -1,0 +1,703 @@
+<div class="ledger{{#if playerSheet}} hero-record{{/if}}">
+<header><small>AD&amp;D &nbsp; / &nbsp; SECOND EDITION</small><input data-field="name" value="{{person}}" aria-label="Character name">{{#if playerSheet}}<div class="record-summary"><span>HP <b>{{s.resources.hitPoints.value}} / {{s.resources.hitPoints.max}}</b></span><span>AC <b>{{wornAC}}</b></span><span>THAC0 <b>{{s.combat.thac0}}</b></span><span>MV <b>{{s.resources.movement}}</b></span></div>{{/if}}<span>{{#if monster}}HD {{s.training.hd}}{{else}}{{#if career.split}}{{career.label}}{{else}}Level {{s.identity.level}}{{/if}}{{/if}}</span></header>
+<div class="layout"><aside>
+{{#each ailments}}<div class="ailment" title="{{source}}"><img src="{{img}}" alt=""><div><b>{{label}}</b><br>{{time}}<br><small>{{hint}}</small></div></div>{{/each}}
+<button type="button" data-cmd="portrait" class="portrait"><img src="{{portrait}}" alt="{{person}}"></button>
+{{#if monster}}<h3>{{s.training.creature}} · {{s.training.size}}</h3><div class="xp-box"><b>{{monster.award}} XP</b> · MV {{s.resources.movement}}</div>{{else}}
+{{#if playerSheet}}{{#if s.identity.race}}<h3>{{s.identity.race}}{{#if s.identity.className}} &middot; {{s.identity.className}}{{/if}}</h3>{{else}}{{#if s.identity.className}}<h3>{{s.identity.className}}</h3>{{/if}}{{/if}}{{else}}<h3>{{s.identity.race}} · {{s.identity.className}}</h3>{{/if}}
+{{#if career.split}}
+{{#if career.initial}}<button type="button" class="level-up ready" data-cmd="path" data-arg="-1">Roll starting HP</button>{{/if}}
+{{#each career.rows}}
+<div class="xp-box path-box">
+<div class="line"><strong>{{name}}</strong>Lv {{level}}</div>
+<small>{{xp}}{{#unless frozen}}{{#if goal}} / {{goal}}{{/if}}{{/unless}} XP</small>
+{{#if frozen}}<small>{{#if inactive}}Frozen · abilities suspended{{else}}Frozen · abilities active{{/if}}</small>
+{{else}}{{#if reason}}<small>{{reason}}</small>{{else}}
+<progress aria-label="{{name}} XP" value="{{percent}}" max="100"></progress>
+<button type="button" class="level-up {{#if ready}}ready{{/if}}" data-cmd="path" data-name="{{name}}" data-arg="{{index}}" data-level="{{level}}" {{#unless ready}}disabled{{/unless}} {{#unless ../editable}}disabled{{/unless}}>
+{{#if ready}}↑ {{name}} · Level {{next}}{{else}}{{#if left}}{{remaining}} XP left{{else}}{{#if locked}}Awaiting GM rank{{else}}Roll starting HP first{{/if}}{{/if}}{{/if}}</button>
+<small>{{benefit}}</small>{{#if above}}<small>{{above}}</small>{{/if}}
+{{/if}}{{/if}}</div>
+{{/each}}
+{{#if career.remainder}}<small>{{career.remainder}} XP carried to next award</small>{{/if}}
+{{else}}
+<div class="xp-box">
+<div class="line"><strong>XP</strong><span>{{advance.xp}}{{#if advance.goal}} / {{advance.goal}}{{/if}}</span></div>
+{{#if advance.reason}}<small>{{advance.reason}}</small>{{else}}
+<progress aria-label="Experience progress" value="{{advance.percent}}" max="100"></progress>
+<button type="button" class="level-up {{#if advance.ready}}ready{{/if}}" data-cmd="levelUp" data-arg="{{advance.level}}" {{#unless advance.ready}}disabled{{/unless}} {{#unless editable}}disabled{{/unless}}>
+{{#if advance.ready}}↑ Level Up · {{advance.next}}{{else}}{{#if advance.left}}{{advance.remaining}} XP to level {{advance.next}}{{else}}Awaiting GM rank approval{{/if}}{{/if}}</button>
+<small>Next · {{advance.benefit}}</small>
+{{#if advance.above}}<small>{{advance.above}}</small>{{/if}}
+{{#if advance.approval}}{{#if play.gm}}<button type="button" data-cmd="approveRank">{{#if advance.locked}}Approve{{else}}Revoke{{/if}} Druid rank {{advance.next}}</button>{{/if}}{{/if}}
+{{/if}}</div>
+{{/if}}
+{{/if}}
+{{#if playerSheet}}<meter class="record-health" aria-label="Hit points" min="0" max="{{s.resources.hitPoints.max}}" value="{{s.resources.hitPoints.value}}"></meter>{{/if}}<label>Hit points</label><div class="line"><input type="number" aria-label="Current hit points" data-field="resources.hitPoints.value" value="{{base.resources.hitPoints.value}}"> / {{#if s.training.hitDiceLog}}<b>{{s.resources.hitPoints.max}} HP</b>{{else}}<input type="number" aria-label="Maximum hit points" data-field="resources.hitPoints.max" value="{{base.resources.hitPoints.max}}">{{/if}}</div>
+{{#if play.life.dead}}<b role="status">Dead</b>{{else}}{{#if play.life.wound}}<b role="status">{{#if play.life.wound.stable}}Stable &middot; unconscious{{else}}Dying &middot; {{play.life.wound.remaining}} HP to death{{/if}}</b>{{else}}{{#if play.life.recovering}}<b role="status">Recovering &middot; rest or Heal</b>{{/if}}{{/if}}{{/if}}
+{{#if play.images}}<b>Mirror Image · {{play.images}} duplicates</b>{{/if}}
+{{#if play.skins}}<b>Stoneskin · {{play.skins}} attacks left</b>{{/if}}
+{{#if play.ward}}<b>Protection From Normal Missiles</b>{{/if}}
+{{#if play.shield}}<b>Shield · frontal AC 2 / 3 / 4 · saves +1</b>{{/if}}
+{{#if play.temporary}}<b>Aid · +{{play.temporary}} temporary HP</b>{{/if}}
+<div class="line"><input type="number" min="1" data-play="damage" placeholder="Damage" aria-label="Damage">{{#if monster}}<select data-play="damageType" aria-label="Damage type"><option value="">Untyped</option>{{#each damageTypes}}<option value="{{key}}">{{label}}</option>{{/each}}</select>{{/if}}<button type="button" data-cmd="local" data-arg="damage">Apply damage</button></div>
+<div class="vitals"><div>AC<strong>{{wornAC}}</strong></div><div>THAC0<strong>{{s.combat.thac0}}</strong></div></div>
+<div class="load-summary" data-tier="{{load.tier}}"><b>MV {{s.resources.movement}}</b> · {{load.total}} / {{load.max}} lb<br>{{#if play.form}}Animal form{{else}}{{load.label}}{{/if}}</div>
+<h3>Saving throws</h3><select data-defense aria-label="Manual save adjustment"><option value="">Normal save</option><option value="mind">Mental · WIS</option><option value="dodge">Dodge · DEX</option></select>{{#if feat.druid}}<label><input type="checkbox" data-elemental>Fire / electricity +2</label>{{/if}}
+{{#each saves}}<button type="button" data-cmd="save" data-arg="{{key}}">{{label}} <b>{{total}}{{#if bonus}} (+{{bonus}}){{/if}}</b></button>{{/each}}
+<button type="button" data-cmd="save" data-arg="poison">Poison only</button></aside>
+<main><nav aria-label="Record pages">{{#each pages}}<button type="button" data-nav="{{name}}">{{name}}</button>{{/each}}</nav>
+{{#if monster}}
+<section data-page="Monster" class="monster-sheet">
+{{#if monster.scene}}<blockquote><strong>Encounter</strong><br>{{monster.scene}}</blockquote>
+{{#if monster.checks.length}}<small>Target affected characters first. {{#if monster.odor}}For Death Odor select only those entering 30 yards for the first time.{{/if}} The GM applies consequences.</small>
+<div class="row">{{#each monster.checks}}<button type="button" data-cmd="ravenEncounter" data-arg="{{this}}">{{this}}</button>{{/each}}</div>{{/if}}{{/if}}
+{{#if monster.sourceLink}}<div class="row"><img src="{{portrait}}" alt="{{person}}" width="72" height="72" style="object-fit:contain"><div><strong>{{s.monster.variant}}</strong><br><a href="{{monster.sourceLink}}" target="_blank" rel="noopener noreferrer">Full entry on Complete Compendium</a>{{#if monster.artNote}}<br><small>{{monster.artNote}}</small>{{/if}}</div></div>{{/if}}
+<section class="combat-review">
+<strong>{{#if monster.count}}{{monster.count}} configured strikes &middot; {{monster.effectCount}} rows with on-hit effects{{else}}No natural attacks configured{{/if}}</strong>
+<div>{{#if monster.count}}Check conditional attacks before using Full attack.{{else}}Use a weapon, add a strike or resolve the special action manually.{{/if}} Text in Details does not trigger effects.</div>
+{{#if monster.profile.note}}<p>{{monster.profile.note}}</p>{{/if}}
+{{#each monster.profile.options}}<button type="button" data-cmd="monsterProfile" data-arg="{{label}}">{{label}}</button>{{/each}}
+</section>
+{{#if monster.review}}<p><strong>GM review</strong> &middot; {{monster.review}}. Check the original values under Details before play.</p>{{/if}}
+<div class="monster-heading"><div><small>MONSTER RECORD</small><h2>{{person}}</h2></div><div><b>{{monster.award}} XP</b><small>per creature</small></div></div>
+<div class="monster-stats">
+<label>Hit Dice<input type="number" data-field="training.hd" value="{{base.training.hd}}" min="0" max="100" step="0.25"></label>
+<label>HD bonus<input type="number" data-field="training.hdBonus" value="{{base.training.hdBonus}}"></label>
+<label>Base AC<input type="number" data-field="combat.armorClass" value="{{base.combat.armorClass}}"></label>
+<label>THAC0<input type="number" data-field="combat.thac0" value="{{base.combat.thac0}}"></label>
+<label>Base MV<input type="number" data-field="resources.movement" min="0" value="{{base.resources.movement}}"></label>
+<label>Morale<input type="number" data-field="training.morale" value="{{base.training.morale}}"></label>
+</div>
+<div class="pair"><label>Size<select data-field="training.size">{{#each sizes}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+<label>Creature type<select data-field="training.creature"><option value="">Unspecified</option>{{#each feat.creature}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label></div>
+<div class="row"><label>Critical anatomy<select data-field="training.criticalBody">{{#each bodies}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label><input type="checkbox" data-field="monster.bloodless" {{#if base.monster.bloodless}}checked{{/if}}> No bleeding</label><label><input type="checkbox" data-field="monster.ignoreInjury" {{#if base.monster.ignoreInjury}}checked{{/if}}> Ignore injuries</label></div>
+<div class="row"><button type="button" data-cmd="monster" data-arg="roll" {{#unless monster.formula}}disabled{{/unless}}>Roll HP · {{#if monster.formula}}{{monster.formula}}{{else}}Set HD{{/if}}</button>
+<label><input type="checkbox" data-field="monster.rollOnDrop" {{#if base.monster.rollOnDrop}}checked{{/if}}> Roll HP for new unlinked tokens</label></div>
+<h2>Undead</h2>
+<button type="button" data-cmd="monster" data-arg="undead">Set Undead + no bleeding, sleep or poison</button>
+<label>Turn as<select data-field="monster.turnAs"><option value="">Use HD or selected category</option><option value="immune" {{#if monster.turnImmune}}selected{{/if}}>Immune</option>{{#each monster.turnOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+<label><input type="checkbox" data-field="monster.holyImmune" {{#if base.monster.holyImmune}}checked{{/if}}> Immune to holy water</label>
+<label>Holy water damage remaining (cannot regenerate)<input type="number" min="0" data-field="monster.holyLoss" value="{{base.monster.holyLoss}}"></label>
+<h2>Monster automation</h2>
+<div class="pair">
+<label>Regeneration (HP per round)<input type="number" min="0" max="9999" data-field="monster.regen" value="{{base.monster.regen}}"></label>
+<label>Morale at HP % (0 = manual)<input type="number" min="0" max="100" data-field="monster.moraleAt" value="{{base.monster.moraleAt}}"></label>
+</div>
+<div class="row"><button type="button" data-cmd="monsterMorale">Check morale</button>{{#if monster.routed}}<strong>Retreating</strong><button type="button" data-cmd="rally">Rally</button>{{/if}}</div>
+<small>Checks once when entering low HP at the start of a round. Routed monsters flee. Move tokens manually. Standard regeneration requires positive HP.</small>
+<label><input type="checkbox" data-field="monster.trollRegen" {{#if base.monster.trollRegen}}checked{{/if}}> Troll regeneration (3-round delay, can recover at 0 HP or below)</label>
+<small>Fire and acid damage cannot regenerate. Mark slain trolls defeated to stop recovery.</small>
+<label><input type="checkbox" data-field="monster.silverBypass" {{#if base.monster.silverBypass}}checked{{/if}}> Silver bypasses minimum magic bonus</label>
+<label><input type="checkbox" data-field="monster.silverHalf" {{#if base.monster.silverHalf}}checked{{/if}}> Half physical damage when bypassing with silver</label>
+<div class="pair">
+<label>Minimum magic bonus to hit<input type="number" min="0" max="10" data-field="monster.minimumMagic" value="{{base.monster.minimumMagic}}"></label>
+<label>Natural attacks count as +<input type="number" min="0" max="10" data-field="monster.naturalMagic" value="{{base.monster.naturalMagic}}"></label>
+</div>
+<h2>Damage taken</h2>
+<div class="pair">{{#each damageRates}}<label>{{label}}<select data-field="monster.damageRates.{{key}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/each}}</div>
+<small>Applied after saves, rounded down. Multi-type weapons use the highest percentage. Magic covers untyped spell damage. Poison damage and the Poisoned condition are separate.</small>
+<h2>Breath weapon</h2>
+<label><input type="checkbox" data-field="monster.breathEnabled" {{#if base.monster.breathEnabled}}checked{{/if}}>Enable breath attack</label>
+{{#if base.monster.breathEnabled}}
+<label>Breath damage type<select data-field="monster.breathType"><option value="">Untyped</option>{{#each damageTypes}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+<div class="pair">
+<label>Shape<select data-field="monster.breathShape">{{#each monster.shapes}}<option {{#if selected}}selected{{/if}}>{{k}}</option>{{/each}}</select></label>
+<label>Damage<input type="text" data-field="monster.breathDamage" value="{{base.monster.breathDamage}}"></label>
+<label>Length or radius (ft)<input type="number" min="1" max="1000" data-field="monster.breathLength" value="{{base.monster.breathLength}}"></label>
+<label>End width (ft)<input type="number" min="1" max="500" data-field="monster.breathWidth" value="{{base.monster.breathWidth}}"></label>
+<label>Breath save bonus<input type="number" min="-99" max="99" data-field="monster.breathSave" value="{{base.monster.breathSave}}"></label>
+<button type="button" data-cmd="breath">Preview breath</button></div>
+<small>Target one token to aim. The circle centers on that token. Shared damage, half on save. Uses the round's attack.</small>
+{{/if}}
+<h2>Natural attacks</h2>
+<label>Natural reach (ft)<input type="number" min="0" data-field="training.naturalReach" value="{{s.training.naturalReach}}"></label>
+{{#if monster.count}}
+<div class="monster-attack"><b>Attack</b><b>Count</b><b>To hit</b><b>Damage</b><span></span></div>
+{{#each monster.rows}}
+<div class="monster-attack">
+<input type="text" aria-label="Attack name" data-strike="name" data-index="{{@index}}" maxlength="48" value="{{name}}">
+<input type="number" aria-label="Count" data-strike="count" data-index="{{@index}}" min="1" max="12" value="{{count}}">
+<input type="number" aria-label="Hit modifier" data-strike="bonus" data-index="{{@index}}" min="-50" max="50" value="{{bonus}}">
+<input type="text" aria-label="Damage" data-strike="damage" data-index="{{@index}}" value="{{damage}}">
+<button type="button" title="Remove attack" data-cmd="monster" data-arg="remove" data-index="{{@index}}">×</button></div>
+<label>Initiative speed<input type="text" inputmode="numeric" maxlength="2" placeholder="Size default" data-strike="speed" data-index="{{@index}}" value="{{speed}}"></label>
+<div class="pair"><label>Damage / critical type<select data-index="{{@index}}" data-strike="criticalKind"><option value="">Manual</option>{{#each types}}<option {{#if selected}}selected{{/if}}>{{k}}</option>{{/each}}</select></label><label>Attack size<select data-index="{{@index}}" data-strike="criticalSize"><option value="">Manual</option>{{#each sizes}}<option {{#if selected}}selected{{/if}}>{{k}}</option>{{/each}}</select></label></div>
+<div class="monster-proc"><label>On hit<select data-index="{{@index}}" data-strike="effect"><option value="">None</option>{{#each choices}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+<label>Rounds<input type="number" min="0" max="9999" data-index="{{@index}}" data-strike="rounds" value="{{rounds}}"></label>
+<label>Save modifier<input type="number" min="-99" max="99" data-index="{{@index}}" data-strike="saveMod" value="{{saveMod}}"></label></div>
+{{#if effect}}<div class="row">
+<label>Duration dice (overrides rounds)<input data-index="{{@index}}" data-strike="durationRoll" placeholder="e.g. 1d6+2" value="{{durationRoll}}"></label>
+<label><input type="checkbox" data-index="{{@index}}" data-strike="durationTurns" {{#if durationTurns}}checked{{/if}}> Roll in turns</label>
+<label><input type="checkbox" data-index="{{@index}}" data-strike="allowSave" {{#if allowSave}}checked{{/if}}>Allow saving throw</label>
+{{#if poison}}<label>Poison damage on failure<input data-index="{{@index}}" data-strike="poisonDamage" value="{{poisonDamage}}"></label>{{/if}}
+{{#if draining}}<label>Drain amount<input type="number" min="1" max="25" data-index="{{@index}}" data-strike="drain" value="{{drain}}"></label>{{/if}}
+<small>Energy drain permanently removes PC levels and ignores rounds. Level drain is an effect (0 rounds lasts until removed). Disease and drain use the death save.</small></div>{{/if}}
+{{/each}}
+{{else}}<p>Add a row for each different attack. For example, enter Claw twice using Count 2, then Bite with Count 1.</p>{{/if}}
+<div class="row"><button type="button" data-cmd="monster" data-arg="add">+ Add attack</button>
+<button type="button" class="monster-roll" data-cmd="routine" {{#unless monster.count}}disabled{{/unless}}>Full attack · {{monster.count}} strikes</button></div>
+<small>One target · Initiative +{{monster.speed}} · Include STR in the listed damage. Active effects still apply. Use Combat for equipped attacks.</small>
+<small>On hit uses the condition's normal save. Zero rounds lasts until removed. Poison applies a condition only.</small>
+<h2>Defenses</h2>
+<div class="pair"><label>Magic resistance %<input type="number" min="0" max="100" data-field="monster.resistance" value="{{base.monster.resistance}}"></label>
+<label>Alignment<select data-field="identity.alignment"><option value="">Unspecified</option>{{#each aligns}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label></div>
+<div class="monster-saves">{{#each saves}}<label>{{label}}<input type="number" data-field="combat.saves.{{key}}" value="{{value}}"></label>{{/each}}</div>
+<h3>Spell defenses</h3><label><input type="checkbox" data-field="training.lowerMR" {{#if s.training.lowerMR}}checked{{/if}}> Lower magic resistance ({{magicResistance}}%) until unchecked</label><label>Immune through spell level (0 disables)<input type="number" min="0" max="9" step="1" data-field="training.immuneThrough" value="{{base.training.immuneThrough}}"></label>
+<label>Spell immunities<textarea rows="3" data-field="training.spellImmunities" placeholder="Fireball&#10;Magic Missile">{{base.training.spellImmunities}}</textarea></label>
+<small>One exact spell name per line. Letter case is ignored. Level limits use spell level, not caster level.</small>
+<h3>Immunities</h3><div class="monster-immunity">{{#each monster.immunities}}<label><input type="checkbox" data-field="monster.immunities.{{k}}" {{#if on}}checked{{/if}}> {{label}}</label>{{/each}}</div>
+<h2>Experience</h2>
+<div class="pair"><label>Extra HD for special abilities<input type="number" min="0" max="100" data-field="monster.xpAdjustment" value="{{base.monster.xpAdjustment}}"></label>
+<label>Calculated XP<strong class="monster-xp">{{monster.xp}}</strong></label></div>
+<div class="row"><label><input type="checkbox" data-field="monster.overrideXP" {{#if base.monster.overrideXP}}checked{{/if}}> Use listed XP</label>
+<input aria-label="Listed XP" type="number" min="0" step="1" data-field="monster.xp" value="{{base.monster.xp}}"></div>
+<h2>Bestiary</h2><div class="pair"><label>Climate / Terrain<input type="text" data-field="monster.climate" value="{{base.monster.climate}}"></label>
+<label>Frequency<input type="text" data-field="monster.frequency" value="{{base.monster.frequency}}"></label>
+<label>Organization<input type="text" data-field="monster.organization" value="{{base.monster.organization}}"></label>
+<label>Activity cycle<input type="text" data-field="monster.activity" value="{{base.monster.activity}}"></label>
+<label>Diet<input type="text" data-field="monster.diet" value="{{base.monster.diet}}"></label>
+<label>Intelligence (range)<input type="text" data-field="monster.intelligence" value="{{base.monster.intelligence}}"></label>
+<label>Treasure type<input type="text" data-field="monster.treasure" value="{{base.monster.treasure}}"></label>
+<label>No. appearing<input type="text" data-field="monster.appearing" value="{{base.monster.appearing}}"></label>
+<label>Other movement modes<input type="text" data-field="monster.movementModes" value="{{base.monster.movementModes}}"></label>
+<label>Size details<input type="text" data-field="monster.sizeDetail" value="{{base.monster.sizeDetail}}"></label>
+<label>Morale category<input type="text" data-field="monster.moraleClass" value="{{base.monster.moraleClass}}"></label>
+<label>Variant / subtype<input type="text" data-field="monster.variant" value="{{base.monster.variant}}"></label>
+<label>Source book<input type="text" data-field="monster.source" value="{{base.monster.source}}"></label>
+<label>Page / reference<input type="text" data-field="monster.reference" value="{{base.monster.reference}}"></label></div>
+<h2>Details</h2>
+<label>Description<textarea rows="5" data-field="monster.description">{{base.monster.description}}</textarea></label>
+<label>Combat<textarea rows="7" data-field="monster.combatNotes">{{base.monster.combatNotes}}</textarea></label>
+<label>Special attacks<textarea rows="3" data-field="monster.specialAttacks">{{base.monster.specialAttacks}}</textarea></label>
+<label>Special defenses<textarea rows="3" data-field="monster.specialDefenses">{{base.monster.specialDefenses}}</textarea></label>
+<label>Habitat / Society<textarea rows="3" data-field="monster.society">{{base.monster.society}}</textarea></label>
+<label>Ecology<textarea rows="3" data-field="monster.ecology">{{base.monster.ecology}}</textarea></label>
+<label>Additional notes<textarea rows="3" data-field="monster.special">{{base.monster.special}}</textarea></label>
+</section>
+{{/if}}
+{{#if playerSheet}}
+<section data-page="Play" class="player-home">
+<div class="player-title"><div><small>{{s.identity.race}} &middot; {{s.identity.className}}</small>
+<h2>{{#if weapon}}{{weapon}}{{else}}Combat{{/if}}</h2></div>
+<div class="player-actions"><button type="button" data-cmd="openBattle">Battle</button>
+<button type="button" data-cmd="endTurn" data-player-end hidden>End Turn</button></div></div>
+<div class="player-scores">{{#each stats}}<button type="button" data-cmd="ability" data-arg="{{key}}" title="Roll {{label}} check">{{label}}<b>{{total}}</b></button>{{/each}}</div>
+<div class="player-combat"><div><b data-live-attacks="THAC0 {{s.combat.thac0}} &middot; AC {{wornAC}}">{{#if play.combat}}{{play.attackText}}{{else}}THAC0 {{s.combat.thac0}} &middot; AC {{wornAC}}{{/if}}</b>
+<div data-turn-note aria-live="polite"></div></div>
+<div class="player-actions">{{#if weapon}}<button type="button" data-cmd="attack" data-player-attack class="primary">Attack</button>{{#if editable}}{{#unless play.form}}<button type="button" draggable="true" data-favorite title="Drag to a hotbar slot or click to add"><i class="fa-solid fa-star"></i> Hotbar</button>{{/unless}}{{/if}}{{/if}}
+<button type="button" data-nav="Combat">Combat options</button></div></div>
+<div class="player-target"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i> Targets &middot; <b data-live-targets aria-live="polite"></b></div>
+{{#if magic.books.length}}
+<div class="player-title"><h2>{{#if magic.open}}Spell preparation{{else}}Prepared spells{{/if}}</h2>
+<button type="button" data-nav="Magic">{{#if magic.open}}Prepare spells{{else}}Manage magic{{/if}}</button></div>
+{{#if magic.open}}<p>{{magic.ready}} / {{magic.limit}} memorized. Finish preparation in Magic to start casting.</p>
+{{else}}{{#unless magic.rested}}<p>Ask the GM for a Long Rest to prepare spells.</p>
+{{else}}{{#if magic.over}}<p>Check your slot limits in Magic before casting.</p>
+{{else}}{{#if deck.cards.length}}
+<div data-spell-cards>
+<div class="spell-filter"><input type="search" data-spell-search placeholder="Find a spell" aria-label="Find a prepared spell">
+<select data-spell-level aria-label="Filter by spell level"><option value="">All levels</option>{{#each deck.levels}}<option value="{{this}}">Level {{this}}</option>{{/each}}</select>
+<b>{{magic.ready}} / {{magic.limit}} left</b></div>
+{{#if editable}}<small class="hotbar-tip">Drag the star to your hotbar for Cast, or drag Area or Counterspell for that action.</small>{{/if}}
+<p data-no-results hidden>No matching spells. Try another name or level.</p>
+{{#each deck.cards}}
+<article data-spell-row="{{id}}" class="ready-spell">
+<div class="spell-badge"><small>LV</small>{{level}}</div>
+<div class="spell-copy">{{#if @root.playerSheet}}{{#if @root.editable}}<button type="button" class="spell-star spell-art" data-spell-star data-id="{{id}}" draggable="true" aria-label="Add {{name}} to hotbar" title="Drag {{name}} to the hotbar or click to add"><img src="{{art}}" alt="" draggable="false"></button>{{/if}}{{/if}}<b>{{name}}</b> <small class="resolution" data-manual="{{manual}}">{{resolution}}</small> <span class="spell-qty">&times;{{qty}}</span>
+<div>{{#if @root.deck.multiple}}{{tradition}} &middot; {{/if}}{{#if aim}}{{aim}} &middot; {{/if}}{{#if hasTime}}Time {{time}}{{else}}Manual time{{/if}}{{#if components}} &middot; {{components}}{{/if}}{{#if focus}} &middot; Concentration{{/if}}</div></div>
+<div class="player-actions">
+{{#if counter}}<button type="button" data-magic="counter" data-id="{{id}}" data-fast-spell>Counterspell</button>{{/if}}
+{{#if area}}<button type="button" data-magic="area" data-id="{{id}}" data-fast-spell title="Place an area on the map">Area</button>{{/if}}
+<button type="button" data-magic="cast" data-id="{{id}}" data-fast-spell class="primary">{{#if manual}}Cast with GM{{else}}Cast{{/if}}</button></div>
+<div data-cast-note hidden></div>
+<details><summary>Details &amp; options</summary>
+{{#if hint}}<p>{{hint}}</p>{{/if}}
+{{#if position}}<button type="button" data-cmd="spellInfo" data-arg="{{id}}">Open spell</button>{{/if}}
+{{#if hasTime}}<button type="button" data-magic="cast" data-id="{{id}}" data-manual-time hidden>Set casting time</button>{{/if}}
+</details></article>
+{{/each}}</div>
+{{else}}<p>No copies left. Prepare spells after a Long Rest.</p>{{/if}}{{/if}}{{/unless}}{{/if}}
+{{#if activeSpells.length}}<h2>Active spells</h2>{{#each activeSpells}}<div class="row"><span>{{name}} &middot; {{left}}{{#if focus}} &middot; Concentrating{{/if}}</span><button type="button" data-cmd="dismissSpell" data-arg="{{id}}">End spell</button></div>{{/each}}{{/if}}
+{{else}}
+<h2>Equipment</h2><div class="row"><span>{{#if armor}}{{armor}}{{else}}No armor{{/if}}{{#if shield}} &middot; {{shield}}{{/if}}</span><button type="button" data-nav="Inventory">Inventory</button></div>
+{{/if}}
+</section>
+{{/if}}
+<section data-page="Character">
+<h2>Character record</h2>
+{{#if canBuild}}<button type="button" class="cb-launch" data-cmd="character-builder"><i class="fa-solid fa-hat-wizard"></i> Character Builder</button>{{/if}}
+<div class="pair">
+<label>Race<select data-field="identity.race" {{#if career.dual}}disabled{{/if}}><option value="">Choose race</option>{{#each races}}<option value="{{name}}" {{#if selected}}selected{{/if}} {{#if issue}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>
+<label>Alignment<select data-field="identity.alignment"><option value="">Choose alignment</option>{{#each aligns}}<option value="{{name}}" {{#if selected}}selected{{/if}} {{#if issue}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>
+{{#if career.dual}}<div><strong>Dual Class</strong><br>{{career.label}}</div>{{else}}<label>Class<select data-field="identity.className" {{#if career.split}}{{#unless play.gm}}disabled{{/unless}}{{/if}}><option value="">Choose class</option>{{#each classes}}<option value="{{name}}" {{#if selected}}selected{{/if}} {{#if issue}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>
+{{/if}}{{#if career.split}}<div>{{#if career.held}}Earlier abilities return when the new level exceeds all previous levels.{{else}}{{career.label}}{{/if}}</div>{{else}}
+<label>Level<input type="number" min="1" data-field="identity.level" value="{{s.identity.level}}" {{#unless play.gm}}readonly{{/unless}}></label>{{/if}}
+</div>
+{{#if play.gm}}<div class="row"><label>Award XP<input data-input="awardXP" type="number" min="1" step="1" placeholder="XP"></label><button type="button" data-cmd="grantXP">Add XP</button>{{#if treasureXP}}<button type="button" data-cmd="treasureXP" title="Award the entered XP to the Thief class only">Treasure XP</button>{{/if}}<span>Total {{advance.xp}}</span></div>{{/if}}
+{{#if career.split}}
+{{#if career.legacy}}<p>Existing shared values are shown as equal levels and split XP. The GM can correct each row.</p>{{/if}}
+{{#if play.gm}}<details><summary>Class corrections · GM</summary><p>Set level and XP directly. Adjust HP manually for corrections.</p>
+{{#each career.rows}}<div class="row" data-path-row><strong>{{name}}</strong>
+<label>Level<input type="number" min="1" max="20" data-rank value="{{level}}"></label>
+<label>XP<input type="number" min="0" data-total value="{{total}}"></label>
+{{#if approval}}<label><input type="checkbox" data-approve {{#unless locked}}checked{{/unless}}> Rank {{next}}</label>{{/if}}
+<button type="button" data-cmd="updatePath" data-arg="{{index}}">Save</button></div>{{/each}}</details>{{/if}}
+{{/if}}
+{{#if career.choices.length}}<details><summary>Dual Class · start another class</summary>
+<p>Keep existing HP. Only the new class advances. Previous classes cannot gain XP again.</p>
+<div class="row"><select aria-label="New class" data-dual>{{#each career.choices}}<option>{{this}}</option>{{/each}}</select><button type="button" data-cmd="dual">Change class…</button></div></details>{{/if}}
+<h2>Ability scores</h2>
+<div class="scores"><small>Check</small><small>Base</small><small>Temp</small><small>Total</small>
+{{#each stats}}<button type="button" data-cmd="ability" data-arg="{{key}}">{{label}}</button><input type="number" min="1" max="25" data-field="abilities.{{key}}.value" value="{{value}}"><input type="number" data-field="abilities.{{key}}.temporary" value="{{temporary}}"><b>{{total}}</b>{{/each}}</div>
+<div class="ability-panel"><h2>Ability modifiers</h2>
+{{#if ab.can}}<div class="row"><label>Exceptional STR · 1–100 (100 = 00, 0 = none)<input type="number" min="0" max="100" data-field="training.exceptional" value="{{s.training.exceptional}}"></label>
+{{#unless s.training.exceptional}}<button type="button" data-cmd="abilityRoll" data-arg="exceptional">Roll 18/xx</button>{{/unless}}</div>{{/if}}
+<p><b>STR {{ab.str.label}}</b> · Hit {{ab.str.hit}} · Damage {{ab.str.damage}} · Carry {{ab.str.carry}} lb · Max press {{ab.str.press}} lb</p>
+<div class="row"><button type="button" data-cmd="abilityRoll" data-arg="doors">Open doors ≤ {{ab.str.doors}}</button>
+{{#if ab.str.locked}}<button type="button" data-cmd="abilityRoll" data-arg="locked">Locked doors ≤ {{ab.str.locked}}</button>{{/if}}
+<button type="button" data-cmd="abilityRoll" data-arg="bars" {{#unless ab.str.bars}}disabled{{/unless}}>Bend bars / lift gates {{ab.str.bars}}%</button></div>
+<div class="row"><b>DEX</b><span>Missile {{ab.dex.missile}} · AC {{ab.dex.ac}} · Dodge {{ab.dex.dodge}}</span><button type="button" data-cmd="abilityRoll" data-arg="surprised">Surprise · {{ab.dex.reaction}}</button></div>
+<p><b>CON</b> · HP per die {{ab.con.hp}} · Minimum die {{ab.con.minimum}} · Poison table {{ab.con.poison}}{{#if ab.con.regen}} · Regenerate 1 HP per {{ab.con.regen}} turns{{/if}}</p>
+<div class="row"><button type="button" data-cmd="abilityRoll" data-arg="shock">System Shock {{ab.con.shock}}%</button><button type="button" data-cmd="abilityRoll" data-arg="survive">Resurrection Survival {{ab.con.survival}}%</button></div>
+{{#if play.gm}}{{#if ab.con.regen}}<div class="row"><label>New turns elapsed<input type="number" min="{{ab.con.regen}}" value="{{ab.con.regen}}" data-play="regenTurns"></label><label>Fire / acid HP lost<input type="number" min="0" value="0" data-play="regenSkip"></label><button type="button" data-cmd="local" data-arg="regenerate">Regenerate</button></div>{{/if}}{{/if}}
+<details><summary>Calculate maximum HP from Hit Dice</summary>
+<p>Enter raw rolls before CON. Leave blank for manual maximum HP. Fixed HP includes later levels and other flat adjustments.</p>
+<div class="pair"><label>Hit Dice rolled<input type="text" data-field="training.hitDiceLog" value="{{s.training.hitDiceLog}}" placeholder="8, 6, 5"></label>
+<label>Fixed HP<input type="number" data-field="training.fixedHP" value="{{s.training.fixedHP}}"></label></div></details>
+<p><b>INT</b> · Languages {{ab.int.languages}} · Spell level {{ab.int.level}} · Learn {{ab.int.learn}}% · Spells per level {{ab.int.known}}{{#if ab.int.illusion}} · Sees through illusions up to level {{ab.int.illusion}}{{/if}}</p>
+<p><b>WIS</b> · Mental saves {{ab.wis.mind}} · Priest failure {{ab.wis.fail}}% · Bonus spell levels {{ab.wis.extra}}</p>
+{{#if ab.wis.immuneList}}<p>Immune · {{ab.wis.immuneList}}</p>{{/if}}
+<p><b>CHA</b> · Henchmen {{ab.cha.hench}} · Loyalty {{ab.cha.loyalty}} · Reaction {{ab.cha.reaction}}</p>
+<div class="pair"><label>Party approach<select data-stance><option value="friendly">Friendly</option><option value="indifferent">Indifferent</option><option value="threatening">Threatening</option><option value="hostile">Hostile</option></select></label>
+<label>Other bonus<input type="number" data-social value="0"></label></div>
+<button type="button" data-cmd="abilityRoll" data-arg="reaction">Roll NPC reaction · 2d10</button></div>
+<h2>Class requirements</h2>
+{{#each classes}}<div class="row">{{name}}<span>{{#if limit}}{{limit}} · {{/if}}{{#if issue}}{{issue}}{{else}}Available{{/if}}</span></div>{{else}}Select a race first.{{/each}}
+</section>
+<section data-page="Abilities">
+<h2>{{s.identity.race}} · Racial traits</h2>
+{{#each feat.raceNotes}}<p>{{this}}</p>{{/each}}
+{{#each traits}}<div class="row">{{target}}<b>{{chance}}%</b></div>{{/each}}
+{{#each actions}}<button type="button" data-cmd="search" data-arg="{{@index}}">{{label}} · {{trait}} in 6</button>{{/each}}
+<h2>{{s.identity.className}} · Level {{s.identity.level}}</h2>
+<div class="powers">
+{{#if play.paladin}}<button type="button" data-cmd="classAction" data-arg="Detect evil intent">Detect evil intent</button><button type="button" data-cmd="classAction" data-arg="Cure disease (weekly)">Cure disease · {{play.weekly}} left this week</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="week">Start new week</button>{{/if}}{{/if}}
+{{#if feat.ranger}}<label>Tracking modifier<input type="number" value="0" data-play="terrain"></label><button type="button" data-cmd="local" data-arg="tracking">Track · WIS</button><button type="button" data-cmd="classAction" data-arg="Animal empathy">Animal empathy</button>{{/if}}
+{{#if feat.bard}}<button type="button" data-cmd="classAction" data-arg="Inspire attacks">Inspire attacks</button><button type="button" data-cmd="classAction" data-arg="Inspire saves">Inspire saves</button><button type="button" data-cmd="classAction" data-arg="Inspire morale">Inspire morale</button><button type="button" data-cmd="classAction" data-arg="Countersong">Countersong</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="encounter">New encounter</button>{{/if}}{{/if}}
+{{#if play.canShape}}<label>Animal form<select data-play="form"><option value="">Select an animal NPC</option>{{#each play.shapeOptions}}<option value="{{id}}">{{group}} · {{name}}</option>{{/each}}</select></label><button type="button" data-cmd="local" data-arg="shape">Shapechange</button>{{/if}}
+{{#if play.form}}<span>{{play.form}} · AC {{s.combat.armorClass}} · MV {{s.resources.movement}} · {{s.training.formAttacks}} attacks</span><button type="button" data-cmd="local" data-arg="formDamage">Roll {{s.training.formDamage}}</button><button type="button" data-cmd="local" data-arg="revert">Return to normal</button>{{/if}}
+{{#if play.psion}}<label>Hours<input data-play="hours" type="number" min="1" value="1"></label><label>Recovery<select data-play="rate"><option value="3">Light activity</option><option value="6">Rest</option><option value="12">Sleep</option></select></label><button type="button" data-cmd="local" data-arg="recover">Recover PSPs</button>{{/if}}
+{{#if play.quiet}}<label>Approach<select data-play="approach"><option value="0">Normal</option><option value="4">Quiet · eligible group</option><option value="2">Quiet · opening a door</option></select></label><button type="button" data-cmd="local" data-arg="surprise">Opponent surprise</button>{{/if}}
+</div>
+{{#each feat.notes}}<p>{{this}}</p>{{/each}}
+{{#if feat.psion}}<label>PSPs spent<input type="number" min="0" max="{{feat.maxPSP}}" data-field="training.spentPSP" value="{{s.training.spentPSP}}"></label>
+<div class="pair"><label>Power score<input type="number" value="10" data-input="powerScore"></label><label>Initial PSP cost<input type="number" min="0" value="1" data-input="powerCost"></label></div>
+<button type="button" data-cmd="psionic">Power check · half cost on failure</button>{{/if}}
+{{#if feat.ranger}}<label>Species enemy<select data-field="training.enemy"><option value="">Choose</option>{{#each feat.enemy}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
+{{#each feat.daily}}<button type="button" data-cmd="use" data-arg="{{key}}" {{#if used}}disabled{{/if}}>{{label}} {{#if used}}· Spent{{/if}}</button>{{/each}}
+{{#each feat.checks}}<button type="button" data-cmd="check" data-arg="{{@index}}">{{name}} · {{formula}} ≤ {{goal}}</button>{{/each}}
+{{#if feat.turning.length}}
+<h2>Turn undead &middot; {{feat.turnRules.world}} &middot; Priest {{feat.turn}}</h2>
+{{#if feat.turnRules.raven}}<p>Turning penalty &minus;{{feat.turnRules.penalty}}. 1* requires a GM escape check.</p>{{/if}}
+{{#if feat.mayCommand}}<label><input type="checkbox" data-command-undead>Command instead of turn</label>{{/if}}
+<small>Target undead or choose a category for a roll only. Monster overrides take priority.</small>
+<div class="line"><select data-kind-turn><option value="auto">Auto by target HD</option>{{#each feat.turning}}<option value="{{@index}}">{{name}} · {{need}}</option>{{/each}}</select>
+<button type="button" data-cmd="turn">Turn</button></div>{{/if}}
+{{#unless npc}}<button type="button" data-cmd="privateSearch">Request private check &middot; Skills, traps &amp; doors</button>{{/unless}}
+{{#if feat.skills.length}}
+<h2>Skills · {{feat.spent}} / {{feat.budget}} points</h2>
+<label>Manual armor (when unequipped)<select data-field="training.armor">{{#each feat.armor}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+<div class="row"><label>Skill modifier (%)<input type="number" min="-100" max="100" step="1" value="0" data-skill-mod></label>
+{{#unless feat.ranger}}<label>Pick pockets / victim level (optional)<input type="number" min="0" max="100" step="1" data-victim-level></label>{{/unless}}</div>
+<small>Free rolls leave scene records unchanged. Use a private request for registered traps and doors. GM buttons send a request or roll privately for the active GM.</small>
+{{#each feat.skills}}<div class="row"><span>{{name}}<br><small>{{detail}}</small></span>
+{{#if alloc}}<input type="number" aria-label="Points in {{name}}" min="0" max="{{max}}" data-field="training.p{{i}}" value="{{points}}">{{/if}}
+{{#if blocked}}<small>{{blocked}}</small>{{else}}
+<button type="button" data-cmd="skill" data-arg="{{@index}}" {{#unless goal}}disabled{{/unless}}>{{#if privateRoll}}GM &middot; {{/if}}{{#if trap}}Find {{/if}}{{goal}}%</button>
+{{#if trap}}<button type="button" data-cmd="skill" data-arg="{{@index}}" data-remove-trap {{#unless goal}}disabled{{/unless}}>{{#if privateRoll}}GM &middot; {{/if}}Remove {{goal}}%</button>{{/if}}
+{{/if}}</div>{{/each}}
+{{/if}}</section>
+<section data-page="Proficiencies" class="prof-panel">
+<h2>Proficiencies · {{s.identity.className}} {{s.identity.level}}</h2>
+{{#if prof.enabled}}
+<div class="prof-counts">
+<div>Weapon<b>{{prof.wpUsed}} spent · {{prof.wp}} base</b></div>
+<div>Non-weapon<b>{{prof.nwUsed}} spent · {{prof.nw}} base</b></div>
+<div>Shared INT<b>{{prof.left}} of {{prof.bonus}} left</b></div>
+</div>
+<p>Extra slots draw from the same INT pool. Only the GM can reverse a purchase.</p>
+{{#if prof.invalid}}<p class="prof-error">Check class restrictions or overspent slots. Ask the GM to correct the list.</p>{{/if}}
+<h2>Weapon · {{prof.wpLeft}} available</h2>
+<p>Untrained −{{prof.penalty}} attack · related weapons halve the penalty.</p>
+{{#if prof.choices.length}}<div class="row"><select aria-label="Weapon" data-pick="wp">{{#each prof.choices}}<option>{{this}}</option>{{/each}}</select>
+<button type="button" data-cmd="prof" data-arg="train">Train · 1 slot</button></div>{{/if}}
+{{#each prof.trained}}<div class="row"><strong>{{name}}</strong>{{#unless legal}}Restricted{{/unless}}
+{{#if special}}<b>Specialist</b>{{#if ../play.gm}}<button type="button" data-cmd="prof" data-arg="unspecialize" data-id="{{name}}">Undo specialty</button>{{/if}}{{/if}}
+{{#if canSpecialize}}<button type="button" data-cmd="prof" data-arg="specialize" data-id="{{name}}">Specialize · +{{extra}} slot(s)</button>{{/if}}
+{{#if ../play.gm}}<button type="button" data-cmd="prof" data-arg="removeWP" data-id="{{name}}">Remove</button>{{/if}}</div>{{/each}}
+<h2>Non-weapon · {{prof.nwLeft}} available</h2>
+<label>Proficiency · total slots · ability and modifier
+<select data-pick="nw">{{#each prof.options}}{{#unless free}}<option value="{{name}}">{{name}} · {{cost}}{{#if cross}} (includes +1){{/if}} · {{#if ability}}{{ability}} ({{mod}}){{else}}passive{{/if}}</option>{{/unless}}{{/each}}</select></label>
+<div class="row"><input aria-label="Specialty" placeholder="Language, instrument, terrain…" maxlength="60" data-detail>
+<button type="button" data-cmd="prof" data-arg="learn">Learn</button></div>
+<div class="row"><label>Situation modifier for next check</label><input aria-label="Check modifier" type="number" step="1" value="0" data-input="profMod"></div>
+{{#each prof.known}}<div class="row">
+<div><strong>{{name}}{{#if detail}} · {{detail}}{{/if}}</strong><br>{{spent}} slot(s) · {{#if free}}Ranger · {{/if}}{{#if ability}}{{ability}} ({{mod}}) · improvement +{{rank}}{{else}}No standard roll{{/if}}</div>
+{{#if ability}}<button type="button" data-cmd="prof" data-arg="check" data-id="{{index}}">d20 ≤ {{target}}</button>
+<button type="button" data-cmd="prof" data-arg="improve" data-id="{{index}}">+1 · 1 slot</button>{{/if}}
+{{#if ../play.gm}}{{#if rank}}<button type="button" data-cmd="prof" data-arg="decrease" data-id="{{index}}">−1</button>{{/if}}
+{{#unless free}}<button type="button" data-cmd="prof" data-arg="removeNW" data-id="{{index}}">Remove</button>{{/unless}}{{/if}}
+</div>{{/each}}
+{{else}}Choose a PHB class in Character to allocate slots.{{/if}}
+</section>
+<section data-page="Combat">
+<div data-quick-strike>
+ <div><strong>{{#if play.form}}Natural attack{{else}}{{#if weapon}}{{weapon}}{{else}}Manual attack{{/if}}{{/if}}</strong> &middot; Speed {{s.combat.weaponSpeed}} &middot; THAC0 {{s.combat.thac0}}{{#if play.combat}} &middot; {{play.used}} / {{play.maximum}} attacks used{{/if}}</div>
+ <div data-strike-info role="status"></div>
+ <div class="row"><button type="button" data-cmd="attack">Attack</button>
+ {{#if editable}}{{#unless npc}}{{#if weapon}}{{#unless play.form}}<button type="button" draggable="true" data-favorite title="Drag to a hotbar slot or click to add"><i class="fa-solid fa-star"></i> Add to hotbar</button>{{/unless}}{{/if}}{{/unless}}{{/if}}</div>
+ <small>Choose a target, declare once, then roll on your turn. Attack options also apply to new shortcuts.</small>
+</div>
+<details class="environment"><summary><strong>Attack options</strong> &middot; modifiers, maneuvers and defenses</summary>
+{{#unless npc}}<label><input type="checkbox" data-field="resources.autoMove" {{#if s.resources.autoMove}}checked{{/if}}> Use racial MV for default base 12</label>{{/unless}}
+<p>Load · {{load.label}} · Attack {{s.combat.loadHit}} · AC +{{s.combat.loadAC}}</p>
+<div class="row"><label>Creature size<select data-field="training.size">{{#each sizes}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+<span>Weapon speed +{{s.combat.weaponSpeed}}</span></div>
+{{#if shield}}<p>{{shield}} · frontal AC {{wornAC}}</p>{{/if}}
+{{#if ammo}}<p>Ammunition · {{ammo}}</p>{{/if}}{{#if armor}}<p>{{armor}} · AC {{wornAC}} · armor modifiers from Inventory</p>{{/if}}{{#if weapon}}<p>Equipped · {{weapon}} overrides manual attack category</p><button type="button" data-cmd="weaponDamage">Roll {{weapon}} damage only</button>{{/if}}
+<div class="row"><b>MV {{s.resources.movement}} · Initiative 1d10 + {{s.combat.weaponSpeed}} + ({{s.combat.initiativeModifier}})</b>
+<label>Base initiative modifier<input type="number" data-field="combat.initiativeModifier" value="{{base.combat.initiativeModifier}}"></label>
+<label>Years of magical aging<input type="number" min="0" data-field="training.magicalYears" value="{{base.training.magicalYears}}"></label></div>
+{{#if play.combat}}<div class="row"><b>{{play.attackText}}</b><label><input type="checkbox" data-extra> Extra attack</label></div>{{/if}}
+<div class="pair">
+<label>THAC0<input data-field="combat.thac0" type="number" value="{{base.combat.thac0}}"></label>
+<label>Base AC before DEX<input data-field="combat.armorClass" type="number" value="{{base.combat.armorClass}}"></label>
+<label>Target AC if untargeted<input type="number" data-input="ac" value="10"></label>
+<label>Attack modifier<input type="number" data-input="bonus" value="0"></label>
+</div>
+<div class="pair">
+<label>Attack category<select data-input="weapon"><option>Other</option><option>Melee</option><option>Bow</option><option>Crossbow</option><option>Short sword</option><option>Long sword</option><option>Sling</option><option>Thrown</option></select></label>
+<label>Attacker species<select data-field="training.creature"><option value="">Use race</option>{{#each feat.creature}}<option {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+<label>Summoned attacker<select data-field="training.summoned"><option>No</option><option {{#if summoned}}selected{{/if}}>Yes</option></select></label>
+<label>Opponent species<select data-input="kind"><option value="">Use target</option>{{#each feat.kinds}}<option>{{this}}</option>{{/each}}</select></label>
+<label>Situation<select data-input="mode"><option value="">Normal</option>{{#if feat.thief}}<option value="backstab">Backstab</option>{{/if}}<option value="aura">Apply paladin aura manually</option></select></label>
+</div>
+{{#unless weapon}}{{#unless play.form}}<label>Damage dice without equipment<input type="text" data-input="damageRoll" placeholder="1d6+1"></label><label>Damage type<select data-input="damageType"><option value="">Untyped</option><option value="B">Bludgeoning</option><option value="P">Piercing</option><option value="S">Slashing</option></select></label>{{/unless}}{{/unless}}
+<div class="row"><label><input type="checkbox" data-deny-dex> Deny DEX bonus</label>{{#unless weapon}}<label><input type="checkbox" data-str-bow> Bow fitted for STR</label>{{/unless}}<label><input type="checkbox" data-ignore-shield> Ignore equipped shield</label><label><input type="checkbox" data-rear> Outside frontal arc</label>
+<label><input type="checkbox" data-projectile> Thrown / other projectile</label>
+<label><input type="checkbox" data-enchanted> Magical or large missile</label></div>
+{{#if battlefield.enabled}}
+<details><summary>Battlefield &middot; facing, elevation and cover</summary>
+<div class="pair"><label>Approach<select data-input="side"><option value="auto">{{#if battlefield.facing}}Token rotation{{else}}Front by default{{/if}}</option><option value="front">Front</option><option value="left">Left flank</option><option value="right">Right flank</option><option value="rear">Rear</option></select></label>
+<label>Ground<select data-input="height"><option value="auto">Token elevation</option><option value="higher">Higher (+1)</option><option value="level">No bonus</option></select></label></div>
+<label>Missile protection<select data-input="screen"><option value="">Clear</option><option value="c25">Cover 25% (-2)</option><option value="c50">Cover 50% (-4)</option><option value="c75">Cover 75% (-7)</option><option value="c90">Cover 90% (-10)</option><option value="full">Full cover</option><option value="h25">Concealment 25% (-1)</option><option value="h50">Concealment 50% (-2)</option><option value="h75">Concealment 75% (-3)</option><option value="h90">Concealment 90% (-4)</option></select></label>
+<small>Automatic reach and range use the scene grid. Set cover manually. {{#if battlefield.friendly}}Friendly fire is on. Use Called Shot to avoid hitting an ally.{{/if}}</small>
+</details>{{/if}}
+<h3>Combat maneuvers</h3>
+{{#if moves.hold}}<p><strong>{{moves.hold}}</strong> &middot; MV 0</p>{{/if}}
+<label>Action<select data-input="technique">
+<option value="">Standard attack</option>
+<option value="called">Called Shot</option><option value="disarm">Disarm</option><option value="trip">Trip</option>
+<option value="shield">Shield Punch</option>{{#if play.combat}}<option value="parry">Parry</option>{{/if}}
+{{#if moves.canDual}}<option value="dual">Two-Weapon Fighting</option>{{/if}}<option value="grapple">Grapple</option>
+<option value="lock">Wrestling &middot; Lock</option><option value="escape">Wrestling &middot; Escape</option><option value="release">Release hold</option>
+</select></label>
+<div data-move="called" hidden><label>Aim at<select data-input="region">{{#each moves.regions}}<option>{{this}}</option>{{/each}}</select></label><small>Attack -4, initiative +1. Arms and legs correspond to front and hind limbs on beasts.</small></div>
+<div data-move="dual" hidden><label>Off hand<select data-input="offhand">{{#each moves.offhands}}<option value="{{id}}">{{name}}</option>{{else}}<option value="">No eligible weapon</option>{{/each}}</select></label><small>Equip the main weapon only. Carry a smaller, lighter weapon or a dagger outside a bag. No shield.</small></div>
+<div data-move="trip" hidden><div class="row"><label><input type="checkbox" data-input="stationary">Stationary</label><label><input type="checkbox" data-input="quadruped">4+ legs</label><label><input type="checkbox" data-input="unaware">Unaware</label></div></div>
+<small data-move="disarm" hidden>Opposed attack rolls against AC 0 and AC 4. A dropped weapon goes to Ground.</small>
+<small data-move="shield" hidden>Replace one attack with a 1d3 shield punch. Lose shield defense for this round.</small>
+<small data-move="parry" hidden>Full round defense. No target, movement, attacks or casting.</small>
+<small data-move="grapple" hidden>Free both hands. Target one opponent. On success both have MV 0.</small>
+<small data-move="lock escape release" hidden>Target your wrestling partner.</small>
+<button type="button" data-cmd="attack">Use selected attack</button></details>
+
+{{#unless npc}}<details class="environment"><summary><strong>Spell defenses</strong> &middot; MR {{#if s.training.lowerMR}}lowered{{else}}{{magicResistance}}%{{/if}}</summary><label><input type="checkbox" data-field="training.lowerMR" {{#if s.training.lowerMR}}checked{{/if}}> Lower magic resistance ({{magicResistance}}%) until unchecked</label>{{#if play.gm}}<label>Magic resistance % (0 uses racial value)<input type="number" min="0" max="100" step="1" data-field="training.magicResistance" value="{{base.training.magicResistance}}"></label><label>Immune through spell level (0 disables)<input type="number" min="0" max="9" step="1" data-field="training.immuneThrough" value="{{base.training.immuneThrough}}"></label>
+<label>Spell immunities<textarea rows="3" data-field="training.spellImmunities" placeholder="Fireball&#10;Magic Missile">{{base.training.spellImmunities}}</textarea></label>
+<small>One exact spell name per line. Letter case is ignored. Level limits use spell level, not caster level.</small>{{/if}}</details>{{/unless}}
+<details class="environment" {{#if mount.linked}}open{{/if}}>
+<summary><strong>Mounted Combat</strong>{{#if mount.linked}} &middot; {{mount.name}}{{/if}}</summary>
+{{#if mount.linked}}
+<div class="row">{{#if mount.down}}<strong>Movement suspended. Resolve dismount or landing.</strong>{{else}}MV {{mount.mv}} &middot; {{#if mount.trained}}Combat trained{{else}}Untrained (-2 to hit){{/if}}{{/if}}
+{{#if mount.gm}}<button type="button" data-cmd="mount" data-arg="dismount">Dismount</button>{{/if}}</div>
+<div class="row">{{#if mount.skills}}
+<select data-ride="skill">{{#each mount.skills}}<option value="{{index}}">{{label}}</option>{{/each}}</select>
+<label>Modifier<input type="number" data-ride="mod" value="0" min="-100" max="100"></label>
+<button type="button" data-cmd="mount" data-arg="check">Riding check</button>
+{{#if mount.gm}}<button type="button" data-cmd="mount" data-arg="land">Land safely (failure = fall)</button>{{/if}}
+{{else}}<small>No Riding proficiency</small>{{/if}}
+{{#if mount.gm}}<button type="button" data-cmd="mount" data-arg="fall">Fall (1d3 + prone)</button>{{/if}}</div>
+{{else}}
+{{#if mount.gm}}<div class="row"><small>Select rider and target an adjacent mount. Keep both tokens on the map.</small>
+<label><input type="checkbox" data-ride="trained" checked>Combat trained</label>
+<button type="button" data-cmd="mount" data-arg="mount">Mount</button></div>
+{{else}}Ask the active GM to pair your token with a mount.{{/if}}
+{{/if}}
+</details>
+<details class="environment" {{#if env.ongoing}}open{{/if}}>
+<summary><strong>Environment</strong> &middot; Falls, water, air and exposure</summary>
+<div class="row">{{#if env.trained}}<label>Swimming modifier<input type="number" data-env="mod" value="0" min="-100" max="100"></label><button type="button" data-cmd="environment" data-arg="swim">Swimming &middot; STR {{env.swim}}</button>{{else}}<small>No Swimming proficiency</small>{{/if}}
+<small>Breath at rest &middot; {{env.breath}} rounds</small></div>
+{{#if env.water}}<p><strong>Underwater &middot; {{env.water.depth}} ft deep &middot; Vision {{env.water.vision}} ft</strong>
+{{#if env.water.air}} &middot; Breathing underwater{{/if}}{{#if env.water.penalty}} &middot; Attack &minus;4 &middot; Melee initiative +4{{/if}}</p>{{/if}}
+{{#if env.gm}}
+<fieldset><legend>Underwater conditions</legend>
+<div class="pair"><label>Depth (ft)<input type="number" min="0" max="10000" value="{{#if env.water}}{{env.water.depth}}{{else}}0{{/if}}" data-env="depth"></label>
+<label>Light radius before halving (ft)<input type="number" min="0" max="10000" value="{{#if env.water}}{{env.water.waterLight}}{{else}}0{{/if}}" data-env="waterLight"></label></div>
+<div class="row">{{#each env.waterOptions}}<label><input type="checkbox" data-env="{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}</div>
+<small>Unchecked defaults to clear fresh water in daylight. Ink or mud blocks all sight. Set breathing and Free Action manually while their magic lasts.</small>
+{{#if env.water}}<div class="row"><button type="button" data-cmd="environment" data-arg="water">Update conditions</button><button type="button" data-cmd="environment" data-arg="surface">Surface</button></div>{{/if}}
+</fieldset>{{/if}}
+{{#if env.air}}<div class="row"><strong>{{env.air.label}}</strong>
+{{#if env.air.failed}}<strong>Must breathe now</strong>{{#if env.gm}}<button type="button" data-cmd="environment" data-arg="fatal">Confirm death</button>{{/if}}
+{{else}}<span>{{env.air.left}} safe rounds left &middot; Next CON check &minus;{{env.penalty}}</span>{{/if}}
+{{#if env.gm}}<button type="button" data-cmd="environment" data-arg="rescue">{{#if env.water}}Surface &amp; restore air{{else}}Restore air{{/if}}</button>{{/if}}</div>{{/if}}
+{{#if env.fire}}<div class="row"><strong>Burning &middot; {{env.fire.formula}} for {{env.fire.left}} more rounds</strong>{{#if env.gm}}<button type="button" data-cmd="environment" data-arg="extinguish">Extinguish</button>{{/if}}</div>{{/if}}
+{{#if env.gm}}
+{{#if env.ongoing}}{{#if env.manual}}<button type="button" data-cmd="environment" data-arg="advance">Advance one round</button>{{else}}<small>Active hazards advance automatically with combat rounds.</small>{{/if}}{{/if}}
+{{#unless env.water}}{{#unless env.air}}<div class="row"><label><input type="checkbox" data-env="exert"> Exertion</label><label><input type="checkbox" data-env="short"> No deep breath</label>
+<button type="button" data-cmd="environment" data-arg="drown">Submerge</button><button type="button" data-cmd="environment" data-arg="suffocate">Suffocate</button></div>{{/unless}}{{/unless}}
+<div class="row"><label>Fall distance (ft)<input type="number" min="0" value="10" data-env="feet"></label>
+<button type="button" data-cmd="environment" data-arg="fall">Apply fall</button><small>1d6 per 10 ft, maximum 20d6</small></div>
+<div class="row"><label>Damage per exposure<input type="text" value="1d6" data-env="dice" maxlength="12"></label>
+<button type="button" data-cmd="environment" data-arg="heat">Extreme heat</button>
+<button type="button" data-cmd="environment" data-arg="cold">Extreme cold</button>
+<button type="button" data-cmd="environment" data-arg="fire">Fire</button>
+<button type="button" data-cmd="environment" data-arg="acid">Acid</button></div>
+{{#unless env.fire}}<div class="row"><label>Burning rounds<input type="number" min="1" max="100" value="3" data-env="rounds"></label>
+<button type="button" data-cmd="environment" data-arg="burn">Ignite &middot; first hit now</button>
+<button type="button" data-cmd="environment" data-arg="oil">Lit oil &middot; 2d6 then 1d6</button></div>{{/unless}}
+<small>Heat, cold, fire and acid use the selected damage once. Ignite repeats that roll. Lit oil uses its own dice.</small>
+{{/if}}
+{{#if env.lost}}<p>{{env.lost}} HP of fire or acid damage cannot regenerate.</p>{{/if}}
+</details>
+{{#if prone}}<div class="ailment"><strong>Prone</strong><button type="button" data-cmd="stand">Stand Up</button></div>{{/if}}
+<div class="row"><button type="button" data-cmd="firstAid">First Aid</button><small>Target one ally. {{#if play.combat}}Normal initiative. {{/if}}Stabilize a dying ally or bind one external wound. No HP restored.</small></div>
+{{#if play.combat}}
+<h2>Maneuvers</h2>
+<div class="row"><label>Attack maneuver<select data-input="maneuver"><option value="">Normal attack</option><option value="charge">Charge · MV {{play.chargeMV}}</option><option value="brace">Set vs charge</option>{{#if play.gm}}<option value="pursuit">Free rear attack vs fleeing target</option>{{/if}}</select></label>
+<button type="button" data-cmd="retreat" data-arg="Withdraw">Withdraw · MV {{play.withdrawMV}}</button>
+<button type="button" data-cmd="retreat" data-arg="Flee">Flee · MV {{play.fleeMV}}</button></div>
+<small>Declare before turns. Choose an attack maneuver, target an opponent and click Attack. Withdraw and Flee declare immediately. Move tokens manually.</small>
+{{/if}}
+<h2>Conditions</h2>
+{{#each ailments}}<div class="ailment" title="{{source}}"><img src="{{img}}" alt=""><div><strong>{{label}}</strong> &middot; {{time}}<br>{{hint}}</div>{{#if ../play.gm}}<button type="button" data-cmd="lift" data-arg="{{id}}">Remove</button>{{/if}}</div>{{else}}<p>No active conditions</p>{{/each}}
+{{#if play.gm}}
+<details class="condition-editor"><summary>GM &middot; Saving throw and condition</summary>
+<div class="condition-fields">
+<label>Condition<select data-condition="key">{{#each conditionOptions}}<option value="{{key}}">{{label}}</option>{{/each}}</select></label>
+<label>Saving throw<select data-condition="mode"><option value="auto">Condition default</option><option value="none">Apply without roll</option><option value="paralyzation">Paralysis / Death</option><option value="poison">Poison</option><option value="petrification">Petrification</option><option value="rod">Rod / Staff / Wand</option><option value="breath">Breath</option><option value="spell">Spell</option></select></label>
+<label>Save modifier<input type="number" value="0" min="-99" max="99" data-condition="bonus"></label>
+<label>Rounds (0 = until removed)<input type="number" min="0" max="9999" value="0" data-condition="rounds"></label>
+</div>
+<details><summary>Poison source and immediate damage</summary>
+<div class="condition-fields"><label>Source<select data-condition="source"><option value="natural">Natural</option><option value="magical">Magical</option><option value="alchemical">Alchemical</option></select></label>
+<label>Failed save<input data-condition="fail" value="0" placeholder="2d6+1"></label>
+<label>Successful save<input data-condition="success" value="0"></label></div></details>
+<button type="button" data-cmd="afflict">Resolve on {{person}}</button></details>
+{{/if}}
+{{#if play.training.label}}<p>{{play.training.label}} · attack {{play.training.hit}} · damage +{{play.training.damage}}</p>{{/if}}
+{{#if s.proficiencies.specialty}}<label>Specialist point blank · bow 6–30 ft / crossbow 6–60 ft<select data-input="pointBlank"><option value="auto">Auto · scene distance</option><option value="yes">In range</option><option value="no">Out of range</option></select></label>{{/if}}
+{{#if play.life.recovering}}{{#unless play.life.dead}}<div class="wound-state stable"><span><b>Recovering from shock</b><br>No combat or ordinary cures. Complete one day of rest or receive Heal. Prepare lost spells again after rest.</span></div>{{/unless}}{{/if}}
+{{#if play.life.wound}}
+<div class="wound-state {{#if play.life.wound.stable}}stable{{/if}}">
+<span><b>{{#if play.life.wound.stable}}Stable{{else}}Dying{{/if}} &middot; {{play.life.wound.hp}} HP</b><br>Unconscious &middot; {{#if play.life.wound.stable}}Bleeding stopped. Recover to 1 HP to wake.{{else}}Lose 1 HP per round. Death at -10 HP.{{/if}}</span>
+{{#if play.gm}}{{#if play.life.wound.dying}}<button type="button" data-cmd="local" data-arg="aid">GM Stabilize</button>{{#unless play.combat}}<button type="button" data-cmd="local" data-arg="bleed">Bleed 1 round</button>{{/unless}}{{/if}}{{/if}}
+</div>{{/if}}
+<details {{#if play.life.dead}}open{{else}}{{#if s.training.bedDays}}open{{/if}}{{/if}}>
+<summary>Life &amp; recovery · {{#if play.life.dead}}Dead{{else}}{{#if s.training.bedDays}}Bed rest · {{s.training.bedDays}} days remaining{{else}}Resurrection Survival {{play.life.chance}}%{{/if}}{{/if}}</summary>
+<p><b>Death rule</b> &middot; {{play.life.rule}}</p>
+<p>Resurrection Survival {{play.life.chance}}% · Revivals {{s.training.revived}} / {{play.life.limit}} · Permanent CON loss {{s.training.conLoss}}</p>
+{{#if s.training.failedRevival}}<p>Survival failed · divine intervention required</p>{{/if}}
+{{#if play.gm}}
+<div class="row">{{#unless play.life.dead}}<button type="button" data-cmd="local" data-arg="markDeath">Mark dead</button>
+{{#if s.training.bedDays}}<button type="button" data-cmd="local" data-arg="bedDay">Complete one day of bed rest</button>{{/if}}{{/unless}}</div>
+<details><summary>GM · prior history and corrections</summary>
+<div class="pair">
+<label>Starting CON (0 = infer)<input type="number" min="0" max="25" data-field="training.initialCon" value="{{s.training.initialCon}}"></label>
+<label>Revivals<input type="number" min="0" data-field="training.revived" value="{{s.training.revived}}"></label>
+<label>Permanent CON loss<input type="number" min="0" data-field="training.conLoss" value="{{s.training.conLoss}}"></label>
+<label>Bed rest days left<input type="number" min="0" data-field="training.bedDays" value="{{s.training.bedDays}}"></label>
+<label><input type="checkbox" data-field="training.failedRevival" {{#if s.training.failedRevival}}checked{{/if}}> Failed survival</label>
+</div></details>{{/if}}</details>
+{{#if feat.thief}}<h2>Backstab</h2>{{/if}}
+{{#if feat.thief}}<div class="pair"><label>Base damage rolled<input type="number" min="1" data-input="baseDamage"></label><label>Other bonuses<input type="number" value="0" data-input="flatDamage"></label></div><button type="button" data-cmd="backDamage">Calculate backstab</button>{{/if}}
+<h2>Conditions and defenses</h2>
+<div class="powers">
+<button type="button" data-cmd="classAction" data-arg="Awaken">Awaken target</button>
+<button type="button" data-cmd="local" data-arg="morale">Roll morale</button>
+<button type="button" data-cmd="local" data-arg="poison" data-option="natural">Natural poison + effect</button>
+<button type="button" data-cmd="local" data-arg="poison" data-option="magical">Magical poison + effect</button>
+{{#if play.gm}}<button type="button" data-cmd="local" data-arg="disease">Apply disease to this actor</button><label><input type="checkbox" data-field="training.intent" {{#if s.training.intent}}checked{{/if}}> Evil intent</label>{{/if}}
+</div>
+<details><summary>Creature and animal form settings</summary><div class="pair">
+<label>Hit Dice · 0 uses level<input type="number" data-field="training.hd" min="0" step="0.25" value="{{base.training.hd}}"></label>
+<label>HD bonus<input type="number" data-field="training.hdBonus" value="{{base.training.hdBonus}}"></label>
+<label>Body weight (lb)<input type="number" min="0" data-field="resources.bodyWeight" value="{{base.resources.bodyWeight}}"></label>
+<label>Base movement<input type="number" min="0" data-field="resources.movement" value="{{base.resources.movement}}"></label>
+<label>Morale<input type="number" data-field="training.morale" value="{{base.training.morale}}"></label>
+<label>Natural attacks<input type="number" min="1" data-field="training.formAttacks" value="{{base.training.formAttacks}}"></label>
+<label>Damage<input type="text" data-field="training.formDamage" value="{{base.training.formDamage}}"></label>
+</div></details><h2>Base saving throws</h2><p>Class and level changes reset these values. Multiclass uses the same level for each class.</p>
+{{#each saves}}<label class="row">{{label}}<input type="number" data-field="combat.saves.{{key}}" value="{{value}}"></label>{{/each}}
+</section>
+<section data-page="Magic">
+{{#if playerSheet}}{{#if magic.books.length}}{{#unless magic.open}}<button type="button" data-nav="Play">Quick casting &middot; {{magic.ready}} prepared</button>{{/unless}}{{/if}}{{/if}}
+{{#if magic.open}}
+<h2>Memorize spells</h2>
+<div class="prep-search">
+<input type="search" data-prepare-search placeholder="Search known spells and prayers" aria-label="Search spells to memorize">
+<div data-prepare-results hidden><p data-empty hidden>No known spells match this name.</p>
+{{#each magic.books}}{{#each levels}}{{#each known}}
+<div data-prepare-option="{{name}}" hidden>
+<div><b>{{name}}</b><br><small>{{../../label}} &middot; L{{../level}} &middot; {{../used}} / {{../max}} slots</small></div>
+<button type="button" data-magic="memorize" data-id="{{id}}" {{#if ../full}}disabled{{else}}{{#if blocked}}disabled{{/if}}{{/if}}>{{#if ../full}}Full{{else}}{{#if blocked}}Specialty only{{else}}Memorize{{/if}}{{/if}}</button>
+</div>
+{{/each}}{{/each}}{{/each}}</div>
+</div>
+{{/if}}
+<details class="casting-settings" {{#if activeSpells.length}}open{{/if}}><summary>Active spells &amp; casting conditions</summary>
+{{#each activeSpells}}<div class="row"><span><strong>{{name}}</strong>{{#if focus}} &middot; Concentrating{{/if}} {{left}}<br><small>{{targets}}</small></span><button type="button" data-cmd="dismissSpell" data-arg="{{id}}">End spell</button></div>{{else}}<small>No sustained spells</small>{{/each}}
+<div class="row"><label><input type="checkbox" data-field="magic.silenced" {{#if s.magic.silenced}}checked{{/if}}> Silenced (V)</label><label><input type="checkbox" data-field="magic.bound" {{#if s.magic.bound}}checked{{/if}}> Hands bound (S)</label><label><input type="checkbox" data-field="magic.missingMaterials" {{#if s.magic.missingMaterials}}checked{{/if}}> No materials (M)</label></div>
+<small>Damage or casting another spell ends concentration. Materials are checked for availability only.</small></details>
+<h2>{{#if magic.open}}Preparation progress{{else}}Spell management{{/if}}</h2>{{#if magic.spec}}<p>One extra slot per level requires {{magic.spec}} (*). Choose the printed school when learning.</p>{{/if}}
+{{#if magic.books.length}}
+<div class="rest-status"><strong>{{magic.ready}} / {{magic.limit}} memorized</strong>
+{{#if magic.open}}<button type="button" data-magic="finish" {{#if magic.over}}disabled{{/if}}>Finish preparation</button>
+{{else}}<span>{{#if magic.rested}}Locked until Long Rest{{else}}Waiting for GM · Long Rest{{/if}}</span>{{#if magic.canRest}}<button type="button" data-magic="rest">Long Rest · This character</button>{{/if}}{{/if}}</div>
+{{#if magic.open}}<p>Choose a spell for each slot. Select it again in another slot for a second copy. Drag an icon to the hotbar or click to add. Finish preparation to cast and lock your choices until Long Rest.</p>{{/if}}
+{{#if magic.over}}<p>Above slot limit. Remove extra copies during preparation.</p>{{/if}}
+{{#if research.enabled}}<button type="button" data-cmd="research">Research new spell</button>{{/if}}
+{{#if research.rows.length}}<details><summary>Spell research ({{research.rows.length}})</summary>
+{{#each research.rows}}<div><strong>{{name}}</strong> &middot; {{kind}} L{{level}}
+{{#if complete}} &middot; Discovered{{else}}<button type="button" data-cmd="research" data-arg="{{id}}">Continue &middot; 7 days</button>{{/if}}
+<p>{{description}}</p></div>{{/each}}</details>{{/if}}
+{{#if magic.capped}}<p>Using the level 20 progression.</p>{{/if}}
+{{#if magic.wizard}}
+<details class="spellbook" {{#if bookOpen}}open{{/if}}><summary>Manage wizard spellbook</summary>
+{{#if magic.spec}}<label>Learning school<select data-play="schoolBonus"><option value="15">Specialty +15%</option><option value="-15">Other allowed school −15%</option></select></label>{{/if}}
+<button type="button" data-cmd="local" data-arg="learnCheck">Roll chance to learn</button>
+<p>Add spells learned in play with GM approval. Intelligence and level limit the choices shown.</p>
+{{#each magic.books}}{{#if wizard}}{{#each levels}}
+{{#if @root.magic.spec}}<label>PHB school · level {{level}} (confirm with GM)<select data-school="learn{{key}}"><option value="">Select school</option>{{#each @root.magic.choices}}<option value="{{i}}" {{#if barred}}disabled{{/if}}>{{name}}{{#if barred}} / opposition{{/if}}</option>{{/each}}</select></label>{{/if}}
+<div class="line"><b>{{level}}</b><select aria-label="Learn level {{level}} spell" data-pick="learn{{key}}">{{#each learn}}<option value="{{id}}">{{name}}</option>{{/each}}</select>
+<button type="button" data-magic="rollLearn" data-list="learn{{key}}" {{#unless learn.length}}disabled{{/unless}}>Roll &amp; learn</button><button type="button" data-magic="learn" data-list="learn{{key}}" {{#unless learn.length}}disabled{{/unless}}>Add manually</button></div>
+{{#if known.length}}<details><summary>Known · {{known.length}}</summary>{{#each known}}<div class="row">{{name}}<button type="button" data-magic="forget" data-id="{{id}}">Remove from book</button></div>{{/each}}</details>{{/if}}
+{{/each}}{{/if}}{{/each}}</details>
+{{#unless magic.open}}<label><input type="checkbox" data-rear-spell> Spell from outside the target’s frontal arc</label><label>Charm Person · damage from caster’s party this round<input type="number" min="0" max="9999" data-input="damage" value="0"></label>{{/unless}}
+{{/if}}
+{{#unless magic.open}}{{#if playerSheet}}<label class="record-filter"><input type="search" aria-label="Find prepared spells" placeholder="Find prepared spells…" data-filter-list="prepared"><output aria-live="polite"></output></label>{{/if}}{{/unless}}
+{{#each magic.books}}
+<h2>{{label}}</h2>
+{{#unless @root.magic.open}}<small><b>GM resolves</b> means you cast the spell and the GM handles its effect. <b>Timed marker</b> tracks duration. Check Details for extra steps.</small>{{/unless}}
+{{#each levels}}
+<article class="spell-level">
+<div class="memory-head"><b>Level {{level}}</b><span>{{used}} / {{max}} slots</span></div>
+{{#if @root.magic.open}}
+<div class="memory-grid">
+{{#each slots}}
+<div class="memory-cell{{#if id}} filled{{/if}}{{#if overflow}} excess{{/if}}">
+{{#if spell}}
+<button type="button" class="spell-star spell-art" data-spell-star data-id="{{id}}" draggable="true" aria-label="Add {{spell.name}} to hotbar" title="{{spell.name}} &middot; {{spell.resolution}} &middot; Drag to a hotbar slot or click to add"><img src="{{spell.art}}" alt="" draggable="false"></button>
+{{else}}<span class="memory-empty" aria-hidden="true">&#10023;</span>{{/if}}
+<div class="memory-field">
+<div><label for="{{@root.slotPrefix}}-{{key}}-{{index}}">Slot {{number}}{{#if specialty}} &middot; Specialty{{/if}}{{#if overflow}} &middot; Excess{{/if}}</label>
+{{#if spell.position}}<button type="button" class="slot-info" data-cmd="spellInfo" data-arg="{{id}}" title="View {{spell.name}}" aria-label="View {{spell.name}} details">Info</button>{{/if}}</div>
+<select id="{{@root.slotPrefix}}-{{key}}-{{index}}" data-memory-slot="{{key}}" data-index="{{index}}" data-previous="{{id}}" aria-label="{{../../label}}, level {{../level}}, slot {{number}}" {{#unless @root.editable}}disabled{{/unless}} {{#unless options.length}}disabled{{/unless}}>
+<option value="" {{#unless id}}selected{{/unless}}>{{#if id}}Clear slot{{else}}{{#if options.length}}Choose spell&hellip;{{else}}No spells known{{/if}}{{/if}}</option>
+{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{name}}{{#if own}} *{{/if}}</option>{{/each}}
+</select>
+</div></div>
+{{/each}}
+</div>
+{{#unless known.length}}<small>Learn a spell in the spellbook above.</small>{{/unless}}
+{{else}}
+{{#each prepared}}
+<div data-entry="prepared" data-entry-name="{{name}}" class="row"><span>{{#unless @root.magic.open}}{{#if @root.playerSheet}}{{#if @root.editable}}<button type="button" class="spell-star spell-art" data-spell-star data-id="{{id}}" draggable="true" aria-label="Add {{name}} to hotbar" title="Drag {{name}} to the hotbar or click to add"><img src="{{art}}" alt="" draggable="false"></button>{{/if}}{{/if}}{{/unless}}{{name}} <small class="resolution" data-manual="{{manual}}">{{resolution}}</small> {{#if position}}<button type="button" data-cmd="spellInfo" data-arg="{{id}}">Details</button>{{/if}} <small>{{components}}{{#if focus}} &middot; Concentration{{/if}}</small> <b>&times; {{qty}}</b>{{#if hint}}<br><small>{{hint}}</small>{{/if}}</span>
+{{#if @root.scribe}}{{#if canScribe}}<button type="button" data-cmd="scribe" data-arg="{{id}}">Scribe Scroll</button>{{/if}}{{/if}}{{#if @root.play.gm}}<button type="button" data-magic="casting" data-id="{{id}}">V/S/M</button>{{/if}}{{#if counter}}<small>Cast on selected creatures in one area. Counterspell targets one caster.</small><button type="button" data-magic="counter" data-id="{{id}}">Counterspell</button>{{/if}}{{#if configurable}}<button type="button" data-magic="configure" data-id="{{id}}">Rule</button>{{/if}}{{#if area}}<button type="button" data-magic="area" data-id="{{id}}">Area</button>{{/if}}<button type="button" data-magic="cast" data-id="{{id}}">{{#if manual}}Cast with GM{{else}}Cast{{/if}}</button></div>
+{{/each}}
+{{/if}}
+</article>
+{{else}}No spell levels available at this ability score.{{/each}}
+{{/each}}
+<p>Select the affected tokens first. GM resolution spends a spell after confirmation. Sleep starts with the lowest HD.</p>
+{{else}}<p>Choose a spellcasting class on the Character tab.</p>{{/if}}
+</section>
+{{#if companions}}
+<section data-page="Companions">
+<h2>Companions &amp; summons</h2>
+{{#if companions.gm}}
+<div class="row"><button type="button" data-cmd="companion" data-arg="summon">Summon</button><button type="button" data-cmd="companion" data-arg="familiar">Add familiar</button><button type="button" data-cmd="companion" data-arg="animal">Add animal companion</button></div>
+<small>Manual creation does not spend a spell. Cast prepared spells from Magic. Recall removes a token but keeps the companion and its HP.</small>
+{{else}}<small>Cast prepared spells from Magic. The GM chooses the creature and grants control. Target an enemy before using Natural attacks.</small>{{/if}}
+{{#each companions.list}}
+<h2>{{name}} &middot; {{label}}</h2>
+<div class="row"><strong>HP {{hp}} / {{max}}</strong>{{#if temporary}}<span>{{left}} rounds remaining</span>{{/if}}
+<button type="button" data-cmd="companion" data-arg="open" data-id="{{id}}">Open sheet</button>
+{{#if placed}}{{#if control}}{{#unless down}}<button type="button" data-cmd="companion" data-arg="attack" data-id="{{id}}">Natural attacks</button>{{/unless}}{{/if}}{{/if}}
+{{#if ../companions.gm}}{{#if placed}}{{#unless temporary}}<button type="button" data-cmd="companion" data-arg="recall" data-id="{{id}}">Recall</button>{{/unless}}{{else}}<button type="button" data-cmd="companion" data-arg="place" data-id="{{id}}">Place here</button>{{/if}}
+<button type="button" data-cmd="companion" data-arg="release" data-id="{{id}}">{{#if temporary}}Dismiss{{else}}Release{{/if}}</button>{{/if}}</div>
+{{else}}<p>No companions under your control.</p>{{/each}}
+</section>
+{{/if}}
+<section data-page="Effects"><h2>Conditions</h2>
+{{#if play.gm}}<button type="button" data-cmd="conditions">Manage conditions</button><small>Shift+C for selected tokens</small>{{/if}}
+{{#each ailments}}<div class="ailment" title="{{source}}"><img src="{{img}}" alt=""><div><strong>{{label}}</strong> &middot; {{time}}<br>{{hint}}</div>{{#if ../play.gm}}<button type="button" data-cmd="conditions" data-arg="{{key}}">Manage</button><button type="button" data-cmd="lift" data-arg="{{id}}">Remove</button>{{/if}}</div>{{else}}<p>No active conditions</p>{{/each}}
+<h2>Racial traits</h2>
+{{#each traits}}<div class="row">{{target}}<b>{{chance}}%</b></div>{{/each}}
+
+
+{{#each actions}}<button type="button" data-cmd="search" data-arg="{{@index}}">{{label}} · {{trait}} in 6</button>{{/each}}
+<h2>Active effects</h2>
+{{#each effects}}<div class="row">{{name}}{{#if paused}}<small>Paused &middot; Ravenloft</small>{{else}}{{#if bleeding}}<button type="button" data-cmd="stopBlood" data-arg="{{id}}">Stop bleeding</button>{{/if}}{{#if injury}}<button type="button" data-cmd="healInjury" data-arg="{{id}}">Heal injury</button>{{/if}}{{#if owned}}<button type="button" data-cmd="effect" data-arg="{{id}}">Edit</button><button type="button" data-cmd="toggle" data-arg="{{id}}">{{#if disabled}}Enable{{else}}Disable{{/if}}</button>{{else}} · Item{{/if}}{{/if}}</div>{{/each}}
+<button type="button" data-cmd="new">+ Add effect</button></section>
+<section data-page="Inventory" class="inventory">
+{{#if npc}}{{#if shopGM}}<button type="button" data-cmd="shop">Manage merchant &amp; stock</button>{{/if}}
+{{else}}<button type="button" data-cmd="shop">Shopping &middot; Buy / Sell</button>{{/if}}
+<h2>Inventory · {{load.gp}} gp carried value</h2>
+<div class="load-panel" data-tier="{{load.tier}}">
+<div class="line"><strong>{{load.label}}</strong><span>MV {{load.base}} → {{s.resources.movement}}</span><span>Attack {{s.combat.loadHit}} · AC +{{s.combat.loadAC}}</span></div>
+<progress aria-label="Carrying capacity" value="{{load.percent}}" max="100"></progress>
+<div class="line"><b>{{load.total}} / {{load.max}} lb</b><span>Unencumbered up to {{load.carry}} lb</span></div>
+{{#if load.over}}<b>Drop at least {{load.over}} lb to move</b>{{/if}}
+{{#if load.ignored}}<div>Magic armor · {{load.ignored}} lb exempt from penalties · effective load {{load.effective}} lb</div>{{/if}}
+{{#if load.estimated}}<div>Estimated bands outside the printed STR range</div>{{/if}}
+{{#if play.form}}<p>Animal form uses its own movement and ignores gear penalties.</p>{{/if}}
+</div>
+<p>Gear {{load.carried}} lb · Coins {{load.coinWeight}} lb · Clothing {{load.clothes}} lb</p>
+{{#unless npc}}<label><input type="checkbox" data-field="resources.clothed" {{#if s.resources.clothed}}checked{{/if}}> Include standard clothing (5 lb)</label>{{/unless}}
+<h2>Coins · {{load.coinsPerLb}} per lb</h2>
+<div class="purse">{{#each load.coins}}<label>{{label}}<input type="number" min="0" step="1" data-field="resources.coins.{{key}}" value="{{count}}"></label>{{/each}}</div>
+<h2>Equipment</h2>
+{{#each lights}}<div class="row"><strong>{{name}} &middot; {{label}} &middot; {{minutes}} min</strong><button type="button" data-cmd="light" data-scene="{{scene}}" data-id="{{token}}">Extinguish</button></div>{{/each}}
+<small>Light a carried torch or lantern on your token. A fresh lantern needs one flask of lamp oil. Extinguishing saves unused oil but consumes the torch.</small>
+<label>PHB equipment · cost · damage S/M and L+
+<select data-pick="gear">{{#each catalog}}<option value="{{index}}">{{label}}</option>{{/each}}</select></label>
+<button type="button" data-cmd="catalog">Add to inventory</button>
+<button type="button" data-cmd="equipmentPack">Equipment Compendium</button>
+<h2>Items and storage</h2>
+{{#if creation}}<button type="button" data-cmd="creation">Create Magic Item</button>{{/if}}
+{{#if brew}}<button type="button" data-cmd="brew">Brew Potion</button>{{/if}}
+{{#if itemSaves}}<button type="button" data-cmd="itemSaves">Item Saving Throws</button>{{/if}}
+<small>Moving an item unequips it. Ground items stay on the sheet. Unpack before equipping.</small>
+{{#if playerSheet}}<label class="record-filter"><input type="search" aria-label="Find equipment" placeholder="Find equipment…" data-filter-list="gear"><output aria-live="polite"></output></label>{{/if}}
+{{#each gear}}<div data-entry="gear" data-entry-name="{{name}}" class="row stash {{#if ground}}dropped{{/if}}">
+<button type="button" data-cmd="item" data-arg="{{id}}">{{name}}{{#if equippable}} ×{{stats.quantity}} · {{weight}} lb{{/if}}</button>
+{{#if wear}}<small>Durability {{wear.value}}/10 {{#if wear.broken}}&middot; Broken{{/if}}</small>{{#if wear.repair}}<button type="button" data-cmd="repair" data-arg="{{id}}">Blacksmith</button>{{/if}}{{/if}}
+{{#if canCraft}}<button type="button" data-cmd="craft" data-arg="{{id}}">Repair</button>{{/if}}
+{{#if equippable}}
+{{#if light}}<button type="button" data-cmd="light" data-arg="{{id}}">Light{{#if minutes}} ({{minutes}} min){{/if}}</button>{{/if}}
+{{#if holy}}<button type="button" data-cmd="holy" data-arg="{{id}}">Holy water</button>{{/if}}
+{{#if recharge}}<button type="button" data-cmd="recharge" data-arg="{{id}}">Recharge</button>{{/if}}
+{{#if charged}}<button type="button" data-cmd="activateItem" data-arg="{{id}}" {{#unless usable}}disabled{{/unless}}>Use ({{stats.charges}}/{{stats.chargeMax}})</button>{{/if}}
+{{#if container}}<b>{{used}} / {{stats.capacity}} lb</b>{{/if}}
+<select data-location="{{id}}" aria-label="Location of {{name}}">
+<option value="">Carried</option>
+<option value="ground" {{#if stats.ground}}selected{{/if}}>Ground</option>
+{{#each bags}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if ground}} · Ground{{/if}}</option>{{/each}}
+</select>
+{{#if ground}}<span>On ground</span>{{else}}{{#unless stored}}{{#unless container}}<button type="button" data-cmd="equip" data-arg="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/unless}}{{/unless}}{{/if}}
+{{/if}}</div>{{else}}Drop items here from the Items directory.{{/each}}</section>
+<section data-page="Notes"><h2>Adventure log</h2><label>Experience<input type="number" min="0" data-field="identity.experience" value="{{s.identity.experience}}" {{#if career.split}}readonly{{else}}{{#unless play.gm}}readonly{{/unless}}{{/if}}></label><textarea rows="17" data-field="details.notes">{{notes}}</textarea></section>
+</main></div></div>

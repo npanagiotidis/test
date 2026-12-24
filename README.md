@@ -1,0 +1,216 @@
+# AD&D 2e Native 1.0.8
+
+[Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
+
+Foundry VTT 14. Updating from 1.0.7 requires no data conversion.
+
+### Spell preparation in 1.0.8
+
+After a GM Long Rest, open Magic. Choose one spell per numbered slot. Select the same spell in several slots for additional copies. Replace a choice directly or select Clear slot. Info opens the spell reference. The specialty restriction follows your choices. The existing spell search also fills open slots.
+
+Drag a selected spell's icon onto a hotbar position or click the icon to save a shortcut. Finish preparation before casting. The shortcut follows the character and spell, so changing a slot never changes an existing macro. Spending the last copy disables casting until you prepare that spell again. Area and Counterspell buttons still support their own shortcuts.
+
+### Death and recovery in 1.0.7
+
+In System Settings, choose Death and recovery for characters. Existing wounds retain their rule until resolved. NPCs die at zero. Use the Unconscious condition for a nonlethal knockout.
+
+- Normal healing (default) retains the previous rules. At 0 through -9 HP, First Aid stabilizes without restoring HP. Further damage resumes bleeding. Death occurs at -10 HP.
+- Immediate death marks characters dead at 0 HP or below.
+- Death's Door uses the -10 threshold and clears prepared spells on collapse. Ordinary magical healing brings a fallen character to 1 HP. Further cures and combat require a day of rest or Heal. Heal restores normal vitality without restoring prepared spells. A separate Raise Dead rest requirement remains in force.
+
+The GM can complete a day under Combat > Life & recovery or track complete bed rest for 24 hours on the party calendar. Long Rest by itself does not advance this timer. Use a new Long Rest after recovery to prepare lost spells. Sheet and token HP entries are direct corrections. Use the spell buttons to calculate healing. Use an active GM for token updates and Undo.
+
+### Warrior attack order in 1.0.6
+
+Use the Battle Tracker (Shift+B), Advance in order on the sidebar, or player End Turn. After the first pass, Warriors with regular attacks left act again in initiative order. For A with two attacks, B with one and C with two, play A, B, C, A, C. Select a target for each follow-up. Ending a follow-up without rolling forfeits further passes for that actor. Off-hand attacks stay with the first strike. Monster routines, transformed forms, charges and explicitly granted extras use their existing timing.
+
+Warrior attacks in initiative order is enabled by default for new declaration rounds. Disable it in world settings to keep attacks together. Foundry core turn and round controls bypass the system order.
+
+### Individual XP in 1.0.5
+
+With an active GM, Warriors earn 10 base XP per 6 HP actually removed from other targets. Unused damage carries forward. A prepared spell earns 100 base XP per spell level once when the system detects an effect, including delayed saving throws. Review narrative outcomes manually. For treasure the GM enters XP on the Thief record and clicks Treasure XP.
+
+Class awards go to the earning path. General awards split before the 10% prime bonus. The GM can preview manual awards, skip included bonuses or lift the one-level cap. Level Up remains manual. Undo later changes first.
+
+### Rules corrections in 1.0.4
+
+- Two-weapon fighting requires an active warrior or rogue class. The attack checks the current class and equipment again when resolving a declaration.
+- Low Dexterity now worsens both attack penalties. Positive reaction adjustments can reduce each penalty to zero. The ranger exception is unchanged.
+- The second weapon must be smaller and lighter than the main weapon. A dagger (including the catalog dagger or dirk) is exempt. A knife still needs to pass both checks.
+- Shout uses the catalog casting time of 1 for both ordinary and area declarations.
+- Fire Storm takes one round. The tracker prompts for a GM-agreed numeric modifier instead of offering +7. The GM must arrange its place at the end of the round. The system does not schedule full-round spells automatically.
+
+### Combat feedback in 1.0.3
+
+- Visible combatants show red HP losses and green gains, including manual changes. Only the change appears above the token.
+- Critical Hit and Miss appear over the target. Fumble appears over the attacker when fumbles are enabled. Private rolls respect message visibility.
+- A turquoise ring marks the active turn after declarations. Hover still uses gold. Neither moves the camera.
+- Joining a fight with targets already down keeps warnings in the tracker without repeating them on the next update.
+
+### Battle Tracker changes in 1.0.2
+
+- Hover over a tracker row to highlight its visible token locally. The camera stays in place.
+- Players see broad wound descriptions for visible NPCs they do not own. Exact HP remain in the owner and GM views.
+- A pending attack shows Target down if its visible target falls. Next Available Target cycles through living opponents in label order and replaces the current selection. Use Change target to redirect an eligible declaration.
+- Opposing token dispositions determine enemies. Neutral, unspecified or uniformly hostile dispositions use character versus NPC. Use the dropdown to select an ally.
+
+### Also available from 1.0.1
+
+- Duplicate NPC names appear as Goblin #1, Goblin #2 and so on. Numbers follow scene token IDs and stay the same when initiative changes or a creature falls. Adding, removing or hiding tokens can change the numbering. Saved names stay intact.
+- Use Choose target to select one available combatant, including in compact mode. Shift-click crosshairs to target several creatures. Changing selection leaves pending declarations intact.
+- Quick Cast now uses numeric catalog times for more spells, including Aid (+5). Edit time remains available. Use manual timing for spells measured in rounds or turns.
+
+### At the table
+
+- Build single-class and multiclass characters, spend proficiency slots and choose when to level up.
+- Declare attacks and spells in the Battle Tracker. Weapon speed and casting time affect initiative. The tracker shows attacks remaining this round.
+- Use Long Rest on a character's Magic tab as GM, or use the moon tool for a group. With no tokens selected, tick the characters you want to rest. Uncast spells remain prepared.
+- The private Undo card separates targets from actors whose state changed. If later changes conflict, undo the newer actions first.
+- Review monster routines and spell descriptions before play. The GM resolves effects marked for manual handling.
+
+### Monster Compendium artwork
+
+The 252 profiles previously using the generic silhouette now have category icons from Foundry 14. New packs receive them on import. Existing worlds can opt in from Shift+P > Compendium Health > Review missing monster icons. Back up the world and review the counts before applying. The update only touches the Monsters pack and checks portrait and token images separately. The icons are thematic symbols, not individual illustrations.
+
+### Monster routines and spell timing
+
+The GM can choose damage routines for 18 more imported creatures in the core and Forgotten Realms catalogs. Import the actor first. Presets appear only when its attack list is empty. Choose one and confirm. Resolve any separate weapon, save, paralysis, breath or other special attack as indicated. Large routines are split into groups. Check how many strikes the target can receive before using Full attack.
+
+Extension I, II and III offer the GM a duration preview before casting. Confirm that the selected spell was the immediately preceding eligible cast. Only a single tracked, non-concentration wizard effect on the caster with matching timing is supported. Use manual resolution for older effects without level metadata, other targets, unusual timers and multi-effect spells. Cancel to retain the prepared copy. I and II add half the original duration through spell levels 3 and 4 respectively. III doubles levels 1 to 3 and adds half for levels 4 and 5. Half rounds round down. Effects with less than one extra round require manual resolution.
+
+The Battle Tracker spell list now shows the same rule labels as Magic. GM roll identifies Augury and Divination. Teleport rolls arrival and the GM moves tokens. Death Spell rolls HD capacity after the GM verifies eligible targets. The GM still handles exceptions.
+
+### Changing campaign rules
+
+Back up the world before upgrading. In System Settings, switching Ravenloft campaign rules off pauses system Ravenloft check effects and Ravenloft curses. The active GM synchronizes world actors and unlinked tokens. The Effects tab shows Paused for those effects. Ordinary curses and private history are unchanged. Effects already disabled by hand stay disabled.
+
+Switching back on resumes saved durations and shifts curse onset and damage deadlines by the paused world time. Earlier deletions require a backup. Check on a test copy with a second GM, an unlinked NPC and a timed curse. Advance one day while off, reload and re-enable. Verify no catch-up damage from the paused day.
+
+### Combat checks
+
+- In Shift+B, try Next Turn and player End Turn together. Only one turn should advance. Refresh the tracker if the turn changed.
+- If a declared target falls while an ordinary attack is waiting, select a standing opponent and use Change target. Check the revised target before rolling again.
+- Hide a target after declaration. Check the player's tracker tooltip and Battle HUD for hidden names.
+
+Foundry VTT 14. Install from the [release manifest](https://github.com/npanagiotidis/adnd2e-native/releases/latest/download/system.json). Back up your world before updating.
+
+## Release checks
+
+As active GM, open Shift+P > Release Checks. Choose **check installation** and press **Save and run**. This read-only scan checks Foundry generation 14, the rule engine, all ten document models and the four pack indexes. Duplicate or missing catalog IDs require review. Custom entries and complete locked packs are allowed. The scan does not test player permissions or mark live scenarios as passed. Download the report in the same window to include the scan and its time.
+
+Open Shift+P > Release Checks as the active GM. Save results before closing. Pending means untested. Record issues, retest after fixes and export a JSON report. Notes and document IDs can be private. Keep reports local. This screen never marks a live test as passed automatically.
+
+A baseline stores document IDs and field digests in browser storage, separately for each world and GM. Compare in the same browser and origin before play. The comparison covers world actors, embedded inventory and effects, world items, macros and unlinked token actor deltas. It excludes compendium contents, general scene data, chat, user data and settings. Changes can be legitimate migrations. Compare only on a quiet test world. Use Compendium Health for packs.
+
+## Running an encounter
+
+- **Monsters**. Import the monster into Actors. Review HD, AC, THAC0 and XP on the GM sheet. Where offered, choose a profile and confirm the exact values. Profiles change the current actor, including all tokens linked to it. An unlinked token has its own actor. Existing attack rows prevent routine presets from appearing.
+- **Attacks**. Configured strikes include each row's count. Use Full attack only when all strikes apply. Resolve conditional attacks such as a rake separately. Check each on-hit effect and its save. Descriptive notes do not execute rules.
+- **Spells**. Preparation, Magic and Play show the current rule. Built-in spells follow dedicated logic. A timed marker tracks duration. GM resolves means the GM handles the narrative effect. GM setup asks for a rule. GM summons requires a creature choice. These labels describe the primary rule. Check Details for extra steps, targeting and saves.
+- **Movement**. The active HUD estimates remaining distance from token history. Indoor uses 10 feet per MV and outdoor uses 30. Range follows the range setting. At MV 12, Move & Attack allows 6 MV, or 60 feet indoors and 180 outdoors before movement costs. If history is unavailable, measure manually. The estimate never blocks movement.
+- **Recovery**. The active GM can use Shift+P > Compendium Health to review missing system entries. Restored documents get new IDs. Backups preserve links and custom edits.
+
+## Earlier feature notes
+
+## Conditions and saves in 0.17.0
+On the affected actor, open Combat > Conditions > GM. Select a condition, modifier and duration. Zero rounds means until removed. Use the default save, choose another category or apply directly. Default saves are Poison for poison, Paralysis for paralysis, Petrification for stone and Spell for the other entries. Add situational modifiers for the specific source. The GM can remove one condition at a time and undo GM resolutions in chat.
+
+The sidebar and Combat show the active condition and remaining time. New conditions request a visible token icon, including indefinite effects. The normal Effects tab retains editing controls. Existing effects retain their saved token icon settings. Sleep ends on system damage. Stun, paralysis, sleep, unconsciousness and petrification block actions and remove beneficial DEX defense. Fear blocks attacks and casting. Use Other to declare flight and move the token manually. The Fear spell checks selected creatures individually. No automatic movement or item drops.
+
+For immediate poison damage the GM can set failed and successful damage separately, for example 2d6 and 3. Both default to zero. A failed save adds Poisoned. Delayed or recurring damage and special poison outcomes require GM adjudication. The quick natural and magical poison buttons roll and mark the condition without damage. Use the GM panel for undoable applications. Standalone saving throw rolls on the sidebar do not apply conditions.
+
+## Declaring actions in 0.16.0
+Start combat or advance a round. For an encounter already in progress, the active GM can select Open declarations. Use one combatant per actor, on the same scene as the GM. Equip a weapon and select targets before Attack, or select a prepared spell and confirm its numeric casting time. Other on a tracker row records a description and modifier for manual resolution. Class powers remain immediate. For spells lasting a round or longer the GM must adjudicate timing manually.
+
+The system rolls 1d10 plus the initiative modifier and either adjusted weapon speed, casting time or the Other modifier. Use Begin turns after declarations. This sorts ascending, puts missing declarations last after confirmation and resolves the first action. Use Next Turn to resolve each subsequent declaration. Wait for each roll to finish before advancing. Additional attacks use Attack on the same turn within existing limits. The GM can Clear a pending declaration, Retry current after fixing a problem or use chat Undo before advancing the round. Undo leaves the declaration pending. Check for partial effects before retrying a failed action.
+
+System damage including Apply damage interrupts pending prepared spells and spends one copy, even when Aid absorbs the hit. Direct edits of HP are outside this workflow. The tracker hides details from non-owners in the interface, but combatant flags are not private storage. Use a test world first.
+
+## Encumbrance and movement in 0.15.0
+Check Inventory after upgrading. Owned equipment starts as carried. Characters count 5 lb for clothing by default. Clear the clothing checkbox if already represented by items. Enter coins by denomination. The GM can set coins per pound (default 50) and choose Specific movement (Table 48, default) or Basic (Table 47) in world settings. Prices are reference values.
+
+Choose a container from PHB equipment or set capacity on an equipment item. Use each item's location menu to move a whole stack. Containers accept loose items up to their weight capacity. One container per item record, no nesting. Dimensions and volume are GM judgments. Ground excludes the item and its contents from the load, while keeping them on the sheet. No scene loot token is created. Moving items unequips them. Select Carried before equipping.
+
+Mark enchanted armor in the item sheet. When worn, it counts against maximum weight and is excluded from effective movement and combat load. Exceeding maximum sets walking MV to zero. The token HUD displays MV for owners. Moving a token on the canvas is still under player and GM control. Fly uses its own rate and a transformed actor uses the animal's movement. Remove manually entered load penalties to avoid double counting.
+
+Default character base 12 becomes 6 for dwarves, gnomes and halflings. To keep a custom base of 12 clear the racial checkbox in Combat. NPCs use their own movement and have no automatic clothing weight. Tables 47–48 cover STR 2 through 18/00 and base rates 6 and 12. Outside these rows the system estimates load bands from carrying allowance and maximum press, and scales nonstandard rates proportionally. Overload uses the most severe combat penalties.
+
+## Multiclass and dual class in 0.14.0
+Each class has a separate XP display and player level-up action. Legacy multiclass records start with equal levels and split XP. The GM can edit rows under Character. Awards split evenly and carry indivisible XP forward. A dual-class transition freezes previous levels. The newest class must exceed the earlier maximum before HP gains resume and prior abilities return. The GM adjudicates use of suspended abilities and associated XP penalties.
+
+## Player level-up in 0.13.0
+GM → Character → Add XP previews the prime bonus. Select Already includes bonuses if you included it yourself. GM → Notes → Experience sets an exact total. Entering XP only updates eligibility. On the sheet, manual level and XP edits are GM controls. Manual level edits are for setup and corrections and do not roll HP.
+
+The owner clicks the green Level Up button in the sidebar. Each click advances one level. The chat shows the Hit Die and HP gained, or the fixed increase beyond the class Hit Dice cap. THAC0 and base saves are refreshed. Spell capacity, skill budgets, attack rates and proficiency allowances use the new level. Allocate new choices separately. Existing prepared spells and spent resources stay as they are.
+
+Enter starting HP before play. Characters with a dice log append new rolls or fixed gains. Characters using a manual maximum keep that mode. Current HP increase by the gain when positive. Zero or negative HP stay unchanged. Level-up does not heal previous damage or revive a character.
+
+Single-class tables run through level 20, including specialist wizards and psionicists. Racial limits are advisory. A GM must approve Druid ranks 12–16 on the sheet. After succession at 16 the GM changes XP to 1 in Notes to start the hierophant track. The GM handles special class awards, training requirements and corrections manually.
+
+## Proficiencies in 0.12.0
+Set the class and level, then open Proficiencies. Existing characters start with no purchases. Record training before playing. The former specialization toggle is retired. Slots include a shared Intelligence allowance, spent after each category's base slots. The two available counts each include the same remaining INT slots. Only the GM sees correction controls. Check the warning after changing class, level or Intelligence. This build retains purchases when the budget drops.
+
+Weapon training follows the proficiency field on the equipped item. Older items fall back to their English names. Assign a proficiency on a renamed or custom item. The GM adjudicates manual attacks without equipped items, unusual class exceptions and related groups beyond the PHB examples. NPCs with no training entries keep their existing attack rolls. One single-class Fighter specialization is supported. Point blank uses a unique source token and scene units in feet, yards or meters. Use the Combat override for ambiguous scenes. Resolve pre-initiative shots manually.
+
+The 65 distinct non-weapon entries use tables 37–38. Choose a language, terrain or other specialty in the detail box when applicable. Situational modifiers apply to the next proficiency check. A natural 20 fails. Passive benefits, individual task outcomes, required tools and training time need GM adjudication. Ranger Tracking is free. Multiclass characters use separate levels, best base allowances, best non-proficiency penalty and combined access groups. Psionicist-only progression is outside these PHB tables.
+
+## Equipment in 0.11.0
+Inventory → PHB equipment → Add to inventory creates an owned item. Equip body armor, shield, weapon and ammunition separately. Click an item to edit its details. Prices use copper per unit. Full plate starts at the lower end of its price range. Totals include unequipped gear. Adding gear does not spend coins or enforce carrying limits.
+
+Combat → Creature size defaults to M. Set L, H or G on large targets. A targeted hit uses the second damage formula if present. Select Thrown / other projectile for a ranged attack with a dual-use item. Missile rates use the combat round, including fractional rates, Haste and Slow. Thrown melee profiles show the melee allowance until the attack resolves. Use Extra attack for exceptions. Every tracker roll includes the equipped weapon’s base speed minus its Magic bonus, minimum zero. Unarmed and transformed actors add zero weapon speed. Long sword +1 uses base speed 5 and Magic bonus 1. This bonus also adds to attack and damage. When upgrading, move any enchantment manually entered in both extra bonus fields to Magic bonus and keep only unrelated modifiers there.
+
+Equip matching ammunition before rolling. A normal attack spends a unit on a hit or miss. GM undo includes the stack. Damage-only rolls require available ammo and spend none. Thrown weapons and arquebus supplies are tracked manually. Use Ignore equipped shield when a limited shield has exhausted its coverage. Outside frontal arc and backstab bypass equipped shields. Check range modifiers, special charges, capture, weapon restrictions and exceptional rates manually. The two bastard sword entries are alternate profiles. Add only one to avoid counting the cost and weight twice.
+
+## Upgrade
+Stop Foundry, back up your world, extract the archive to the active Data/systems folder and restart. Choose AD&D 2nd Edition Native. An active GM entering a world adds missing vision effects to existing world actors with a linked racial item. Existing PHB halflings without recorded lineage roll their ancestry once. Unlinked copies on existing scenes have independent data.
+
+## Ability scores in 0.10.0
+PHB tables 1–6 and DMG table 59. Character shows effective modifiers after racial, temporary and revival changes. Existing totals entered manually may already include STR and DEX. Remove those bonuses from attack, damage and AC entries before play. The system leaves existing data intact.
+- STR. Warriors at 18 STR, including multiclass warriors except halflings, can roll or enter 1–100. Zero means ordinary 18. Enter 100 for 18/00. Combat includes STR on melee and thrown attacks. Mark a fitted bow in its item sheet to allow positive STR modifiers. Bow penalties apply automatically. Crossbows use DEX alone. Other defaults to melee unless identified as a projectile. Animal forms keep their provided values.
+- DEX. Missile accuracy, surprise and AC include DEX. Deny DEX bonus when appropriate. Automatic Lightning Bolt uses dodge adjustment. For manual saves select Dodge or Mental when the effect qualifies.
+- CON. Hit Dice calculation is optional. Record final raw die results before CON and add fixed HP separately. Blank restores the stored manual maximum. The calculator applies high-CON minimum results and warrior bonuses per die. Editing the log leaves current HP unchanged. The GM can apply regeneration by entering new elapsed turns and ineligible fire or acid damage. Track partial intervals manually. System Shock and Resurrection Survival buttons are standalone checks.
+- INT and WIS. The optional spellbook limit is off by default in world settings. Specialist schools are declared manually. The GM handles repeat attempts. Known illusion and mental effects use the corresponding defenses. For spells resolved with GM, verify immunities and the required save adjustments. Bonuses only unlock at available levels.
+- CHA. Choose the party approach and roll 2d10 for NPC reactions. A favorable modifier lowers the result. The GM manages followers and languages.
+- Tests. Run node tests/abilities.mjs and node tests/defenses.mjs from this folder. These use simulated actors and rolls.
+## Running a character
+Enter base attributes, race, alignment and class in Character. Changing class resets prepared spells. Level changes recalculate base THAC0 and saves. Change HP, AC and movement as needed. Combat includes creature species, HD, HD bonus, morale and natural attacks. The creature species is distinct from player race. Use a scene measured in feet and linked character tokens. Vision uses Foundry darkvision as a proxy for infravision, without heat simulation.
+
+Create weapon, armor or equipment Items, drop them on Inventory and equip them. An equipped weapon takes priority over attack category. Worn AC replaces base AC and keeps additive AC adjustments. Use separate base damage and flat bonus fields for backstab. Attack counts use alternating rounds. Extra attack is a manual exception. Hits roll damage automatically. The separate damage button rolls only. Specialization applies automatically when the matching item is equipped. Armor affects stealth and thieving. Allocate points on Abilities. The GM checks per-level allocations, legal equipment and prerequisites not shown.
+
+## Class actions
+- Paladin. Set Evil intent on the target as GM, then select that token for detection. Lay on Hands and weekly cure each need one target. Disease is a system effect applied by the GM in Combat. Start new week resets the selected paladin's weekly uses. The protection check uses visible paladin token centers on a scene in feet, without wall or height adjudication.
+- Turn undead. Mark NPC species Undead. Select targets of one category and choose the matching table row. The GM checks the category, range, prior attempts and allegiance. Destroy marks dead without deleting the NPC. End the effect in Effects. Without targets the roll is informational.
+- Druid. Give the player Observer access to animal NPCs. Set Bird, Mammal or Reptile under Attacker species and supply AC, movement, natural attacks, damage and token artwork. Shapechange transfers these fields and restores a percentage of lost HP. Other animal abilities and sizes require adjudication.
+- Bard. Choose allies within 10 feet per level after performing. Inspiration grants one of three effects. Countersong checks the save and records the result. The GM determines what hostile sound is blocked. Ranger tracking takes a terrain modifier and empathy shifts the reaction modifier on a failed rod save. Psionicist powers use entered scores, costs and recovery activity.
+- Long Rest. The GM can rest one character from their Magic tab. The moon tool uses selected tokens. Without a selection, check the desired characters manually. It refreshes daily uses, not HP or weekly powers. Mage and Bard add known spells via Manage wizard spellbook. Roll & learn records successes. Add manually is available for previously learned spells. Specialist school selection is manual. Choose one spell per numbered slot and click Finish preparation. Copies left unspent carry over. Grant another rest to revise choices.
+
+## Life and recovery in 0.9.0
+PHB pages 14–15, 224 and 235. In Combat → Life & recovery the GM can mark an actor dead and record the time without changing HP. At zero HP the character follows the selected death rule. Existing Dead effects also qualify. Correct an imported character's starting CON, prior revivals and outstanding CON loss here. Avoid applying historical losses twice. The ability total reflects recorded loss while the editable base is unchanged.
+Target one dead token and cast a prepared Raise Dead or Resurrection with an active GM. The GM verifies elapsed days, body, eligibility and limits before spending a copy. Time defaults to elapsed world time for deaths recorded by this version. Enter other elapsed times manually. The conversion assumes 365 days per year. Use the GM exception for unusual Raise Dead races. Resolve undead, missing parts, spell components, special settings, exhaustion of natural lifespan and other exceptional circumstances at the table.
+Survival uses current CON. A failed check blocks another attempt unless the GM intervenes. Success costs one CON and one lifetime revival. Maximum HP adjusts for CON when the Hit Dice log is supplied. Raise Dead restores 1 HP and retains poison and disease. Each started day dead costs a day of bed rest, minimum one. Resurrection restores full HP and costs the priest three years even on failure. Caster aging checks System Shock by default, with a GM opt-out. A successful Resurrection requires one day of caster rest per target level or NPC Hit Die.
+Use Complete one day of bed rest after an actual full day. Long Rest does not advance this counter. The sheet blocks combat and spellcasting during recovery. The GM handles movement, natural healing and combat tracker defeated markers. Undo uses the resolving GM's private chat card. Undo subsequent recovery days first.
+## Defensive spells in 0.8.0
+Mirror Image creates up to eight duplicates for three rounds per level. Each physical attack and Magic Missile randomly selects the original or a remaining duplicate. Duplicates use the same AC as the target. A hit removes one duplicate. Area damage ignores duplicates. Images are counters, not scene tokens.
+Stoneskin consumes one charge per physical attempt reaching the original, including misses. It stops physical damage. Damaging area spells and manual damage spells consume one charge and still deal damage. Each Magic Missile that reaches the original consumes one charge. The order used here is frontal Shield against Magic Missile, then Mirror Image, then Stoneskin, then magic resistance and remaining defenses.
+Shield uses frontal AC 2 against thrown attacks, 3 against other missiles and 4 otherwise, preserving better AC. It adds one to automated frontal spell saves. Recast old Shield effects after upgrading. Front is assumed unless Outside frontal arc is selected. One direction is used for all selected spell targets.
+Protection From Normal Missiles blocks ordinary missiles. Bow, Crossbow, Sling and Thrown are detected by category. Choose Other projectile for uncategorized attacks. Check Magical or large missile manually for reduced damage of one per die with a minimum die result of one. This spell does not stop Magic Missile.
+The GM can undo charge changes using the action card. Special senses, direction, projectile properties, exceptional attacks and eligibility are adjudicated at the table.
+
+## Automated combat and GM undo in 0.7.0
+Select one token with maximum HP set and equip a weapon, use an animal form or supply a damage formula. A hit rolls damage including applicable bonuses and applies it to the target, consuming Aid first. Damage has a minimum of one. No target or missing maximum HP means roll only. A miss never rolls damage.
+With an active GM and scene, player attacks and standard prepared spells are routed to that GM. The GM client resolves them without an approval prompt. Players choose their targets, modifiers and extra attacks. The GM adjudicates line of sight, ranges and eligibility. Use with trusted players. Manual spells and sensitive information actions still use GM review. Without an active GM only locally permitted actions can run and there is no GM undo card.
+The resolving GM receives a private Undo action button for changes. The card lists declared targets separately from actors with changes. It restores affected HP, attack usage, removed invisibility, Aid, prepared spells, aging and affected actor effects across targets. It leaves dice in chat. Changed fields or effects must still match the recorded result. Undo newer actions first. This cannot rewind time or other modules. Retain the private message to keep the button.
+Haste checks System Shock separately for each accelerated creature using modified Constitution (PHB table 3). Failure removes Haste and applies Dead without changing the HP number. Canceling Slow does not accelerate or age the target.
+
+## Combat and magic
+Combat tracker initiative rolls 1d10 with weapon speed and the actor modifier, lowest first. Haste modifies the next initiative roll, doubles movement and attack rate, records a year of magical aging and rolls System Shock. Slow halves movement and attack rate, worsens AC and penalizes attacks. Opposite spells cancel. Fractional attacks follow encounter round numbers. Extra attack is a manual override.
+Use Apply damage only for additional manual damage. It and spell damage consume Aid HP first. Editing the raw HP field directly corrects normal HP only. Aid adds one to attacks and saves and expires with its remaining temporary HP.
+Burning Hands, Cone of Cold, Flame Strike and Ice Storm (hail only) share one damage roll across targets. Select appropriate victims manually. Hold Person limits selection to four and checks for undead. Priest casts against multiple victims roll a d4 cap in selection order. The save modifier uses the number originally targeted. The GM checks size, species, position and special immunities.
+Deafness prompts for verbal components before casting and checks for failure. Handle surprise manually. Cure Blindness or Deafness removes the chosen effect. Check injury and dispel-only exceptions before use.
+## Spell resolution
+Cast uses a built-in resolver. Resolve with GM opens a choice of narrative, HP adjustment, marker, attack, save, AC or movement effect. The GM supplies the rule, dice, save behavior and duration for those spells. Self is assumed when no manual targets are selected. No automatic spell text interpretation. A non-owner request requires an active GM in the same scene. Review any actions that open a GM dialog. Requests travel via private chat. A cancelled request does not consume a spell. A failed priest casting roll does. Document writes are not transactional, so check the sheet after a connection loss.
+
+Sleep uses selected targets, a shared 2d4 budget and the lowest HD first. Magic Missile distributes shots evenly in selection order. Fireball and Lightning Bolt use the selected victims. The GM chooses valid targets and areas. Buffs like Bless apply to selected allies only. Refer to the book for spell-specific exceptions, concentration and ongoing saves. Expiry uses Foundry combat rounds or world time with a minute per round outside combat. Remove untimed effects manually.
+
+## Scope
+PHB core races, classes, specialists, multiclass combinations, DMG level limit guidance and selected PHBR05/06/08/09 profiles. The system uses one shared level for multiclass. Subraces inherit parts of the parent class lists and skills. Full kits, dual class, independent class XP, rare immunities, high-level advancement, class obligations, followers and setting-specific rules remain partial or GM-managed. Effect markers are not autonomous NPC behavior. Creature templates, published item packs and full spell-by-spell automation are not included.

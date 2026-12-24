@@ -1,0 +1,18 @@
+{
+  "TYPES": {
+    "Actor": {
+      "character": "Character",
+      "npc": "NPC"
+    },
+    "Item": {
+      "weapon": "Weapon",
+      "armor": "Armor",
+      "equipment": "Equipment",
+      "spell": "Spell",
+      "class": "Class",
+      "race": "Race",
+      "ability": "Ability",
+      "skill": "Skill"
+    }
+  }
+}
