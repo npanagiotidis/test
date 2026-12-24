@@ -15,6 +15,8 @@ export const containers=[
  ["Large saddle bags",400,8,30],["Small saddle bags",300,5,20]
 ].map(([name,price,weight,capacity])=>({name,type:"equipment",img:gearArt[name],system:{price,weight,capacity}}));
 
+const starterBags=["Backpack","Large belt pouch"];
+
 // PHB Tables 47–48. Indexed by the unencumbered allowance from table 1.
 // Each row holds the four upper bounds and the step between movement columns.
 const ranges={
@@ -63,10 +65,21 @@ export function inventoryRows(a){
  const bags=a.items.filter(isBag);
  return a.items.filter(i=>i.id!==a.system.identity.raceItemId).map(i=>{
   const s=i.system,bag=bagOf(a,i);
-  return {wear:wearView(i),id:i.id,name:i.name,light:lightKind(i)&&!s.ground&&!s.bag&&!s.secretId&&s.quantity>0,minutes:fuelMinutes(i),holy:s.kind==="holy-water"&&s.quantity>0&&!s.ground&&!s.bag,charged:!s.secretId&&s.chargeMax>0,usable:!s.ground&&!s.bag&&canActivate(i),stats:s,type:i.type,equippable:gear(i),equipped:s.equipped,
+  return {wear:wearView(i),id:i.id,name:i.name,img:i.img,many:gear(i)&&s.quantity!==1,light:lightKind(i)&&!s.ground&&!s.bag&&!s.secretId&&s.quantity>0,minutes:fuelMinutes(i),holy:s.kind==="holy-water"&&s.quantity>0&&!s.ground&&!s.bag,charged:!s.secretId&&s.chargeMax>0,usable:!s.ground&&!s.bag&&canActivate(i),stats:s,type:i.type,equippable:gear(i),equipped:s.equipped,
    weight:pounds(s),stored:isBag(bag),ground:onGround(a,i),container:isBag(i),used:isBag(i)?stowed(a,i):0,
    bags:isBag(i)?[]:bags.map(b=>({id:b.id,name:b.name,selected:b.id===s.bag,ground:b.system.ground}))};
  });
+}
+// Sort inventory rows into the places shown on the sheet.
+export function storageView(rows){
+ const items=rows.filter(r=>r.equippable&&!r.container);
+ const bags=rows.filter(r=>r.container).map(b=>({...b,contents:items.filter(r=>r.stored&&r.stats.bag===b.id)}));
+ const free=items.filter(r=>!r.stored);
+ return {
+  worn:free.filter(r=>r.equipped&&!r.ground),loose:free.filter(r=>!r.equipped&&!r.ground),ground:free.filter(r=>r.ground),
+  bags:bags.sort((a,b)=>a.ground-b.ground),other:rows.filter(r=>!r.equippable),
+  missing:containers.filter(c=>starterBags.includes(c.name)&&!bags.some(b=>b.name.toLowerCase().includes(c.name.toLowerCase())))
+ };
 }
 export function inventory(a,coinsPerLb=50){
  const purse=a.system.resources.coins??{};

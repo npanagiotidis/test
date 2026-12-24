@@ -1,10 +1,19 @@
 <div class="ledger{{#if playerSheet}} hero-record{{/if}}">
-<header><small>AD&amp;D &nbsp; / &nbsp; SECOND EDITION</small><input data-field="name" value="{{person}}" aria-label="Character name">{{#if playerSheet}}<div class="record-summary"><span>HP <b>{{s.resources.hitPoints.value}} / {{s.resources.hitPoints.max}}</b></span><span>AC <b>{{wornAC}}</b></span><span>THAC0 <b>{{s.combat.thac0}}</b></span><span>MV <b>{{s.resources.movement}}</b></span></div>{{/if}}<span>{{#if monster}}HD {{s.training.hd}}{{else}}{{#if career.split}}{{career.label}}{{else}}Level {{s.identity.level}}{{/if}}{{/if}}</span></header>
-<div class="layout"><aside>
+{{#if playerSheet}}
+<header class="banner">
+<button type="button" data-cmd="portrait" class="portrait" title="Change portrait"><img src="{{portrait}}" alt="{{person}}"></button>
+<div class="banner-name"><input data-field="name" value="{{person}}" aria-label="Character name">
+<div>{{#if s.identity.race}}<span>{{s.identity.race}}</span>{{/if}}<span>{{#if career.split}}{{career.label}}{{else}}{{s.identity.className}} {{s.identity.level}}{{/if}}</span>{{#if s.identity.alignment}}<span>{{s.identity.alignment}}</span>{{/if}}</div></div>
+<div class="record-summary"><span class="crest">AC<b>{{wornAC}}</b></span><span class="crest">THAC0<b>{{s.combat.thac0}}</b></span><span class="crest">MV<b>{{s.resources.movement}}</b></span></div>
+</header>
+<nav aria-label="Record pages">{{#each pages}}<button type="button" data-nav="{{name}}" title="{{name}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i>{{name}}</button>{{/each}}</nav>
+{{else}}
+<header><small>AD&amp;D &nbsp; / &nbsp; SECOND EDITION</small><input data-field="name" value="{{person}}" aria-label="Character name"><span>{{#if monster}}HD {{s.training.hd}}{{else}}{{#if career.split}}{{career.label}}{{else}}Level {{s.identity.level}}{{/if}}{{/if}}</span></header>
+{{/if}}
+{{#*inline "conditions"}}
 {{#each ailments}}<div class="ailment" title="{{source}}"><img src="{{img}}" alt=""><div><b>{{label}}</b><br>{{time}}<br><small>{{hint}}</small></div></div>{{/each}}
-<button type="button" data-cmd="portrait" class="portrait"><img src="{{portrait}}" alt="{{person}}"></button>
-{{#if monster}}<h3>{{s.training.creature}} · {{s.training.size}}</h3><div class="xp-box"><b>{{monster.award}} XP</b> · MV {{s.resources.movement}}</div>{{else}}
-{{#if playerSheet}}{{#if s.identity.race}}<h3>{{s.identity.race}}{{#if s.identity.className}} &middot; {{s.identity.className}}{{/if}}</h3>{{else}}{{#if s.identity.className}}<h3>{{s.identity.className}}</h3>{{/if}}{{/if}}{{else}}<h3>{{s.identity.race}} · {{s.identity.className}}</h3>{{/if}}
+{{/inline}}
+{{#*inline "experience"}}
 {{#if career.split}}
 {{#if career.initial}}<button type="button" class="level-up ready" data-cmd="path" data-arg="-1">Roll starting HP</button>{{/if}}
 {{#each career.rows}}
@@ -32,21 +41,54 @@
 {{#if advance.approval}}{{#if play.gm}}<button type="button" data-cmd="approveRank">{{#if advance.locked}}Approve{{else}}Revoke{{/if}} Druid rank {{advance.next}}</button>{{/if}}{{/if}}
 {{/if}}</div>
 {{/if}}
-{{/if}}
-{{#if playerSheet}}<meter class="record-health" aria-label="Hit points" min="0" max="{{s.resources.hitPoints.max}}" value="{{s.resources.hitPoints.value}}"></meter>{{/if}}<label>Hit points</label><div class="line"><input type="number" aria-label="Current hit points" data-field="resources.hitPoints.value" value="{{base.resources.hitPoints.value}}"> / {{#if s.training.hitDiceLog}}<b>{{s.resources.hitPoints.max}} HP</b>{{else}}<input type="number" aria-label="Maximum hit points" data-field="resources.hitPoints.max" value="{{base.resources.hitPoints.max}}">{{/if}}</div>
+{{/inline}}
+{{#*inline "lifeState"}}
 {{#if play.life.dead}}<b role="status">Dead</b>{{else}}{{#if play.life.wound}}<b role="status">{{#if play.life.wound.stable}}Stable &middot; unconscious{{else}}Dying &middot; {{play.life.wound.remaining}} HP to death{{/if}}</b>{{else}}{{#if play.life.recovering}}<b role="status">Recovering &middot; rest or Heal</b>{{/if}}{{/if}}{{/if}}
 {{#if play.images}}<b>Mirror Image · {{play.images}} duplicates</b>{{/if}}
 {{#if play.skins}}<b>Stoneskin · {{play.skins}} attacks left</b>{{/if}}
 {{#if play.ward}}<b>Protection From Normal Missiles</b>{{/if}}
 {{#if play.shield}}<b>Shield · frontal AC 2 / 3 / 4 · saves +1</b>{{/if}}
 {{#if play.temporary}}<b>Aid · +{{play.temporary}} temporary HP</b>{{/if}}
+{{/inline}}
+{{#*inline "damage"}}
 <div class="line"><input type="number" min="1" data-play="damage" placeholder="Damage" aria-label="Damage">{{#if monster}}<select data-play="damageType" aria-label="Damage type"><option value="">Untyped</option>{{#each damageTypes}}<option value="{{key}}">{{label}}</option>{{/each}}</select>{{/if}}<button type="button" data-cmd="local" data-arg="damage">Apply damage</button></div>
-<div class="vitals"><div>AC<strong>{{wornAC}}</strong></div><div>THAC0<strong>{{s.combat.thac0}}</strong></div></div>
+{{/inline}}
+{{#*inline "load"}}
 <div class="load-summary" data-tier="{{load.tier}}"><b>MV {{s.resources.movement}}</b> · {{load.total}} / {{load.max}} lb<br>{{#if play.form}}Animal form{{else}}{{load.label}}{{/if}}</div>
+{{/inline}}
+{{#*inline "saves"}}
 <h3>Saving throws</h3><select data-defense aria-label="Manual save adjustment"><option value="">Normal save</option><option value="mind">Mental · WIS</option><option value="dodge">Dodge · DEX</option></select>{{#if feat.druid}}<label><input type="checkbox" data-elemental>Fire / electricity +2</label>{{/if}}
 {{#each saves}}<button type="button" data-cmd="save" data-arg="{{key}}">{{label}} <b>{{total}}{{#if bonus}} (+{{bonus}}){{/if}}</b></button>{{/each}}
-<button type="button" data-cmd="save" data-arg="poison">Poison only</button></aside>
-<main><nav aria-label="Record pages">{{#each pages}}<button type="button" data-nav="{{name}}">{{name}}</button>{{/each}}</nav>
+<button type="button" data-cmd="save" data-arg="poison">Poison only</button>
+{{/inline}}
+<div class="layout"><aside>
+{{#if playerSheet}}
+<div class="health"><h3>Hit points</h3>
+<div class="health-count"><input type="number" aria-label="Current hit points" data-field="resources.hitPoints.value" value="{{base.resources.hitPoints.value}}"><span>/</span>{{#if s.training.hitDiceLog}}<b>{{s.resources.hitPoints.max}}</b>{{else}}<input type="number" aria-label="Maximum hit points" data-field="resources.hitPoints.max" value="{{base.resources.hitPoints.max}}">{{/if}}</div>
+<meter class="record-health" aria-label="Hit points" min="0" low="{{health.low}}" high="{{health.high}}" optimum="{{s.resources.hitPoints.max}}" max="{{s.resources.hitPoints.max}}" value="{{s.resources.hitPoints.value}}"></meter>
+{{> lifeState}}
+{{> damage}}</div>
+{{> conditions}}
+<div class="saves">{{> saves}}</div>
+<h3>Encumbrance</h3>
+{{> load}}
+<h3>Experience</h3>
+{{> experience}}
+{{else}}
+{{> conditions}}
+<button type="button" data-cmd="portrait" class="portrait"><img src="{{portrait}}" alt="{{person}}"></button>
+{{#if monster}}<h3>{{s.training.creature}} · {{s.training.size}}</h3><div class="xp-box"><b>{{monster.award}} XP</b> · MV {{s.resources.movement}}</div>{{else}}
+<h3>{{s.identity.race}} · {{s.identity.className}}</h3>
+{{> experience}}
+{{/if}}
+<label>Hit points</label><div class="line"><input type="number" aria-label="Current hit points" data-field="resources.hitPoints.value" value="{{base.resources.hitPoints.value}}"> / {{#if s.training.hitDiceLog}}<b>{{s.resources.hitPoints.max}} HP</b>{{else}}<input type="number" aria-label="Maximum hit points" data-field="resources.hitPoints.max" value="{{base.resources.hitPoints.max}}">{{/if}}</div>
+{{> lifeState}}
+{{> damage}}
+<div class="vitals"><div>AC<strong>{{wornAC}}</strong></div><div>THAC0<strong>{{s.combat.thac0}}</strong></div></div>
+{{> load}}
+{{> saves}}
+{{/if}}</aside>
+<main>{{#unless playerSheet}}<nav aria-label="Record pages">{{#each pages}}<button type="button" data-nav="{{name}}">{{name}}</button>{{/each}}</nav>{{/unless}}
 {{#if monster}}
 <section data-page="Monster" class="monster-sheet">
 {{#if monster.scene}}<blockquote><strong>Encounter</strong><br>{{monster.scene}}</blockquote>
@@ -219,13 +261,16 @@
 {{/each}}</div>
 {{else}}<p>No copies left. Prepare spells after a Long Rest.</p>{{/if}}{{/if}}{{/unless}}{{/if}}
 {{#if activeSpells.length}}<h2>Active spells</h2>{{#each activeSpells}}<div class="row"><span>{{name}} &middot; {{left}}{{#if focus}} &middot; Concentrating{{/if}}</span><button type="button" data-cmd="dismissSpell" data-arg="{{id}}">End spell</button></div>{{/each}}{{/if}}
-{{else}}
-<h2>Equipment</h2><div class="row"><span>{{#if armor}}{{armor}}{{else}}No armor{{/if}}{{#if shield}} &middot; {{shield}}{{/if}}</span><button type="button" data-nav="Inventory">Inventory</button></div>
 {{/if}}
+<div class="player-title"><h2>At hand</h2><button type="button" data-nav="Inventory">Inventory</button></div>
+<div class="at-hand">
+<div><b>Worn</b><span>{{#each storage.worn}}{{name}}{{#unless @last}}, {{/unless}}{{else}}Nothing equipped{{/each}}</span></div>
+{{#each storage.bags}}{{#unless ground}}<div><b>{{name}}</b><span>{{#each contents}}{{name}}{{#if many}} &times;{{stats.quantity}}{{/if}}{{#unless @last}}, {{/unless}}{{else}}Empty{{/each}}</span><small>{{used}} / {{stats.capacity}} lb</small></div>{{/unless}}{{/each}}
+</div>
 </section>
 {{/if}}
 <section data-page="Character">
-<h2>Character record</h2>
+<h2>Identity</h2>
 {{#if canBuild}}<button type="button" class="cb-launch" data-cmd="character-builder"><i class="fa-solid fa-hat-wizard"></i> Character Builder</button>{{/if}}
 <div class="pair">
 <label>Race<select data-field="identity.race" {{#if career.dual}}disabled{{/if}}><option value="">Choose race</option>{{#each races}}<option value="{{name}}" {{#if selected}}selected{{/if}} {{#if issue}}disabled{{/if}}>{{name}}{{#if issue}} · {{issue}}{{/if}}</option>{{/each}}</select></label>
@@ -248,8 +293,10 @@
 <p>Keep existing HP. Only the new class advances. Previous classes cannot gain XP again.</p>
 <div class="row"><select aria-label="New class" data-dual>{{#each career.choices}}<option>{{this}}</option>{{/each}}</select><button type="button" data-cmd="dual">Change class…</button></div></details>{{/if}}
 <h2>Ability scores</h2>
-<div class="scores"><small>Check</small><small>Base</small><small>Temp</small><small>Total</small>
-{{#each stats}}<button type="button" data-cmd="ability" data-arg="{{key}}">{{label}}</button><input type="number" min="1" max="25" data-field="abilities.{{key}}.value" value="{{value}}"><input type="number" data-field="abilities.{{key}}.temporary" value="{{temporary}}"><b>{{total}}</b>{{/each}}</div>
+<div class="score-cards">{{#each stats}}<div class="score-card">
+<button type="button" data-cmd="ability" data-arg="{{key}}" title="Roll {{label}} check">{{label}}<b>{{total}}</b></button>
+<label>Base<input type="number" min="1" max="25" data-field="abilities.{{key}}.value" value="{{value}}"></label>
+<label>Temp<input type="number" data-field="abilities.{{key}}.temporary" value="{{temporary}}"></label></div>{{/each}}</div>
 <div class="ability-panel"><h2>Ability modifiers</h2>
 {{#if ab.can}}<div class="row"><label>Exceptional STR · 1–100 (100 = 00, 0 = none)<input type="number" min="0" max="100" data-field="training.exceptional" value="{{s.training.exceptional}}"></label>
 {{#unless s.training.exceptional}}<button type="button" data-cmd="abilityRoll" data-arg="exceptional">Roll 18/xx</button>{{/unless}}</div>{{/if}}
@@ -272,8 +319,8 @@
 <div class="pair"><label>Party approach<select data-stance><option value="friendly">Friendly</option><option value="indifferent">Indifferent</option><option value="threatening">Threatening</option><option value="hostile">Hostile</option></select></label>
 <label>Other bonus<input type="number" data-social value="0"></label></div>
 <button type="button" data-cmd="abilityRoll" data-arg="reaction">Roll NPC reaction · 2d10</button></div>
-<h2>Class requirements</h2>
-{{#each classes}}<div class="row">{{name}}<span>{{#if limit}}{{limit}} · {{/if}}{{#if issue}}{{issue}}{{else}}Available{{/if}}</span></div>{{else}}Select a race first.{{/each}}
+<details><summary>Class requirements</summary>
+{{#each classes}}<div class="row">{{name}}<span>{{#if limit}}{{limit}} · {{/if}}{{#if issue}}{{issue}}{{else}}Available{{/if}}</span></div>{{else}}Select a race first.{{/each}}</details>
 </section>
 <section data-page="Abilities">
 <h2>{{s.identity.race}} · Racial traits</h2>
@@ -652,52 +699,78 @@
 <h2>Active effects</h2>
 {{#each effects}}<div class="row">{{name}}{{#if paused}}<small>Paused &middot; Ravenloft</small>{{else}}{{#if bleeding}}<button type="button" data-cmd="stopBlood" data-arg="{{id}}">Stop bleeding</button>{{/if}}{{#if injury}}<button type="button" data-cmd="healInjury" data-arg="{{id}}">Heal injury</button>{{/if}}{{#if owned}}<button type="button" data-cmd="effect" data-arg="{{id}}">Edit</button><button type="button" data-cmd="toggle" data-arg="{{id}}">{{#if disabled}}Enable{{else}}Disable{{/if}}</button>{{else}} · Item{{/if}}{{/if}}</div>{{/each}}
 <button type="button" data-cmd="new">+ Add effect</button></section>
-<section data-page="Inventory" class="inventory">
-{{#if npc}}{{#if shopGM}}<button type="button" data-cmd="shop">Manage merchant &amp; stock</button>{{/if}}
-{{else}}<button type="button" data-cmd="shop">Shopping &middot; Buy / Sell</button>{{/if}}
-<h2>Inventory · {{load.gp}} gp carried value</h2>
-<div class="load-panel" data-tier="{{load.tier}}">
-<div class="line"><strong>{{load.label}}</strong><span>MV {{load.base}} → {{s.resources.movement}}</span><span>Attack {{s.combat.loadHit}} · AC +{{s.combat.loadAC}}</span></div>
-<progress aria-label="Carrying capacity" value="{{load.percent}}" max="100"></progress>
-<div class="line"><b>{{load.total}} / {{load.max}} lb</b><span>Unencumbered up to {{load.carry}} lb</span></div>
-{{#if load.over}}<b>Drop at least {{load.over}} lb to move</b>{{/if}}
-{{#if load.ignored}}<div>Magic armor · {{load.ignored}} lb exempt from penalties · effective load {{load.effective}} lb</div>{{/if}}
-{{#if load.estimated}}<div>Estimated bands outside the printed STR range</div>{{/if}}
-{{#if play.form}}<p>Animal form uses its own movement and ignores gear penalties.</p>{{/if}}
-</div>
-<p>Gear {{load.carried}} lb · Coins {{load.coinWeight}} lb · Clothing {{load.clothes}} lb</p>
-{{#unless npc}}<label><input type="checkbox" data-field="resources.clothed" {{#if s.resources.clothed}}checked{{/if}}> Include standard clothing (5 lb)</label>{{/unless}}
-<h2>Coins · {{load.coinsPerLb}} per lb</h2>
-<div class="purse">{{#each load.coins}}<label>{{label}}<input type="number" min="0" step="1" data-field="resources.coins.{{key}}" value="{{count}}"></label>{{/each}}</div>
-<h2>Equipment</h2>
-{{#each lights}}<div class="row"><strong>{{name}} &middot; {{label}} &middot; {{minutes}} min</strong><button type="button" data-cmd="light" data-scene="{{scene}}" data-id="{{token}}">Extinguish</button></div>{{/each}}
-<small>Light a carried torch or lantern on your token. A fresh lantern needs one flask of lamp oil. Extinguishing saves unused oil but consumes the torch.</small>
-<label>PHB equipment · cost · damage S/M and L+
-<select data-pick="gear">{{#each catalog}}<option value="{{index}}">{{label}}</option>{{/each}}</select></label>
-<button type="button" data-cmd="catalog">Add to inventory</button>
-<button type="button" data-cmd="equipmentPack">Equipment Compendium</button>
-<h2>Items and storage</h2>
-{{#if creation}}<button type="button" data-cmd="creation">Create Magic Item</button>{{/if}}
-{{#if brew}}<button type="button" data-cmd="brew">Brew Potion</button>{{/if}}
-{{#if itemSaves}}<button type="button" data-cmd="itemSaves">Item Saving Throws</button>{{/if}}
-<small>Moving an item unequips it. Ground items stay on the sheet. Unpack before equipping.</small>
-{{#if playerSheet}}<label class="record-filter"><input type="search" aria-label="Find equipment" placeholder="Find equipment…" data-filter-list="gear"><output aria-live="polite"></output></label>{{/if}}
-{{#each gear}}<div data-entry="gear" data-entry-name="{{name}}" class="row stash {{#if ground}}dropped{{/if}}">
-<button type="button" data-cmd="item" data-arg="{{id}}">{{name}}{{#if equippable}} ×{{stats.quantity}} · {{weight}} lb{{/if}}</button>
-{{#if wear}}<small>Durability {{wear.value}}/10 {{#if wear.broken}}&middot; Broken{{/if}}</small>{{#if wear.repair}}<button type="button" data-cmd="repair" data-arg="{{id}}">Blacksmith</button>{{/if}}{{/if}}
-{{#if canCraft}}<button type="button" data-cmd="craft" data-arg="{{id}}">Repair</button>{{/if}}
+{{#*inline "stash"}}
+<div data-entry="gear" data-entry-name="{{name}}" class="stash{{#if ground}} dropped{{/if}}" {{#if equippable}}{{#if @root.editable}}data-stash="{{id}}" draggable="true"{{/if}}{{/if}}>
+<img src="{{img}}" alt="" draggable="false">
+<div class="stash-name"><button type="button" data-cmd="item" data-arg="{{id}}" title="Open {{name}}">{{name}}{{#if many}} &times;{{stats.quantity}}{{/if}}</button>
+{{#if equippable}}<small>{{weight}} lb{{#if wear}} &middot; Durability {{wear.value}}/10{{#if wear.broken}} &middot; Broken{{/if}}{{/if}}</small>{{/if}}</div>
 {{#if equippable}}
+<div class="stash-tools">
+{{#if wear.repair}}<button type="button" data-cmd="repair" data-arg="{{id}}">Blacksmith</button>{{/if}}
+{{#if canCraft}}<button type="button" data-cmd="craft" data-arg="{{id}}">Repair</button>{{/if}}
 {{#if light}}<button type="button" data-cmd="light" data-arg="{{id}}">Light{{#if minutes}} ({{minutes}} min){{/if}}</button>{{/if}}
 {{#if holy}}<button type="button" data-cmd="holy" data-arg="{{id}}">Holy water</button>{{/if}}
 {{#if recharge}}<button type="button" data-cmd="recharge" data-arg="{{id}}">Recharge</button>{{/if}}
 {{#if charged}}<button type="button" data-cmd="activateItem" data-arg="{{id}}" {{#unless usable}}disabled{{/unless}}>Use ({{stats.charges}}/{{stats.chargeMax}})</button>{{/if}}
-{{#if container}}<b>{{used}} / {{stats.capacity}} lb</b>{{/if}}
-<select data-location="{{id}}" aria-label="Location of {{name}}">
-<option value="">Carried</option>
-<option value="ground" {{#if stats.ground}}selected{{/if}}>Ground</option>
-{{#each bags}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if ground}} · Ground{{/if}}</option>{{/each}}
-</select>
-{{#if ground}}<span>On ground</span>{{else}}{{#unless stored}}{{#unless container}}<button type="button" data-cmd="equip" data-arg="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/unless}}{{/unless}}{{/if}}
-{{/if}}</div>{{else}}Drop items here from the Items directory.{{/each}}</section>
+{{#unless ground}}{{#unless stored}}{{#unless container}}<button type="button" data-cmd="equip" data-arg="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/unless}}{{/unless}}{{/unless}}
+<select data-location="{{id}}" aria-label="Location of {{name}}" {{#unless @root.editable}}disabled{{/unless}}>
+<option value="">{{#if equipped}}Equipped{{else}}Carried{{/if}}</option>
+<option value="ground" {{#if stats.ground}}selected{{/if}}>On the ground</option>
+{{#each bags}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if ground}} &middot; Ground{{/if}}</option>{{/each}}
+</select></div>
+{{/if}}</div>
+{{/inline}}
+<section data-page="Inventory" class="inventory">
+<div class="carry">
+<div class="load-panel" data-tier="{{load.tier}}">
+<div class="line"><strong>{{load.label}}</strong><span>MV {{load.base}} → {{s.resources.movement}}</span></div>
+<progress aria-label="Carrying capacity" value="{{load.percent}}" max="100"></progress>
+<div class="line"><b>{{load.total}} / {{load.max}} lb</b><span>Unencumbered up to {{load.carry}} lb</span></div>
+<div>Gear {{load.carried}} lb &middot; Coins {{load.coinWeight}} lb &middot; Clothing {{load.clothes}} lb &middot; Attack {{s.combat.loadHit}} &middot; AC +{{s.combat.loadAC}}</div>
+{{#if load.over}}<b>Drop at least {{load.over}} lb to move</b>{{/if}}
+{{#if load.ignored}}<div>Magic armor · {{load.ignored}} lb exempt from penalties · effective load {{load.effective}} lb</div>{{/if}}
+{{#if load.estimated}}<div>Estimated bands outside the printed STR range</div>{{/if}}
+{{#if play.form}}<p>Animal form uses its own movement and ignores gear penalties.</p>{{/if}}
+{{#unless npc}}<label><input type="checkbox" data-field="resources.clothed" {{#if s.resources.clothed}}checked{{/if}}> Include standard clothing (5 lb)</label>{{/unless}}
+</div>
+<div class="purse-panel"><div class="line"><b>Purse</b><small>{{load.gp}} gp carried value &middot; {{load.coinsPerLb}} coins per lb</small></div>
+<div class="purse">{{#each load.coins}}<label data-coin="{{key}}"><span>{{label}}</span><input type="number" min="0" step="1" data-field="resources.coins.{{key}}" value="{{count}}"></label>{{/each}}</div></div>
+</div>
+<div class="stash-bar">
+{{#if playerSheet}}<label class="record-filter"><input type="search" aria-label="Find equipment" placeholder="Find equipment…" data-filter-list="gear"><output aria-live="polite"></output></label>{{/if}}
+{{#if npc}}{{#if shopGM}}<button type="button" data-cmd="shop">Manage merchant &amp; stock</button>{{/if}}
+{{else}}<button type="button" data-cmd="shop">Shopping &middot; Buy / Sell</button>{{/if}}
+<button type="button" data-cmd="equipmentPack">Equipment Compendium</button>
+{{#if creation}}<button type="button" data-cmd="creation">Create Magic Item</button>{{/if}}
+{{#if brew}}<button type="button" data-cmd="brew">Brew Potion</button>{{/if}}
+{{#if itemSaves}}<button type="button" data-cmd="itemSaves">Item Saving Throws</button>{{/if}}
+</div>
+<div class="stash-add"><label>PHB equipment · cost · damage S/M and L+
+<select data-pick="gear">{{#each catalog}}<option value="{{index}}">{{label}}</option>{{/each}}</select></label>
+<button type="button" data-cmd="catalog">Add to inventory</button></div>
+{{#each lights}}<div class="row"><strong>{{name}} &middot; {{label}} &middot; {{minutes}} min</strong><button type="button" data-cmd="light" data-scene="{{scene}}" data-id="{{token}}">Extinguish</button></div>{{/each}}
+<div class="stash-group" data-store="worn"><h2>Worn &amp; wielded</h2>
+{{#each storage.worn}}{{> stash}}{{else}}<p class="stash-empty">Nothing equipped. Drag armor or a weapon here.</p>{{/each}}</div>
+<h2>Containers</h2>
+<div class="bags">
+{{#each storage.bags}}
+<details class="bag{{#if ground}} dropped{{/if}}" data-store="{{id}}" data-bag="{{id}}" open>
+<summary><img src="{{img}}" alt=""><span><b>{{name}}</b><small>{{used}} / {{stats.capacity}} lb{{#if ground}} &middot; On the ground{{/if}}</small></span>
+<meter aria-label="{{name}} load" min="0" max="{{stats.capacity}}" value="{{used}}"></meter></summary>
+{{#each contents}}{{> stash}}{{else}}<p class="stash-empty">Empty. Drag items here.</p>{{/each}}
+<div class="bag-foot">{{> stash}}</div>
+</details>
+{{/each}}
+{{#if playerSheet}}{{#if editable}}{{#each storage.missing}}
+<button type="button" class="bag-slot" data-cmd="container" data-arg="{{name}}"><img src="{{img}}" alt=""><span><b>{{name}}</b><small>Holds {{system.capacity}} lb &middot; Weighs {{system.weight}} lb</small></span><i class="fa-solid fa-plus" aria-hidden="true"></i>Add</button>
+{{/each}}{{/if}}{{/if}}
+</div>
+<div class="stash-group" data-store=""><h2>Carried</h2>
+{{#each storage.loose}}{{> stash}}{{else}}<p class="stash-empty">Nothing loose. Drop items here to carry them in hand.</p>{{/each}}</div>
+<div class="stash-group" data-store="ground"><h2>On the ground</h2>
+{{#each storage.ground}}{{> stash}}{{else}}<p class="stash-empty">Drop items here to set them down. They stay on the sheet without weighing you down.</p>{{/each}}</div>
+{{#if storage.other.length}}<div class="stash-group"><h2>Features &amp; other items</h2>{{#each storage.other}}{{> stash}}{{/each}}</div>{{/if}}
+<small>Moving an item unequips it. Unpack before equipping. Light a carried torch or lantern on your token. A fresh lantern needs one flask of lamp oil. Extinguishing saves unused oil but consumes the torch.</small>
+</section>
 <section data-page="Notes"><h2>Adventure log</h2><label>Experience<input type="number" min="0" data-field="identity.experience" value="{{s.identity.experience}}" {{#if career.split}}readonly{{else}}{{#unless play.gm}}readonly{{/unless}}{{/if}}></label><textarea rows="17" data-field="details.notes">{{notes}}</textarea></section>
 </main></div></div>
