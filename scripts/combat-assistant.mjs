@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {tokenLabel,combatantLabel} from "./target-labels.mjs";
 import {phase,targetToken,visibleTurns} from "./battle-actions.mjs";
 import {plan,unable} from "./tactics.mjs";
@@ -57,7 +58,7 @@ export function listenRedirect(){
    if(!c||b.id!==r.combat||phase(b)?.key!==r.key)throw Error("Combat changed.");
    await changeTarget(c,r.stamp,opponent(c,r.target,r.uuid),msg.author);
   }catch{
-   await ChatMessage.create({whisper:[id,game.user.id],content:"Target unchanged. Check your turn and select one active opponent."});
+   await postCard({whisper:[id,game.user.id],content:"Target unchanged. Check your turn and select one active opponent."});
   }
  });
 }
@@ -66,7 +67,7 @@ export async function changeTarget(c,stamp,token,user=game.user){
   const p=plan(c),host=game.users.activeGM;
   if(!host||!canRedirect(c,p)||!stamp||stamp!==p.stamp||!token?.actor||opponent(c,token.id,token.actor.uuid)!==token||p.targets[0][0]===token.id)throw Error("On your turn, choose another visible opponent.");
   const redirectAttack={combat:c.parent.id,key:p.key,id:c.id,stamp,target:token.id,uuid:token.actor.uuid};
-  return ChatMessage.create({whisper:[host.id,game.user.id],content:"Change target request: "+esc(combatantLabel(c))+" &rarr; "+esc(tokenLabel(token)),flags:{[ns]:{redirectAttack}}});
+  return postCard({whisper:[host.id,game.user.id],content:"Change target request: "+esc(combatantLabel(c))+" &rarr; "+esc(tokenLabel(token)),flags:{[ns]:{redirectAttack}}});
  }
  return queue(async()=>{
   const p=plan(c);

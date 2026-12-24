@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {classGroup,classLevel} from "./core.mjs";
 import {magicView} from "./magic.mjs";
@@ -71,7 +72,7 @@ export async function requestRecharge(a,id){
  const {n,spell}=options[Number(selected)];
  const recharge={actor:a.id,item:id,name:q.item.name,start:q.start,max:q.max,mode:q.mode,n,spell,time,cost:n*q.fee,hours:n*q.hours};
  const {summary}=plan(a,recharge);
- return ChatMessage.create({whisper:[...new Set([gm.id,game.user.id])],content:esc("Recharge requested / "+summary),flags:{[ns]:{recharge}}});
+ return postCard({whisper:[...new Set([gm.id,game.user.id])],content:esc("Recharge requested / "+summary),flags:{[ns]:{recharge}}});
 }
 function plan(a,r){
  const q=rechargeOptions(a,r.item),s=q.choices.find(v=>v.id===r.spell);
@@ -132,7 +133,7 @@ export async function recharge(r,user){
    throw err;
   }
   const outcome=ok?"Success":dust?"Failed - reduced to dust":"Failed - no charges gained";
-  await roll.toMessage({whisper:[game.user.id],flavor:esc(r.name+" / "+die+" with modifier "+bonus+" vs "+target+" / "+outcome)},{rollMode:"selfroll"});
+  await postRoll(roll,{whisper:[game.user.id],flavor:esc(r.name+" / "+die+" with modifier "+bonus+" vs "+target+" / "+outcome)},{rollMode:"selfroll"});
   return a.name+" / "+r.name+" / "+outcome+" / "+(dust?"Destroyed":item.system.charges+"/"+r.max+" charges")+" / spent "+r.cost+" gp and "+r.hours+" h";
  });
 }
@@ -150,6 +151,6 @@ export function registerRecharge(unable,bonus){
   let result;
   try{result=await recharge(structuredClone(req),msg.author)}
   catch(e){result="Recharge / "+e.message}
-  await ChatMessage.create({whisper:[...new Set([game.user.id,userId])],content:esc(result)});
+  await postCard({whisper:[...new Set([game.user.id,userId])],content:esc(result)});
  });
 }

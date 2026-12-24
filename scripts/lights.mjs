@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",path="flags."+ns+".portableLight",oilPath="flags."+ns+".oilSeconds";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -45,7 +46,7 @@ const tokenFor=a=>{
  check(canvas.ready&&t,"Select one token of this actor in the current scene.");
  return t;
 };
-const notice=(t,text)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:t.actor}),content:esc(t.name+" - "+text),...(t.hidden?{whisper:game.users.filter(u=>u.isGM).map(u=>u.id)}:{})});
+const notice=(t,text)=>postCard({speaker:ChatMessage.getSpeaker({actor:t.actor}),content:esc(t.name+" - "+text),...(t.hidden?{whisper:game.users.filter(u=>u.isGM).map(u=>u.id)}:{})});
 export async function lightOn(t,i){
  check(gm()&&t.actor?.items.get(i?.id)===i&&lightKind(i)&&carried(i),"Use an available, carried light source.");
  const kind=lightKind(i),p=profiles[kind],torch=kind==="torch";
@@ -109,7 +110,7 @@ export async function requestLight(a,item,scene,token){
  const req={action:token?"off":"on",actor:a.uuid,scene:t.parent.id,token:t.id,item,tag:record(t)?.tag};
  if(gm())return resolve(req,game.user);
  check(game.users.activeGM,"An active GM is required.");
- return ChatMessage.create({whisper:[game.users.activeGM.id],content:esc(a.name+" - "+(token?"Extinguish":"Light source")),flags:{[ns]:{lightRequest:req}}});
+ return postCard({whisper:[game.users.activeGM.id],content:esc(a.name+" - "+(token?"Extinguish":"Light source")),flags:{[ns]:{lightRequest:req}}});
 }
 export function registerLights(){
  game.settings.register(ns,"lampHours",{scope:"world",config:true,name:"Lantern fuel duration",type:String,default:"table",choices:{table:"PHB Table 63 - 2 h / beacon 30 min",equipment:"PHB equipment - 6 h / beacon 2 h"},hint:"Applies to newly opened flasks. Torches last 30 minutes."});
@@ -124,7 +125,7 @@ export function registerLights(){
   const req=msg.getFlag(ns,"lightRequest");
   if(!req)return;
   try{await resolve(req,msg.author)}
-  catch(e){await ChatMessage.create({whisper:[game.user.id,userId],content:esc(e.message)})}
+  catch(e){await postCard({whisper:[game.user.id,userId],content:esc(e.message)})}
  });
  Hooks.on("preDeleteItem",i=>{if(lampInUse(i)){ui.notifications.warn("Extinguish the lantern first.");return false}});
  Hooks.on("preUpdateItem",(i,p)=>{

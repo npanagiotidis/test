@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {logEvent} from "./combat-log.mjs";
 import {bound} from "./magic-items.mjs";
 import {score} from "./abilities.mjs";
@@ -63,11 +64,11 @@ export async function resolveFumble(a,gear,naturalStrike){
  const mode=read("fumbleMode",fumble,"table");
  if(mode==="none")return;
  const speaker=ChatMessage.getSpeaker({actor:a});
- const post=content=>ChatMessage.create({speaker,content:foundry.utils.escapeHTML("Fumble - "+content)});
+ const post=content=>postCard({speaker,content:foundry.utils.escapeHTML("Fumble - "+content)});
  if(mode==="manual"){logEvent(a,null,{kind:"fumble",label:"GM decides"});return post("GM decides the consequence.")}
  if(mode==="dex"){
   const dex=score(a,"dexterity"),roll=await new Roll("1d20").evaluate();
-  await roll.toMessage({speaker,flavor:"Fumble - DEX "+dex+(roll.total<=dex?" - avoided":" - failed")});
+  await postRoll(roll,{speaker,flavor:"Fumble - DEX "+dex+(roll.total<=dex?" - avoided":" - failed")});
   if(roll.total<=dex)return;
  }
  const roll=await new Roll("1d6").evaluate();
@@ -75,7 +76,7 @@ export async function resolveFumble(a,gear,naturalStrike){
  const result=fall?"Prone":!drop?"No extra effect":gear?.conjured?"The conjured weapon stays":bound(gear)?"Weapon stays bound":gear?"Dropped "+gear.name+" - Inventory: Ground":
   naturalStrike?"No weapon to drop":"Drop weapon manually - no weapon equipped";
  logEvent(a,null,{kind:"fumble",label:"d6 "+roll.total+" / "+result});
- await roll.toMessage({speaker,flavor:foundry.utils.escapeHTML("Fumble - "+result)});
+ await postRoll(roll,{speaker,flavor:foundry.utils.escapeHTML("Fumble - "+result)});
  if(fall&&!a.statuses?.has("prone"))await a.toggleStatusEffect("prone",{active:true});
  if(drop&&gear&&!gear.conjured&&!bound(gear))await relocate(a,gear.id,"ground");
 }

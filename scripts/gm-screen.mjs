@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {waterView} from "./underwater.mjs";
 import {manageSearch} from "./searches.mjs";
 import {manageIllness} from "./afflictions.mjs";
@@ -71,7 +72,7 @@ export async function rollGM(d){
  if(!dice.includes(d))throw Error("Unknown die.");
  const roll=await new Roll("1d"+d).evaluate();
  const label="GM d"+d+" = "+roll.total;
- await ChatMessage.create({whisper:game.users.contents.filter(u=>u.isGM).map(u=>u.id),content:esc(label),rolls:[roll]});
+ await postCard({whisper:game.users.contents.filter(u=>u.isGM).map(u=>u.id),content:esc(label),rolls:[roll]});
  return label;
 }
 export async function correctHP(a,value,previous,api){

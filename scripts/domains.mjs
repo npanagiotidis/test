@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {stamp} from "./campaign-clock.mjs";
 import {vault,chest} from "./loot.mjs";
 import {queue} from "./queue.mjs";
@@ -79,7 +80,7 @@ export async function domainAction(action,v){
  check(Number.isFinite(target),"Set NPC morale first.");
  const roll=await new Roll("2d10").evaluate();
  const label=npc.name+" / "+action+" / "+base+(loyalty?" + CHA ("+bonus+")":"")+" + modifier ("+v.mod+") = "+target+" / "+(roll.total<=target?"Pass":"Fail");
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:npc}),flavor:esc(label),whisper:[game.user.id]},{rollMode:"selfroll"});
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:npc}),flavor:esc(label),whisper:[game.user.id]},{rollMode:"selfroll"});
  return label;
 }
 export const domainHTML=`<section class="party-domains" hidden>

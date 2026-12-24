@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 // Spells that act on their own instead of only showing a timer.
 import {conjures,conjure,conjuredEffect,undead,fighterTHAC0} from "./conjured.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
@@ -14,7 +15,7 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 const esc=v=>foundry.utils.escapeHTML(String(v));
 const hd=b=>b.system.training.hd||b.system.identity.level||0;
 const flag=(e,k)=>e?.getFlag(ns,k);
-const say=(a,text,whisper)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text),...(whisper?{whisper}:{})});
+const say=(a,text,whisper)=>postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text),...(whisper?{whisper}:{})});
 
 const heldBy={
  "Bigby's Interposing Hand":["Under 2,000 lb","2,000 lb or more"],

@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {magicJournal} from "./magic-items.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native";
@@ -83,10 +84,10 @@ export async function relicAction(i,action){
  const pick=triggered&&effects.length>1?await new Roll("1d"+effects.length).evaluate():null;
  verify();
  const label=esc(name)+" / "+esc(a.name);
- if(roll)await roll.toMessage({whisper:[game.user.id],flavor:label+" / "+r.chance+"% / "+
+ if(roll)await postRoll(roll,{whisper:[game.user.id],flavor:label+" / "+r.chance+"% / "+
   (triggered?"Side effect: "+esc(effects[(pick?.total??1)-1]):"No side effect")},{rollMode:"selfroll"});
  verify();
- return ChatMessage.create({whisper:game.users.filter(u=>u.isGM||a.testUserPermission(u,"OWNER")).map(u=>u.id),
+ return postCard({whisper:game.users.filter(u=>u.isGM||a.testUserPermission(u,"OWNER")).map(u=>u.id),
   content:"<strong>"+label+"</strong><p>"+esc(powers[selected])+"</p><small>GM resolves the effect.</small>"});
 }
 export function registerRelics(){

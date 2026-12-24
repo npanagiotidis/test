@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {treasureRows,treasureFields,rollSelected,reviewDrops,dropSummary,checkDrops,storeDrops} from "./encounter-treasure.mjs";
 import {snapshot,fallen,shares,pay} from "./encounters.mjs";
 import {battleSummary} from "./combat-log.mjs";
@@ -77,7 +78,7 @@ export function collect(b,chosen){
     }
    }
   }finally{
-   if(report.length)await ChatMessage.create({whisper:[game.user.id],content:"<b>Moved to Party Inventory</b><br>"+report.map(esc).join("<br>")});
+   if(report.length)await postCard({whisper:[game.user.id],content:"<b>Moved to Party Inventory</b><br>"+report.map(esc).join("<br>")});
   }
   return report;
  });

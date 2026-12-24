@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 const ns="adnd2e-native";
 export const wearEnabled=()=>globalThis.game?.settings?.get?.(ns,"equipmentWear")===true;
 export const durable=i=>["armor","weapon"].includes(i?.type)&&i.system.quantity===1;
@@ -16,7 +17,7 @@ export async function wear(actor,i){
  const value=condition(i)-1;
  await i.update({"system.durability":value});
  if(condition(i)!==value)throw Error("Durability change cancelled.");
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:foundry.utils.escapeHTML(i.name+" - durability "+value+"/10"+(!value?" - broken":""))});
+ await postCard({speaker:ChatMessage.getSpeaker({actor}),content:foundry.utils.escapeHTML(i.name+" - durability "+value+"/10"+(!value?" - broken":""))});
 }
 export function repairCost(i,rate){
  if(!durable(i)||i.system.ground||i.system.bag||!Number.isInteger(condition(i))||condition(i)<0||condition(i)>=10)throw Error("Select one damaged, unpacked item.");

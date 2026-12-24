@@ -33,8 +33,3 @@
  .psi-table :is(th,td){padding:5px 8px;text-align:center;border-bottom:1px solid var(--psi-line)}
  .psi-table tbody th{text-align:left}
 }
-.psi-report{display:grid;gap:3px;padding:8px 10px;border:1px solid #c9a45c;border-radius:12px;background:#fbf4e2;color:#2a1a16}
-.psi-report .psi-verdict{padding:3px 10px;border-radius:10px;color:#fff;font-size:15px}
-.psi-report.psi-good .psi-verdict{background:#1f6b45}
-.psi-report.psi-bad .psi-verdict{background:#7a1a2b}
-.psi-report p{margin:4px 0 0;line-height:1.4}

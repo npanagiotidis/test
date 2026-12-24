@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {battleSummary} from "./combat-log.mjs";
 import {stamp} from "./campaign-clock.mjs";
 import {isCompanion} from "./companions.mjs";
@@ -109,7 +110,7 @@ async function finish(e){
  const result={...e,status:undo?"undone":"paid"};
  await save(result);
  try{
-  await ChatMessage.create({content:"<b>"+(undo?"Encounter XP reversed":"Encounter XP")+"</b><br>"+e.awards.map(r=>esc(r.name)+" "+(!undo&&r.summary?esc(r.summary):(undo?"-":"+")+r.amount+" XP")).join("<br>")});
+  await postCard({content:"<b>"+(undo?"Encounter XP reversed":"Encounter XP")+"</b><br>"+e.awards.map(r=>esc(r.name)+" "+(!undo&&r.summary?esc(r.summary):(undo?"-":"+")+r.amount+" XP")).join("<br>")});
  }catch{ui.notifications.warn("XP saved. Chat report unavailable.")}
  return result;
 }
@@ -149,7 +150,7 @@ export function registerEncounters(refresh){
    const paid=ledger?.status==="paid";
    const total=(paid?ledger.chosen:down).reduce((sum,f)=>sum+f.xp,0);
    const details=paid?ledger.awards.map(r=>esc(r.name)+" +"+r.amount+" XP").join("<br>"):ledger?.status==="pending"||ledger?.status==="reversing"?"Incomplete XP transfer. Resume in Party / Encounters.":"XP not awarded. Review in Party / Encounters.";
-   await ChatMessage.create({whisper:[game.user.id],content:"<b>Combat complete &middot; "+esc(e.title)+" - "+total+" XP</b><p>"+down.length+" defeated NPCs &middot; "+e.round+" rounds</p>"+battleSummary(b)+(e.foes.length||paid?"<p>"+details+"</p>":"")});
+   await postCard({whisper:[game.user.id],content:"<b>Combat complete &middot; "+esc(e.title)+" - "+total+" XP</b><p>"+down.length+" defeated NPCs &middot; "+e.round+" rounds</p>"+battleSummary(b)+(e.foes.length||paid?"<p>"+details+"</p>":"")});
    recent.delete(b.id);
    refresh();
   }).catch(err=>ui.notifications.error("Encounter archive: "+err.message));

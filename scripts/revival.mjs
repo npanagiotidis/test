@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {ravenEnabled,powerCheck,sides} from "./ravenloft.mjs";
 import {clearWound,woundView,recovering,deathLabel} from "./dying.mjs";
 import {recoveryReset} from "./calendar.mjs";
@@ -89,7 +90,7 @@ export async function revive(a,b,name,plan,dice,grant,say){
   await b.update({"system.training.failedRevival":true});
   if(raven){
    await say(b,"Resurrection Survival failed.");
-   await ChatMessage.create({whisper:[game.user.id],content:foundry.utils.escapeHTML(b.name+" - Ravenloft: resolve undead return. Match "+b.system.identity.level+" HD, up to vampire. Keep the character marked dead until conversion.")},{messageMode:"self"});
+   await postCard({whisper:[game.user.id],content:foundry.utils.escapeHTML(b.name+" - Ravenloft: resolve undead return. Match "+b.system.identity.level+" HD, up to vampire. Keep the character marked dead until conversion.")},{messageMode:"self"});
   }else await say(b,"Resurrection Survival failed · divine intervention required");
  }
  if(full){

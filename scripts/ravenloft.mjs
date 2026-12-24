@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {classGroup} from "./core.mjs";
 import {score,wisdom} from "./abilities.mjs";
 import {queue} from "./queue.mjs";
@@ -154,7 +155,7 @@ async function selfRoll(roll,label){
  const id=game.user.id;
  if(!id)throw Error("Missing GM recipient.");
  // Keep the evaluated Roll for Foundry dice rendering. Never inherit a public chat mode.
- return ChatMessage.create({whisper:[id],rolls:[roll],flavor:esc(label),speaker:{alias:"GM"}},{messageMode:"self"});
+ return postCard({whisper:[id],rolls:[roll],flavor:esc(label),speaker:{alias:"GM"}},{messageMode:"self"});
 }
 export async function rollOutcome(a,kind,mod=0){
  requireGM();
@@ -272,7 +273,7 @@ export async function requestRaven(kind,api){
   else{
    const name=outcome(kind,Number(form.pick));
    requireGM();
-   await ChatMessage.create({whisper:[game.user.id],content:esc(a.name+" - "+kind+" (GM choice) - "+name+". "+(advice[name]??"Continue on the "+name+" table."))},{messageMode:"self"});
+   await postCard({whisper:[game.user.id],content:esc(a.name+" - "+kind+" (GM choice) - "+name+". "+(advice[name]??"Continue on the "+name+" table."))},{messageMode:"self"});
   }
  }
 }

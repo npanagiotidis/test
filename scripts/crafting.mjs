@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {condition,durable,wearEnabled} from "./durability.mjs";
 import {proficiencyView,checkResult} from "./proficiencies.mjs";
 import {queue} from "./queue.mjs";
@@ -46,7 +47,7 @@ export async function requestCraft(a,id){
  if(!choice)return;
  const skill=skills.find(v=>v.index===choice.index);
  const craft={actor:a.id,id,name,before,index:skill.index,skill:skill.name,limit:skill.limit,hours:choice.hours,time:game.time.worldTime};
- return ChatMessage.create({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" / "+name+" / "+skill.name+" / requested "+choice.hours+" h"),flags:{[ns]:{craft}}});
+ return postCard({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" / "+name+" / "+skill.name+" / requested "+choice.hours+" h"),flags:{[ns]:{craft}}});
 }
 function verify(r,user){
  check(active()&&user?.active,"Active GM and requester required.");
@@ -95,7 +96,7 @@ export async function resolveCraft(r,user){
    throw err;
   }
   const receipt=summary+" / "+r.hours+" h / rolls "+dice.join(", ")+" / "+gain+" successes / durability "+r.before+" -> "+(r.before+gain)+"/10";
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([user.id,game.user.id])],flavor:esc(receipt)});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([user.id,game.user.id])],flavor:esc(receipt)});
  });
 }
 export function registerCrafting(unable){
@@ -107,6 +108,6 @@ export function registerCrafting(unable){
   let result;
   try{result=await resolveCraft(structuredClone(req),msg.author)}
   catch(e){result="Repair / "+e.message}
-  if(result)await ChatMessage.create({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
+  if(result)await postCard({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
  });
 }

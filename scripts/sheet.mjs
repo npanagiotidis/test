@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {bindSpellShortcuts} from "./spell-shortcuts.mjs";
 import {spellCards,quickKey,bindPlayer} from "./player-sheet.mjs";
 import {endTurn} from "./declarations.mjs";
@@ -87,7 +88,7 @@ export async function abilityCheck(a,key){
  await post(a,roll,key+" ≤ "+goal+(roll.total<=goal?" • Success":" • Failure"));
 }
 async function post(a,roll,label){
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
 }
 // A monster's token follows its portrait until the GM gives the token its own image.
 function portraitPatch(a,img){
@@ -432,7 +433,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      return tracked(a,[],treasure?"Treasure XP":"Manual XP",async()=>{
       const plan=reviewedPlan(a,amount,awards[0]);
       await a.update(plan.patch);
-      await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(a.name+(treasure?" - Treasure - ":" - ")+plan.summary)});
+      await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(a.name+(treasure?" - Treasure - ":" - ")+plan.summary)});
      });
     }
     if(cmd==="approveRank"&&game.user.isGM){

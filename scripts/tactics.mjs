@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {incapacitated} from "./combat-state.mjs";
 import {mountedSpeed} from "./mounts.mjs";
 import {score,dexterity} from "./abilities.mjs";
@@ -59,7 +60,7 @@ export function surpriseResults(groups,rolls){
  if(new Set(results.map(r=>r.side)).size>1&&results.every(r=>r.surprised))for(const r of results)r.surprised=false;
  return results;
 }
-const whisper=content=>ChatMessage.create({whisper:game.users.filter(u=>u.isGM).map(u=>u.id),content});
+const whisper=content=>postCard({whisper:game.users.filter(u=>u.isGM).map(u=>u.id),content});
 const prompt=(title,content,callback)=>foundry.applications.api.DialogV2.prompt({
  window:{title},content,ok:{label:"Apply",callback:(_,btn)=>callback(btn.form)},rejectClose:false
 });
@@ -79,7 +80,7 @@ export async function rollDistance(key,sides){
  const formula=distanceFormula(key,sides);
  if(!formula)return whisper("<b>Encounter distance</b> - limit of sight. Check lighting and line of sight.");
  const roll=await new Roll(formula).evaluate();
- return roll.toMessage({whisper:game.users.filter(u=>u.isGM).map(u=>u.id),flavor:esc("Encounter distance - "+(sides===2?"both sides surprised":sides===1?"one side surprised":terrain[key][0])+" - "+roll.total+" ft")});
+ return postRoll(roll,{whisper:game.users.filter(u=>u.isGM).map(u=>u.id),flavor:esc("Encounter distance - "+(sides===2?"both sides surprised":sides===1?"one side surprised":terrain[key][0])+" - "+roll.total+" ft")});
 }
 export async function rollSurprise(b,terrainKey="night"){
  const key=data(b)?.key;
@@ -114,7 +115,7 @@ export async function manage(c){
  if(kind==="test"){
   check(Number.isInteger(mod)&&Math.abs(mod)<=20,"Check morale modifier.");
   const roll=await new Roll("2d10").evaluate(),target=base+mod;
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:c.actor}),flavor:esc(c.name+" · Morale "+target+" · "+(roll.total<=target?"Holds":"Failed")),whisper:game.users.filter(u=>u.isGM).map(u=>u.id)});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:c.actor}),flavor:esc(c.name+" · Morale "+target+" · "+(roll.total<=target?"Holds":"Failed")),whisper:game.users.filter(u=>u.isGM).map(u=>u.id)});
   if(roll.total<=target)return;
   kind=await prompt("Failed morale · "+c.name,'<select name="response"><option value="Flee">Rout until rallied</option><option value="Withdraw">Withdraw this round</option><option value="manual">Resolve manually</option></select>',f=>f.elements.response.value);
   if(!kind||kind==="manual")return;

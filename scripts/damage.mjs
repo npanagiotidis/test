@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {containEnergy} from "./psionic-guards.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 import {fireProtection,fireBonus} from "./third-circle.mjs";
@@ -42,7 +43,7 @@ export function damageResult(b,amount,kind,bluntMagic=false){
 export async function deal(a,b,amount,kind,adjust,failedSave){
  let {label,percent,points}=damageResult(b,amount,kind);
  points=containEnergy(b,kind,points,failedSave);
- if(percent!==100)await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - "+label+" "+amount+" x "+percent+"% = "+points+" damage")});
+ if(percent!==100)await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - "+label+" "+amount+" x "+percent+"% = "+points+" damage")});
  if(["fire","lightning"].includes(kind)&&points){
   const ward=kind==="fire"?fireProtection(b):fourthEffect(b,"Protection From Lightning");
   const pool=ward?.getFlag("adnd2e-native",kind+"Pool");
@@ -51,7 +52,7 @@ export async function deal(a,b,amount,kind,adjust,failedSave){
    if(spent===pool)await ward.delete();
    else await ward.setFlag("adnd2e-native",kind+"Pool",pool-spent);
    points-=spent;
-   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - Protection From "+label+" absorbed "+spent+", "+(pool-spent)+" remaining.")});
+   await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - Protection From "+label+" absorbed "+spent+", "+(pool-spent)+" remaining.")});
   }
  }
  const endure=["fire","cold"].includes(kind)&&points&&fourthEffect(b,"Endure Heat/Endure Cold");
@@ -59,7 +60,7 @@ export async function deal(a,b,amount,kind,adjust,failedSave){
   const spent=Math.min(10,points);
   points-=spent;
   await endure.delete();
-  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - Endure Heat/Endure Cold absorbed "+spent+" and ended.")});
+  await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - Endure Heat/Endure Cold absorbed "+spent+" and ended.")});
  }
  if(points)await adjust(a,b,-points,["fire","acid"].includes(kind)?points:0);
  if(failedSave&&points)try{await offerItemSave(b,kind)}catch(err){globalThis.ui?.notifications?.warn(err.message)}
@@ -85,7 +86,7 @@ export async function rollElements(a,dice,maximize=false){
  const totals={};
  for(const {key,formula,name} of dice){
   const r=await new Roll(formula).evaluate({maximize});
-  await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(name+" - "+types[key]+" damage")});
+  await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(name+" - "+types[key]+" damage")});
   totals[key]=(totals[key]??0)+Math.max(0,r.total);
  }
  return totals;
@@ -96,7 +97,7 @@ export async function dealWeapon(a,b,base,kind,extras,adjust,bluntMagic=false){
  const total=rows.reduce((n,r)=>n+r.points,0);
  const esc=v=>foundry.utils.escapeHTML(String(v));
  const content="<strong>"+esc(b.name)+"</strong><br>"+rows.map(r=>esc(r.label+" "+r.value+" x "+r.percent+"% = "+r.points)).join("<br>")+"<br><strong>Total damage "+total+"</strong>";
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content});
+ await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content});
  if(total)await adjust(a,b,-total,rows.filter(r=>["Fire","Acid"].includes(r.label)).reduce((n,r)=>n+r.points,0));
  return {physical:rows[0].points,total};
 }

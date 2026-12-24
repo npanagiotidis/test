@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {drinks,countWater} from "./loot.mjs";
 import {recoveryTick,interruptRecovery} from "./recovery.mjs";
 import {queue} from "./queue.mjs";
@@ -178,7 +179,7 @@ export function registerClock(members,refresh,stacks){
     }catch(e){ui.notifications.error(a.name+": check inventory and recovery. "+e.message)}
    }
    refresh();
-   if(notes.length)await ChatMessage.create({content:"<b>"+esc(stamp(time))+"</b><br>"+notes.map(esc).join("<br>"),whisper:game.users.filter(u=>u.isGM).map(u=>u.id)});
+   if(notes.length)await postCard({content:"<b>"+esc(stamp(time))+"</b><br>"+notes.map(esc).join("<br>"),whisper:game.users.filter(u=>u.isGM).map(u=>u.id)});
   }).catch(e=>ui.notifications.error(e.message));
  });
 }

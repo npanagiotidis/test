@@ -1,9 +1,10 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {intelligence,score} from "./abilities.mjs";
 const ns="adnd2e-native";
 const mirror="Mirror Image",skin="Stoneskin",ward="Protection From Normal Missiles";
 const active=(actor,key)=>actor?.effects.find(e=>e.active&&e.getFlag(ns,"kind")===key);
 const remaining=(actor,key)=>Number(active(actor,key)?.getFlag(ns,"remaining"))||0;
-const report=(actor,text)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:foundry.utils.escapeHTML(actor.name+" · "+text)});
+const report=(actor,text)=>postCard({speaker:ChatMessage.getSpeaker({actor}),content:foundry.utils.escapeHTML(actor.name+" · "+text)});
 export function defenseView(actor){
  return {images:remaining(actor,mirror),skins:remaining(actor,skin),ward:!!active(actor,ward),shield:!!active(actor,"Shield")};
 }
@@ -38,7 +39,7 @@ export async function imageTarget(b,hit,attacker){
  const count=remaining(b,mirror);
  if(!count)return false;
  const r=await new Roll("1d"+(count+1)).evaluate();
- await r.toMessage({speaker:ChatMessage.getSpeaker({actor:b}),flavor:"Mirror Image · 1 = real target"});
+ await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:b}),flavor:"Mirror Image · 1 = real target"});
  if(r.total===1)return false;
  if(hit)await spend(b,mirror,1);
  else await report(b,"Missed a duplicate");

@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {cushion} from "./psionic-guards.mjs";
 import {conjuredForce,spendConjured} from "./conjured.mjs";
 import {attackBarred,endsOnAttack,wraithImmune,hammerResisted,levitationPenalty,handCover} from "./spell-wards.mjs";
@@ -50,7 +51,7 @@ export async function attack(a,x,tokens,schedule,adjust,naturalName="",injurySav
   const hit=await strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,context);
   if(hit===true){landed=true;if(onHit)await onHit(chain)}
   if(!chain.again)break;
-  if(chain.empty){await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"Extra attack cancelled - no ammunition left."});break}
+  if(chain.empty){await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:"Extra attack cancelled - no ammunition left."});break}
   bonus=true;
   x={...x,extra:true,charge:false,brace:false,pursuit:false,mode:x.mode==="backstab"?"":x.mode};
  }while(true);
@@ -89,7 +90,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  }
  if(field.label)x={...x,rear:field.rear,ignoreShield:field.ignoreShield,denyDex:field.denyDex};
  const barred=await attackBarred(a,b,!projectile);
- if(barred){chain.again=false;await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(barred)});return}
+ if(barred){chain.again=false;await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(barred)});return}
  if(gear?.conjured?.magical)x={...x,enchanted:true};
  if(["Bow","Crossbow"].includes(category)&&fourthEffect(a,"Flame Arrow"))elementDice.push({key:"fire",formula:"1",name:"Flame Arrow"});
  const tactics=bonuses(findMember(a),findMember(b),x,projectile);
@@ -124,11 +125,15 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   }
   await resolved.ammo.update({"system.quantity":quantity,"system.equipped":quantity>0});
  }
- if(gear?.conjured&&await spendConjured(a)===0){chain.empty=true;await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(gear.name+" - none left. Spell ended.")})}
+ if(gear?.conjured&&await spendConjured(a)===0){chain.empty=true;await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(gear.name+" - none left. Spell ended.")})}
  if(schedule.combat&&!x.extra)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.used+1});
  for(const e of a.effects.filter(endsOnAttack))await e.delete();
  const speaker=ChatMessage.getSpeaker({actor:a});
- await roll.toMessage({speaker,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML(luckLabel(a)+(unsteady?"Levitating "+unsteady+" / ":"")+(shelter?"Magical hand "+shelter+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"")+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
+ const situation=luckLabel(a)+(unsteady?"Levitating "+unsteady+" / ":"")+(shelter?"Magical hand "+shelter+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"");
+ const modifiers=(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac;
+ const card={title:(naturalName||gear?.name||"Attack")+(b?" → "+b.name:""),ok:hit,verdict:natural===1?"Natural 1: miss":critical?"Natural "+natural+": critical hit":hit?"Hit":"Miss",
+  lines:["Rolled "+natural+", total "+roll.total+", needed "+needed,situation.replace(/[\s/·-]+$/,""),modifiers.replace(/^(?: · | )/,"")]};
+ await postRoll(roll,{speaker,card,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML(situation+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+modifiers+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
  if(natural===1)await wear(a,gear);
  if(natural===1)await resolveFumble(a,context.item&&!context.item.id?null:gear,!!naturalName||a.system.training.transformed);
  const sourceWeapon=gear?.conjured?conjuredForce(gear,b):resolved?.shillelagh||resolved?.stones?{kind:gear.system.kind,magicBonus:1}:naturalName?{kind:x.criticalKind}:boost?{...gear.system,magicBonus:(gear.system.magicBonus??0)+boost}:gear?.system??{kind:x.damageType};
@@ -136,37 +141,37 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const blocked=invulnerable?"Potion of Invulnerability":hit&&b&&wraithImmune(a,b,sourceWeapon,resolved?.ammo?.system,naturalName)||hit&&b&&immunity(b,sourceWeapon,resolved?.ammo?.system,naturalName?a.system.monster?.naturalMagic:0,elementDice.length>0);
  const intercepted=!blocked&&b&&await intercept(b,hit,protection,a);
  logEvent(a,b,{kind:"attack",label:naturalName||gear?.name||context.label||"Attack",natural,hit:hit&&!intercepted,critical:!!critical&&!intercepted,note:blocked|| (intercepted?"Intercepted":"")});
- if(blocked){chain.again=false;await ChatMessage.create({speaker,content:foundry.utils.escapeHTML(b.name+" - "+blocked+" - no damage")});return}
+ if(blocked){chain.again=false;await postCard({speaker,content:foundry.utils.escapeHTML(b.name+" - "+blocked+" - no damage")});return}
  if(hit&&category==="Thrown"&&gear?.id){
   const charm=fourthEffect(a,"Enchanted Weapon");
   if(charm?.getFlag("adnd2e-native","weaponId")===gear.id)await charm.delete();
  }
  if(intercepted)return;
  if(!hit)return;
- if(!damage)return ChatMessage.create({speaker,content:"No damage dice supplied."});
+ if(!damage)return postCard({speaker,content:"No damage dice supplied."});
  if(touch){chain.again=false;return !!b&&b.system.resources.hitPoints.max>0}
  let injury,damageMode=critical;
  const kind=gear?.conjured?.element??weaponType(sourceWeapon,resolved?.ammo?.system);
  if(critical==="injury"&&b&&damageResult(b,1,kind).percent){
   const source=naturalName?{system:{kind:x.criticalKind,size:x.criticalSize}}:gear;
   const plan=injuryPlan(a,b,source,resolved?.ammo);
-  if(plan.manual)await ChatMessage.create({speaker,content:"Missing weapon data. Double dice only. GM checks injury eligibility."});
+  if(plan.manual)await postCard({speaker,content:"Missing weapon data. Double dice only. GM checks injury eligibility."});
   else{
    const location=context.location?{total:context.location}:await new Roll(plan.location).evaluate(),severity=await new Roll(plan.severity).evaluate();
-   if(!context.location)await location.toMessage({speaker,flavor:"Critical hit - location"});
-   await severity.toMessage({speaker,flavor:"Critical hit - severity"});
+   if(!context.location)await postRoll(location,{speaker,flavor:"Critical hit - location"});
+   await postRoll(severity,{speaker,flavor:"Critical hit - severity"});
    if(severity.total>=13)damageMode="triple";
    injury=injuryFor(b,plan,location.total,severity.total,worn);
-   if(!injury)await ChatMessage.create({speaker,content:"Unknown damage type. GM resolves the injury."});
+   if(!injury)await postCard({speaker,content:"Unknown damage type. GM resolves the injury."});
   }
  }
  const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
- if(!b||b.system.resources.hitPoints.max<=0)return ChatMessage.create({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
+ if(!b||b.system.resources.hitPoints.max<=0)return postCard({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
  const bluntMagic=kind.split("/").includes("B")&&Math.max(sourceWeapon?.magicBonus||0,resolved?.ammo?.system?.magicBonus||0)>0&&b.flags?.["adnd2e-native"]?.bestiaryId==="straskel-0-0"&&b.system.monster?.damageRates?.B===50;
  const silver=silverHit(b,sourceWeapon,resolved?.ammo?.system);
  const physicalPoints=Math.max(0,(fourthEffect(a,"Animal Growth")?points*2:points)-await cushion(b,projectile,damage));
  const base=silver&&b.system.monster.silverHalf?Math.floor(physicalPoints/2):physicalPoints;
- if(silver)await ChatMessage.create({speaker,content:foundry.utils.escapeHTML(b.name+" - silver bypasses weapon immunity"+(base!==physicalPoints?" / half damage "+physicalPoints+" to "+base:""))});
+ if(silver)await postCard({speaker,content:foundry.utils.escapeHTML(b.name+" - silver bypasses weapon immunity"+(base!==physicalPoints?" / half damage "+physicalPoints+" to "+base:""))});
  const {physical:applied,total}=await dealWeapon(a,b,base,kind,extras,adjust,bluntMagic);
  if(!total)return;
  const shield=!projectile&&fourthEffect(b,"Fire Shield");
@@ -177,14 +182,14 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   if(mr&&!tested.includes(a.uuid)){
    const check=await new Roll("1d100").evaluate();
    broken=check.total<=mr;
-   await check.toMessage({speaker,flavor:"Fire Shield - MR "+mr+"%"+(broken?" - shield shattered":"")});
+   await postRoll(check,{speaker,flavor:"Fire Shield - MR "+mr+"%"+(broken?" - shield shattered":"")});
    if(broken)await shield.delete();
    else await shield.setFlag("adnd2e-native","tested",[...tested,a.uuid]);
   }
   if(!broken){
    const element=shield.getFlag("adnd2e-native","resist")==="fire"?"cold":"fire";
    const reflected=await deal(b,a,total,element,adjust);
-   await ChatMessage.create({speaker,content:foundry.utils.escapeHTML("Fire Shield - "+a.name+" takes "+reflected+" "+element+" damage.")});
+   await postCard({speaker,content:foundry.utils.escapeHTML("Fire Shield - "+a.name+" takes "+reflected+" "+element+" damage.")});
   }
  }
  if(natural===20&&applied&&!b.system.training.transformed)await wear(b,worn(b,"armor")??(!x.rear&&!x.ignoreShield?worn(b,"shield"):null));

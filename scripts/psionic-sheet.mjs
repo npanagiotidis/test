@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {disciplines,powers,defenseModes,attackModes,power,psionicData,psionLevel,isPsionic,maxPSP,leftPSP,allowance,picksLeft,learnIssue,improveIssue,train,knownPowers,powerScore,armorPenalty,wildChance,canTestWild,grantWild,wildResult,pickChoices,monsterRow} from "./psionics.mjs";
 import {clash} from "./psionic-data.mjs";
 import {choices,cleanChoices,costLabel,keepLabel,maintained,preparing,defenseOf,endPower,resistMind,restIssue} from "./psionic-use.mjs";
@@ -150,8 +151,8 @@ export async function testWild(a){
  const sure=await foundry.applications.api.DialogV2.confirm({window:{title:"Wild talent"},rejectClose:false,content:"<p>The chance is "+chance+"%. A roll of 97 to 00 can destroy Wisdom, Intelligence or Constitution for good. A character may try only once.</p>"});
  if(!sure)return;
  check(canTestWild(a),"Already tested.");
- const d100=async label=>{const r=await new Roll("1d100").evaluate();await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});return r.total};
- const say=text=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text)});
+ const d100=async label=>{const r=await new Roll("1d100").evaluate();await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});return r.total};
+ const say=text=>postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text)});
  await a.update({"system.psionics.tested":true});
  const n=await d100("Wild talent · "+chance+" or less");
  if(n<=chance){

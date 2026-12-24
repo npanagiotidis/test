@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {calling} from "./calling.mjs";
 import {drainWarded,reflectsGaze} from "./spell-wards.mjs";
 import {fireWard} from "./potions.mjs";
@@ -14,7 +15,7 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 const hp=a=>a.system.resources.hitPoints;
 const esc=s=>foundry.utils.escapeHTML(String(s));
 const gm=()=>game.user===game.users.activeGM;
-const whisper=content=>ChatMessage.create({whisper:[game.user.id],content:esc(content)});
+const whisper=content=>postCard({whisper:[game.user.id],content:esc(content)});
 const valid=v=>/^(?:[1-9]\d?d[1-9]\d{0,2}(?:[+-]\d{1,3})?|[1-9]\d{0,3})$/.test(v);
 export function silverHit(b,weapon,ammo,natural=0){
  const m=b?.system.monster;

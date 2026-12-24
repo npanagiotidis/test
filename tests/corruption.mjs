@@ -11,7 +11,7 @@ globalThis.game={user:gm,users:{contents:[gm,other,player]},settings:{
 }};
 globalThis.ChatMessage={create:async(m,o)=>{
  assert.deepEqual(m.whisper,["me"]);assert.equal(o.messageMode,"self");
- assert.ok(!m.flags);assert.ok(!(m.flavor??m.content).includes("<Cleric>"));messages.push(m);
+ assert.deepEqual(m.flags,{"adnd2e-native":{card:true}});assert.ok(!(m.flavor??m.content).includes("<Cleric>"));messages.push(m);
 }};
 globalThis.Roll=class{
  constructor(formula){this.formula=formula}

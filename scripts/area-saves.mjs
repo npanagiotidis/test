@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
@@ -14,7 +15,7 @@ export async function publishSaves(a,name,rows){
  if(!rows.length)return;
  const ticket=pendingReward(a);
  const data={caster:a?.uuid??null,name,rows,...(ticket?{ticket}:{})};
- const msg=await ChatMessage.create({speaker:a?ChatMessage.getSpeaker({actor:a}):{alias:'Conditions'},
+ const msg=await postCard({speaker:a?ChatMessage.getSpeaker({actor:a}):{alias:'Conditions'},
   content:"<strong>"+esc(name)+" &middot; Saving Throws</strong>",flags:{[ns]:{areaSave:data}}});
  linkSaveCard({id:msg.id});
 }
@@ -22,8 +23,7 @@ function label(row){
  const cost=row.damage==null?"": " | "+row.damage+" full / "+(row.half?Math.floor(row.damage/2):0)+" saved before resistances";
  if(restricted(row)&&row.state==="pending"&&!ravenEnabled())return row.name+" | Ravenloft checks disabled";
  if(row.state==="pending")return row.name+" | "+row.category+" "+row.target+"+ | modifier "+(row.bonus>=0?"+":"")+row.bonus+cost+(row.risk?" | On failure: "+row.risk:"");
- if(row.state!=="done")return row.name+" | "+row.state;
- return row.name+" | "+row.natural+" ("+row.total+") "+(row.ok?"Saved":"Failed")+(row.amount==null?"":" | "+row.amount+" dmg");
+ return row.name+" | "+row.state;
 }
 async function submit(id,i,button){
  const card=get(game.messages.get(id)),row=card?.rows[i],key=id+":"+i;
@@ -34,7 +34,7 @@ async function submit(id,i,button){
   const actor=await fromUuid(row.uuid);
   if(!allowed(actor,game.user))throw Error("Only the owner or GM can roll.");
   const roll=await new Roll(luckDie(actor)).evaluate();
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
    flags:{[ns]:{areaRoll:{id,i}}}},{messageMode:"public"});
  }catch(e){button.disabled=false;ui.notifications.warn(e.message)}
  finally{submitting.delete(key)}
@@ -47,7 +47,11 @@ export function renderSaves(msg,html){
  if(card.cancelled)box.textContent="Cast undone";
  else card.rows.forEach((row,i)=>{
   const line=document.createElement("div");
-  line.textContent=label(row);
+  if(row.state==="done"){
+   const text=(tag,cls,s)=>{const e=document.createElement(tag);e.className=cls;e.textContent=s;return e};
+   line.append(text("strong","card-title",row.name),text("b","card-verdict "+(row.ok?"good":"bad"),row.ok?"Saving throw succeeded":"Saving throw failed"),
+    text("span","","Rolled "+row.natural+", total "+row.total+", needed "+row.target+(row.amount==null?"":" · "+row.amount+" damage")));
+  }else line.textContent=label(row);
   box.append(line);
   if(!pending(card,row))return;
   const actor=foundry.utils.fromUuidSync(row.uuid);

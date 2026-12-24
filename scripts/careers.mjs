@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {classGroup,options,progression,saves} from "./core.mjs";
 import {advancement} from "./advancement.mjs";
 import {constitution,score,hpMaximum} from "./abilities.mjs";
@@ -140,6 +141,6 @@ export async function rollPath(a,index,expected,name){
   const speaker=ChatMessage.getSpeaker({actor:a});
   const label=initial?"Starting HP":p.name+" "+p.level+" → "+p.next;
   const content=foundry.utils.escapeHTML(a.name+" · "+label+" · +"+gain+" HP");
-  await ChatMessage.create({speaker,content,...(rolls.length?{rolls}:{})});
+  await postCard({speaker,content,...(rolls.length?{rolls}:{})});
  }finally{pending.delete(a.uuid)}
 }

@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {reviewFor} from "./combat-review.mjs";
 import scenes from "./raven-scenes.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
@@ -105,7 +106,7 @@ export async function rollMonsterHP(a,silent=false){
  check(!t.hitDiceLog?.trim(),"This NPC uses class HP. Retain the existing hit dice log or edit it in Abilities first.");
  const roll=await new Roll(formula).evaluate(),hp=Math.max(1,roll.total);
  await a.update({"system.resources.hitPoints.value":hp,"system.resources.hitPoints.max":hp});
- if(!silent)await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(a.name+" · HP "+hp),whisper:[game.user.id]});
+ if(!silent)await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(a.name+" · HP "+hp),whisper:[game.user.id]});
  return hp;
 }
 export function registerMonsterHP(){

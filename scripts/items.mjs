@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {fleshArmor} from "./psionic-guards.mjs";
 import {calling} from "./calling.mjs";
 import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
@@ -156,7 +157,9 @@ export async function weaponDamage(a,mode,fallback,reduce=false,opts={},usedWeap
  const roll=await new Roll(plan.formula).evaluate({maximize:plan.maximize});
  const penalty=reduce?reduction(roll)*plan.multiplier:0;
  const points=Math.max(1,roll.total-penalty);
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML((plan.label?plan.label+" - ":"")+weapon.name+(boost?" / target bonus +"+boost:"")+(ammo?" · "+ammo.name:"")+(large?" · L+":" · S/M")+" · damage · STR "+ability+(reduce?" · protection −"+penalty+" · applied "+points:""))});
+ const card={title:"Damage"+(weapon.name==="Attack"?"":" · "+weapon.name),
+  lines:[[plan.label,boost&&"Target bonus +"+boost,ammo?.name,large?"Large target":"Small or medium target","STR "+ability].filter(Boolean).join(" · "),reduce&&"Protection −"+penalty+" · applied "+points]};
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),card,flavor:foundry.utils.escapeHTML((plan.label?plan.label+" - ":"")+weapon.name+(boost?" / target bonus +"+boost:"")+(ammo?" · "+ammo.name:"")+(large?" · L+":" · S/M")+" · damage · STR "+ability+(reduce?" · protection −"+penalty+" · applied "+points:""))});
  const extras=await rollElements(a,dice,plan.maximize);
  return opts.splitDamage?{points,extras}:points+Object.values(extras).reduce((sum,n)=>sum+n,0);
 }

@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {classLevel} from "./core.mjs";
 import {intelligence,score} from "./abilities.mjs";
 import {catalog} from "./gear.mjs";
@@ -211,7 +212,7 @@ export async function rollSkill(a,index,adjustment){
  const roll=await new Roll("1d20").evaluate();
  const {limit,success}=checkResult(v.target,roll.total,adjustment);
  const label=[v.name,v.detail,v.ability,"≤ "+limit,success?"Success":"Failure"].filter(Boolean).join(" · ");
- return roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label)});
+ return postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label)});
 }
 // Half-attacks per round use the existing alternating-round scheduler.
 // Tenser's Transformation makes a mage quick with a dagger and strong with a staff.

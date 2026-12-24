@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {wearEnabled,condition,repairCost} from "./durability.mjs";
 import {queue} from "./queue.mjs";
 import {transferable,moveItem} from "./loot.mjs";
@@ -194,7 +195,7 @@ export async function openShop(a){
  const id=game.users.activeGM?.id;
  assert(id,"No active GM.");
  const tradeRequest={pc:a.id,shop:s.id,version:s.version,side,item:row.id,name:row.name,n,total,haggle};
- return ChatMessage.create({whisper:[...new Set([id,game.user.id])],content:esc(a.name+" requested / "+side+" "+n+" x "+row.name+" / "+s.name+" / "+format(total)),flags:{[ns]:{tradeRequest}}});
+ return postCard({whisper:[...new Set([id,game.user.id])],content:esc(a.name+" requested / "+side+" "+n+" x "+row.name+" / "+s.name+" / "+format(total)),flags:{[ns]:{tradeRequest}}});
 }
 function repairQuote(req,user){
  assert(gm()&&user?.active&&wearEnabled(),"Active GM and equipment wear required.");
@@ -232,7 +233,7 @@ export async function openRepair(a,id){
  const {s,total}=rows[Number(form.get("shop"))];
  payment(purse(a),{pp:0,gp:0,ep:0,sp:0,cp:0},total);
  const req={pc:a.id,shop:s.id,version:s.version,item:id,name,value,total,side:"repair"};
- return ChatMessage.create({whisper:[...new Set([game.users.activeGM.id,game.user.id])],content:esc(a.name+" requested repair / "+name+" / "+s.name+" / "+format(total)),flags:{[ns]:{tradeRequest:req}}});
+ return postCard({whisper:[...new Set([game.users.activeGM.id,game.user.id])],content:esc(a.name+" requested repair / "+name+" / "+s.name+" / "+format(total)),flags:{[ns]:{tradeRequest:req}}});
 }
 export function registerShop(){
  game.settings.register(ns,"shops",{scope:"world",config:false,type:Array,default:[]});
@@ -244,6 +245,6 @@ export function registerShop(){
   let text;
   try{text=await (req.side==="repair"?repair:trade)(structuredClone(req),msg.author)}
   catch(e){text="Trade / "+e.message}
-  await ChatMessage.create({whisper:[...new Set([game.user.id,userId])],content:esc(text).replaceAll("\n","<br>")});
+  await postCard({whisper:[...new Set([game.user.id,userId])],content:esc(text).replaceAll("\n","<br>")});
  });
 }

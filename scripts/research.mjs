@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {classGroup} from "./core.mjs";
 import {score,intelligence} from "./abilities.mjs";
 import {payment} from "./shops.mjs";
@@ -70,7 +71,7 @@ export async function requestResearch(a,retry){
  const q=planResearch(a,draft),time=game.time.worldTime;
  if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Request research"},content:"<p>"+esc(q.summary)+"</p><p>"+esc(q.project.description)+"</p><p>Time and fees are spent even on failure. Retry for another seven days without a second fee.</p>",defaultYes:false,rejectClose:false}))return;
  const research={...draft,actor:a.id,time,cost:q.cost,target:q.target};
- return ChatMessage.create({whisper:[...new Set([game.user.id,game.users.activeGM.id])],content:esc("Research requested / "+q.summary),flags:{[ns]:{research}}});
+ return postCard({whisper:[...new Set([game.user.id,game.users.activeGM.id])],content:esc("Research requested / "+q.summary),flags:{[ns]:{research}}});
 }
 function verify(r,user){
  check(active()&&user?.active,"Active GM and requester required.");
@@ -112,7 +113,7 @@ export async function resolveResearch(r,user){
    throw err;
   }
   const result=complete?(wizard?"Added to spellbook":"Added to prayers"):"Failed. Continue from Magic for seven more days.";
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([user.id,game.user.id])],flavor:esc(q.summary+" / rolled "+roll.total+" / "+result)});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([user.id,game.user.id])],flavor:esc(q.summary+" / rolled "+roll.total+" / "+result)});
  });
 }
 export function registerResearch(unable){
@@ -126,6 +127,6 @@ export function registerResearch(unable){
   let result;
   try{result=await resolveResearch(structuredClone(r),msg.author)}
   catch(e){result="Research / "+e.message}
-  if(result)await ChatMessage.create({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
+  if(result)await postCard({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
  });
 }

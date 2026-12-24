@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {gearArt} from "./core-art.mjs";
 import {lampInUse} from "./lights.mjs";
 import {onGround,inventory} from "./load.mjs";
@@ -196,7 +197,7 @@ export function bindLoot(panel,root,food,supplies){
     return label+" · "+message;
    });
    status.textContent=result;
-   if(result)await ChatMessage.create({content:"<b>Party Inventory</b><br>"+esc(result),whisper:game.users.filter(u=>u.isGM).map(u=>u.id)});
+   if(result)await postCard({content:"<b>Party Inventory</b><br>"+esc(result),whisper:game.users.filter(u=>u.isGM).map(u=>u.id)});
   }catch(e){ui.notifications.warn(e.message)}
   finally{panel.busy=false;panel.refreshClock()}
  };

@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {grantedSpell} from "./calling.mjs";
 import {librarySpells} from "./magic.mjs";
 import spellData from "./spell-data.mjs";
@@ -222,7 +223,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
     shieldId:move?.shield,targets:tokens.map(t=>[t.id,t.actor.uuid]),speed,mod,total:roll.total};
    await c.update({initiative:roll.total,[path]:JSON.stringify(data)},{turnEvents:false});
    const count=attack&&x.technique!=="parry"&&attackCount(a);
-   return roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML("Initiative · "+data.label+(water?" - Underwater +4":"")+(count?" - "+count:"")),
+   return postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML("Initiative · "+data.label+(water?" - Underwater +4":"")+(count?" - "+count:"")),
     ...(c.hidden?{whisper:[game.user.id]}:{})});
   });
   check(!x.declare&&(name!=="Other"||x.psi),"Declarations closed.");
@@ -254,7 +255,7 @@ export async function interrupt(a){
  }
  else if(i>=0){copies.splice(i,1);await a.update({"system.magic.prepared":copies})}
  await c.update({[path]:JSON.stringify({...p,status:"interrupted"})});
- await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" · Interrupted · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
+ await postCard({content:foundry.utils.escapeHTML(a.name+" · Interrupted · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
 }
 export async function execute(b,resolve,fallback=[]){
  const c=b.combatant,p=plan(c);
@@ -284,7 +285,7 @@ export async function execute(b,resolve,fallback=[]){
   check(user&&a.testUserPermission(user,"OWNER"),"Declaration owner changed.");
   if(p.x.id){
    const reason=p.x.scroll?readingBlock(a)||castingBlock(a,{components:"V"},scrollSpell(a,p.x).name):p.x.grant?castingBlock(a,{components:""},p.label):castingBlock(a,requirements(p.x.counter?"Dispel Magic":p.label,String(p.x.id).split(".")[0],p.x.id),p.label);
-   if(reason){await interrupt(a);return ChatMessage.create({content:foundry.utils.escapeHTML(reason)})}
+   if(reason){await interrupt(a);return postCard({content:foundry.utils.escapeHTML(reason)})}
   }
   if(p.x.technique==="shield")check(worn(a,"shield")?.id===p.shieldId,"Restore the declared shield.");
   check(!p.x.routine||routineChoice(a,p.x).speed===p.speed,"Restore declared size or attack speed or clear this action.");
@@ -293,12 +294,12 @@ export async function execute(b,resolve,fallback=[]){
   check(!immobile(a)&&(!afraid(a)||p.x.name==="Other"),"Unable to act. Clear or retry after recovery.");
   acting=c;
   try{
-   if(p.x.brace&&!b.turns.some(t=>stance(t)==="Charge"&&plan(t)?.targets?.[0]?.[1]===a.uuid&&p.targets[0]?.[1]===t.actor?.uuid))await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" · Set vs charge: no matching charge.")});
+   if(p.x.brace&&!b.turns.some(t=>stance(t)==="Charge"&&plan(t)?.targets?.[0]?.[1]===a.uuid&&p.targets[0]?.[1]===t.actor?.uuid))await postCard({content:foundry.utils.escapeHTML(a.name+" · Set vs charge: no matching charge.")});
    else if(p.x.name==="Other"&&p.x.stand&&!p.x.id){
     if(a.statuses?.has("prone"))await a.toggleStatusEffect("prone",{active:false});
-    await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" - Stand Up"),...(c.hidden?{whisper:[game.user.id]}:{})});
+    await postCard({content:foundry.utils.escapeHTML(a.name+" - Stand Up"),...(c.hidden?{whisper:[game.user.id]}:{})});
    }
-   else if(p.x.name==="Other"&&!p.x.id&&!p.x.psi)await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
+   else if(p.x.name==="Other"&&!p.x.id&&!p.x.psi)await postCard({content:foundry.utils.escapeHTML(a.name+" · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
    else await resolve(a,p.x,targets,p.author);
    await c.update({[path]:JSON.stringify({...p,status:"done"})});
   }finally{acting=null}
@@ -413,7 +414,7 @@ export async function endTurn(c){
   content:"<p><b>"+foundry.utils.escapeHTML(c.name)+"</b></p><p>"+question+"</p>",defaultYes:false,rejectClose:false});
  if(!ok)return;
  check(host===game.users.activeGM&&matchesTurn(c,game.user,req),"Turn changed. Check the tracker.");
- return ChatMessage.create({whisper:[host.id,game.user.id],content:foundry.utils.escapeHTML(c.name+" - End Turn requested"),
+ return postCard({whisper:[host.id,game.user.id],content:foundry.utils.escapeHTML(c.name+" - End Turn requested"),
   flags:{[ns]:{endTurn:req}}});
 }
 export function applyEndTurn(req,user){
@@ -438,7 +439,7 @@ export function listenEndTurn(){
   const req=msg.getFlag(ns,"endTurn");
   if(!req)return;
   try{await applyEndTurn(req,msg.author)}
-  catch{await ChatMessage.create({whisper:[id,game.user.id],content:"Could not end turn. Check the active turn and pending action."})}
+  catch{await postCard({whisper:[id,game.user.id],content:"Could not end turn. Check the active turn and pending action."})}
  });
 }
 function button(root,title,fn){

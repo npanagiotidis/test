@@ -1,6 +1,15 @@
-## AD&D 2nd Edition Native 1.11.1
+## AD&D 2nd Edition Native 1.12.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Chat messages in 1.12.0
+
+- **One style for the whole chat:** attacks, damage, saving throws, spells, ability and skill checks, psionics, items and GM notices now appear as parchment cards with a thin gold edge and rounded corners.
+- **The result stands out:** a green band shows a success, a hit or healing. A dark red band shows a failure, a miss or lost hit points.
+- **Attacks** name the weapon and the target, then the die, the total and the number needed.
+- **Saving throws against a spell** show one band for each target. The Saving Throw and Undo buttons work as before.
+- **Private messages** to the GM have a dashed edge.
+- What players type in the chat keeps Foundry's own look, and so do messages from before this version.
 
 ### Psionic results in the chat in 1.11.1
 
@@ -244,6 +253,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.11.1/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 // Protections checked while an attack, gaze or energy drain is resolved.
 import {conjuredEffect,undead} from "./conjured.mjs";
 import {fourthEffect,enclosed} from "./fourth-circle.mjs";
@@ -72,7 +73,7 @@ export async function hammerResisted(a,b,weapon){
  await e.setFlag(ns,"conjured",{...data,tested:[...data.tested,b.uuid]});
  if(!mr)return false;
  const roll=await new Roll("1d100").evaluate();
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:b}),flavor:esc("Spiritual Hammer - magic resistance "+mr+"%"+(roll.total<=mr?" - spell lost":""))});
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:b}),flavor:esc("Spiritual Hammer - magic resistance "+mr+"%"+(roll.total<=mr?" - spell lost":""))});
  if(roll.total<=mr)await e.delete();
  return roll.total<=mr;
 }

@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {weatherAt} from "./weather.mjs";
 import {score} from "./abilities.mjs";
 import {checkResult,proficiencyView} from "./proficiencies.mjs";
@@ -47,7 +48,7 @@ export async function wilderness(a,v,food){
  }
  const result=async()=>{
   const text=[actions[op],...notes].join(" / ");
-  await ChatMessage.create({whisper:[game.user.id],...(rolls.length?{rolls,flavor:esc(text)}:{content:esc(text)})},{messageMode:"self"});
+  await postCard({whisper:[game.user.id],...(rolls.length?{rolls,flavor:esc(text)}:{content:esc(text)})},{messageMode:"self"});
   return text;
  };
  if(op==="restore"){

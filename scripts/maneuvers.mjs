@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {bound} from "./magic-items.mjs";
 import {deal} from "./damage.mjs";
 import {battlefield,provokeAction} from "./battlefield.mjs";
@@ -89,7 +90,7 @@ export function opposed(left,right,ability=false){
 async function contestRoll(a,label,limit,ability=false){
  const r=await new Roll("1d20").evaluate(),n=r.total;
  const ok=ability?n!==20&&n<=limit:n===20||n!==1&&n>=limit;
- await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label+" - "+a.name+" needs "+limit+(ability?" or less":"+")+(ok?" - success":" - failed"))});
+ await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label+" - "+a.name+" needs "+limit+(ability?" or less":"+")+(ok?" - success":" - failed"))});
  return {n,ok,critical:ok&&n>=18&&n-limit>=5};
 }
 function need(a,ac,w,bonus=0){

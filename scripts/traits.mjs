@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {maxPSP as pointsMax,allowance,psionLevel} from "./psionics.mjs";
 import {privateSkill,sheetSkill} from "./searches.mjs";
 import {turnRows,turningRules,commandMode} from "./turning.mjs";
@@ -22,7 +23,7 @@ export async function rollLineage(a){
  if(a.system.training.stout>=0)return a.system.training.stout;
  for(const [chance,range] of [[15,60],[25,30]]){
   const r=await new Roll("1d100").evaluate();
-  await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Stout ancestry · "+range+" ft on "+chance+"%"});
+  await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Stout ancestry · "+range+" ft on "+chance+"%"});
   if(r.total<=chance)return range;
  }
  return 0;
@@ -246,7 +247,7 @@ export function features(a){
   enemy:kinds.map(k=>({name:k,selected:t.enemy===k})),creature:kinds.map(k=>({name:k,selected:t.creature===k}))};
 }
 async function report(a,roll,flavor){
- return roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(flavor)});
+ return postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(flavor)});
 }
 export async function activate(a,cmd,arg){
  const f=features(a),t=a.system.training;

@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {tokenLabel} from "./target-labels.mjs";
 import {plan,unable} from "./tactics.mjs";
 import {queue} from "./queue.mjs";
@@ -25,7 +26,7 @@ export async function delay(c){
  const req=delayRequest(c),gm=game.users.activeGM;
  if(!gm)throw Error("An active GM is required.");
  if(game.user===gm)return applyDelay(req,gm);
- return ChatMessage.create({whisper:[gm.id,game.user.id],content:foundry.utils.escapeHTML(c.name+(req.delayed?" - Delay Action":" - Cancel Delay")),flags:{[ns]:{battleDelay:req}}});
+ return postCard({whisper:[gm.id,game.user.id],content:foundry.utils.escapeHTML(c.name+(req.delayed?" - Delay Action":" - Cancel Delay")),flags:{[ns]:{battleDelay:req}}});
 }
 export function listenDelay(){
  Hooks.on("createChatMessage",async(msg,opts,id)=>{
@@ -33,7 +34,7 @@ export function listenDelay(){
   const req=msg.getFlag(ns,"battleDelay");
   if(!req)return;
   try{await applyDelay(req,msg.author)}
-  catch(e){await ChatMessage.create({whisper:[id,game.user.id],content:"Delay unavailable. Check the current declaration."})}
+  catch(e){await postCard({whisper:[id,game.user.id],content:"Delay unavailable. Check the current declaration."})}
  });
 }
 

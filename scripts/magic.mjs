@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {actsAlone} from "./spell-effects.mjs";
 import spellData from "./spell-data.mjs";
 import {tomeByName,tomeOpen,spheresOf,newSpheres} from "./tome-data.mjs";
@@ -227,7 +228,7 @@ export async function spellAction(a,cmd,id,damage,school,rear=false,quickCast=nu
     const chance=intelligence(a.system.abilities.intelligence.value+a.system.abilities.intelligence.temporary).learn;
     const target=Math.min(100,Math.max(0,chance+(view.spec?(choice.primary?15:-15):0)));
     const roll=await new Roll("1d100").evaluate();
-    await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(spellById(a,id).name+" · Learn ≤ "+target+"% · "+(roll.total<=target?"Learned":"Failed"))});
+    await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(spellById(a,id).name+" · Learn ≤ "+target+"% · "+(roll.total<=target?"Learned":"Failed"))});
     if(roll.total>target)return;
    }
    return await tracked(a,[],"Learn spell",()=>update(view.spec?{known,schools:[...m.schools.filter(x=>!x.startsWith(id+"=")),id+"="+school]}:{known}));
@@ -290,7 +291,7 @@ async function longRest(single=null){
    completed.push(a.name);
   }catch(error){ui.notifications.error(a.name+" — "+error.message)}
  }
- if(completed.length)await ChatMessage.create({content:"<b>Long Rest</b> · "+foundry.utils.escapeHTML(completed.join(", "))+"<br>Daily abilities refreshed. Casters can prepare spells in Magic."});
+ if(completed.length)await postCard({content:"<b>Long Rest</b> · "+foundry.utils.escapeHTML(completed.join(", "))+"<br>Daily abilities refreshed. Casters can prepare spells in Magic."});
 }
 Hooks.on("getSceneControlButtons",controls=>{
  if(!game.user.isGM||!controls.tokens)return;

@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {itemArt as catalogArt} from "./magic-art.mjs";
 import {gearArt} from "./core-art.mjs";
 import {classLevel,classGroup} from "./core.mjs";
@@ -51,7 +52,7 @@ export async function requestScribe(a,id){
  if(!choice)return;
  const scribe={actor:a.id,id,cost,rank,time:game.time.worldTime,...choice};
  quote(a,scribe);
- return ChatMessage.create({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" requested a scroll of "+spell.name+" / "+cost+" gp / "+days+" day(s)"),flags:{[ns]:{scribe}}});
+ return postCard({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" requested a scroll of "+spell.name+" / "+cost+" gp / "+days+" day(s)"),flags:{[ns]:{scribe}}});
 }
 function quote(a,r){
  const v=inspect(a,r.id);
@@ -120,7 +121,7 @@ export async function scribe(r,user){
    await journal.unsetFlag(ns,flag);
    throw err;
   }
-  await roll.toMessage({whisper:[game.user.id],flavor:esc(summary+" / "+roll.total+" vs "+chance+"% / "+(success?"Success":"Faulty scroll - decide the mishap when read"))},{rollMode:"selfroll"});
+  await postRoll(roll,{whisper:[game.user.id],flavor:esc(summary+" / "+roll.total+" vs "+chance+"% / "+(success?"Success":"Faulty scroll - decide the mishap when read"))},{rollMode:"selfroll"});
   return "Scroll added to inventory / "+summary;
  });
 }
@@ -135,6 +136,6 @@ export function registerScribing(unable){
   let result;
   try{result=await scribe(structuredClone(req),msg.author)}
   catch(e){result="Scribing / "+e.message}
-  await ChatMessage.create({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
+  await postCard({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
  });
 }
