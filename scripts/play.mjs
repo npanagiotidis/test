@@ -29,7 +29,7 @@ import {recordDamage,watchSpell,spellWorked,cancelSpellReward} from "./action-xp
 import {trackSummon} from "./history.mjs";
 import {resolveTurning,holyWater,flask} from "./turning.mjs";
 import {deal} from "./damage.mjs";
-import {aimBreath,resolveBreath,breathDamage,monsterRound,morale,strikeEffect,applyStrike} from "./monster-auto.mjs";
+import {aimBreath,resolveBreath,breathDamage,monsterRound,morale,strikeEffect,effectOn,applyStrike} from "./monster-auto.mjs";
 import {planExtension,castingBlock,requirements,checkCasting,breakFocus,startCast,managedGrant,dispel,dispelTarget,pendingCast} from "./casting.mjs";
 import {resolveSpecial,dualMods} from "./maneuvers.mjs";
 import {treatMagic,setBleeding} from "./treatment.mjs";
@@ -37,7 +37,7 @@ import {caption,preview} from "./injuries.mjs";
 import {relocate} from "./load.mjs";
 import {publishSaves,registerSaves} from "./area-saves.mjs";
 import {areaTargets,areaShapes,compileRule,configureRule,ruleFor,stunDice} from "./automation.mjs";
-import {sequence,routineChoice} from "./monster.mjs";
+import {sequence,routineChoice,power} from "./monster.mjs";
 import {findMember,unable,movement,plan} from "./tactics.mjs";
 import {conditions,conditionRows,visual,matches,immobile,afraid,immune,afflict,validateCondition} from "./conditions.mjs";
 import {classLevel} from "./core.mjs";
@@ -95,7 +95,21 @@ async function remove(b,id){
 export function blocked(a){
  return a.type==="npc"&&isDead(a)||unable(findMember(a))||a.system.training.bedDays>0||immobile(a)||afraid(a);
 }
-const monsterApi=()=>({trim:trimSpells,kill:b=>markDeath(b,grant),save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat});
+const monsterApi=()=>({trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat});
+export const slay=(b,cause)=>markDeath(b,grant,false,cause);
+// Gaze and similar attacks: the GM targets the creatures affected. They do not use up the round's attack.
+export async function monsterPower(a,index){
+ requireThat(a.type==="npc"&&game.user===game.users.activeGM,"Active GM only.");
+ const row=power(a,index),source=visibleToken(a);
+ requireThat(!row.shape,"Declare area attacks like a breath weapon.");
+ requireThat(!blocked(a)&&a.system.resources.hitPoints.value>0,"Unable to act.");
+ const tokens=[...new Map(Array.from(game.user.targets).filter(t=>t.actor&&t.actor.uuid!==a.uuid).map(t=>[t.actor.uuid,t])).values()];
+ requireThat(tokens.length,"Target each creature affected by "+row.name+".");
+ const far=row.length&&source?tokens.filter(t=>distance(source,t)>row.length):[];
+ requireThat(!far.length,row.name+" reaches "+row.length+" ft. Out of range: "+far.map(t=>t.name).join(", "));
+ return tracked(a,tokens,row.name,()=>effectOn(a,tokens.map(t=>t.actor),row,monsterApi()));
+}
+export const usePower=(a,index)=>power(a,index).shape?dispatch(a,{name:"Attack",breath:true,power:index}):monsterPower(a,index);
 export async function monsterControl(a,cmd){
  requireThat(a.type==="npc"&&game.user===game.users.activeGM,"Active GM only.");
  return tracked(a,[],cmd,()=>cmd==="rally"?a.update({"system.monster.rout":""}):morale(a,monsterApi()));
@@ -424,7 +438,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  }
  const previewArea=area||conductive(a,action.name);
  if(previewArea&&submerged(a))checkWaterTarget(a,Array.from(game.user.targets)[0]);
- const targets=x.breath?await aimBreath(a):previewArea?await areaTargets(a,action.name,action.rank):attackTarget&&action.name==="Attack"?[attackTarget]:Array.from(game.user.targets);
+ const targets=x.breath?await aimBreath(a,undefined,x.power):previewArea?await areaTargets(a,action.name,action.rank):attackTarget&&action.name==="Attack"?[attackTarget]:Array.from(game.user.targets);
  if(!targets)return;
  if(action.name==="Cure Blindness or Deafness"){
   const condition=await foundry.applications.api.DialogV2.prompt({
@@ -500,7 +514,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(name==="Attack"&&x.breath){
   requireThat(game.user.id===author&&game.user.isGM&&!x.routine,"GM only.");
   const victims=[...new Map(tokens.map(t=>[t.actor.uuid,t.actor])).values()];
-  return await resolveBreath(a,victims,playView(a),monsterApi());
+  return await resolveBreath(a,victims,playView(a),monsterApi(),x.power);
  }
  if(name==="Attack"&&x.routine){
    requireThat(routineAllowed(a,author)&&tokens.length===1&&tokens[0].actor.uuid!==a.uuid,"GM: target one opponent.");

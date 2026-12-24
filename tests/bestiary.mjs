@@ -70,7 +70,7 @@ game.user=gm;
 await assert.rejects(setupBestiary(),/disconnect/);
 assert.equal(state,"creating");assert.equal(docs.length,40);
 await Promise.all([setupBestiary(),setupBestiary()]);
-assert.equal(state,"complete096");
+assert.equal(state,"complete110");
 assert.equal(folders.length,77);
 assert.equal(docs.length,data.length);
 assert.equal(new Set(docs.map(d=>d.flags[ns].bestiaryId)).size,docs.length);

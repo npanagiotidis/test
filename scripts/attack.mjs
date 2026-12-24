@@ -64,7 +64,8 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  let resolved=gear?profile(a,gear,b):null;
  const elementDice=elementalDice(gear,resolved?.ammo);
  let damage=a.system.training.transformed?a.system.training.formDamage:gear?resolved.damage:x.damageRoll;
- if(damage&&(typeof damage!=="string"||!validDamage(damage)))throw Error("Check damage dice before rolling.");
+ const touch=!!naturalName&&damage==="0";
+ if(damage&&!touch&&(typeof damage!=="string"||!validDamage(damage)))throw Error("Check damage dice before rolling.");
  if(!damage&&b)throw Error("Equip a weapon or enter damage dice in Combat.");
  const category=gear?.system.category==="Melee"&&gear.system.ranges&&x.projectile?"Thrown":gear?.system.category||x.weapon;
  const projectile=["Bow","Crossbow","Thrown","Sling"].includes(category)||x.projectile||x.enchanted||!!gear?.system.ranges&&category==="Other";
@@ -125,6 +126,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(intercepted)return;
  if(!hit)return;
  if(!damage)return ChatMessage.create({speaker,content:"No damage dice supplied."});
+ if(touch){chain.again=false;return !!b&&b.system.resources.hitPoints.max>0}
  let injury,damageMode=critical;
  const kind=weaponType(sourceWeapon,resolved?.ammo?.system);
  if(critical==="injury"&&b&&damageResult(b,1,kind).percent){

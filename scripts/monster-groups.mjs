@@ -1,5 +1,5 @@
 import {combatantLabel} from "./target-labels.mjs";
-import {isMonster,naturalSpeed,profiles,routineChoice} from "./monster.mjs";
+import {isMonster,naturalSpeed,profiles,powers,routineChoice} from "./monster.mjs";
 import {plan,unable} from "./tactics.mjs";
 import {route} from "./declarations.mjs";
 import {phase,targetToken} from "./battle-actions.mjs";
@@ -21,13 +21,14 @@ export function actions(a){
     const x={...base,routine:true,attackRow};
     const pick=routineChoice(a,x);
     add("#"+(attackRow+1)+" "+pick.label+" / "+row.damage,pick.speed,x);
-    if(rows.length>1)add("Full attack via #"+(attackRow+1)+" "+row.name,pick.speed,{...x,fullRoutine:true});
+    if(rows.length>1&&!row.alternate)add("Full attack via #"+(attackRow+1)+" "+row.name,pick.speed,{...x,fullRoutine:true});
    }
   }catch(e){ui.notifications.warn(esc(a.name+" - "+e.message))}
  }
  const w=worn(a,"weapon");
  if(w)add(w.name,a.system.combat.weaponSpeed,{...base});
  if(a.system.monster?.breathEnabled)add("Breath - confirm area",naturalSpeed(a),{...base,breath:true});
+ for(const [power,row] of powers(a).entries())if(row.shape)add(row.name+" - confirm area",naturalSpeed(a),{...base,breath:true,power});
  add("Parry",0,{...base,technique:"parry"},false);
  add("General action",0,{name:"Other",time:0,label:"General action"},false);
  return list;
@@ -64,7 +65,7 @@ export async function rollGroup(b,key,jobs){
    if(action.aim){
     const target=foe&&b.combatants.get(foe.id),token=target&&targetToken(target);
     if(!token||target.defeated||token.actor.uuid!==foe.uuid||token.actor.uuid===a.uuid)throw Error("Select another active token in the current scene.");
-    tokens=x.breath?await aimBreath(a,[token]):[token];
+    tokens=x.breath?await aimBreath(a,[token],x.power):[token];
     if(!tokens)throw Error("Area cancelled.");
    }
    if(!live(b,key)||!eligible(c))throw Error("Round or declaration changed.");

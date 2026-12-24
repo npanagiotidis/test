@@ -1,7 +1,8 @@
 import {fireWard} from "./potions.mjs";
 import {drainLevel} from "./energy.mjs";
 import {deal,damageResult,weaponType} from "./damage.mjs";
-import {isMonster,validDuration} from "./monster.mjs";
+import {isMonster,validDuration,power,durationRounds,durationLabel} from "./monster.mjs";
+import {envenom} from "./afflictions.mjs";
 import {tracked} from "./history.mjs";
 import {publishSaves} from "./area-saves.mjs";
 import {afflict,conditions,immune} from "./conditions.mjs";
@@ -25,18 +26,23 @@ export function immunity(b,weapon,ammo,natural=0,hasElements=false){
  if(!hasElements&&result.percent===0)return "Immune to "+result.label+" (0%)";
  return "";
 }
-export function breathPlan(a){
+export function breathPlan(a,index){
+ if(index!=null){
+  const row=power(a,index);
+  check(row.shape,"Choose an area attack.");
+  return {label:row.name,shape:row.shape,length:row.length,width:row.width,row};
+ }
  const m=a.system.monster;
- check(isMonster(a)&&m?.breathEnabled&&["cone","line","circle"].includes(m.breathShape),"Enable a breath weapon on this monster.");
+ check(isMonster(a)&&m?.breathEnabled&&["cone","line","circle","burst"].includes(m.breathShape),"Enable a breath weapon on this monster.");
  check(valid(m.breathDamage)&&m.breathLength>0&&m.breathWidth>0,"Check breath damage and dimensions.");
- return {damageType:m.breathType||"",shape:m.breathShape,length:m.breathLength,width:m.breathWidth,damage:m.breathDamage,mod:m.breathSave||0};
+ return {label:"Breath - "+m.breathShape,damageType:m.breathType||"",shape:m.breathShape,length:m.breathLength,width:m.breathWidth,damage:m.breathDamage,mod:m.breathSave||0};
 }
 function preview(p,o,t,scale){
  const g=new PIXI.Graphics(),angle=Math.atan2(t.y-o.y,t.x-o.x);
  const point=(d,w)=>({x:o.x+(d*Math.cos(angle)-w*Math.sin(angle))*scale,y:o.y+(d*Math.sin(angle)+w*Math.cos(angle))*scale});
  const points=[],w=p.width/2;
- if(p.shape==="circle"){
-  for(let i=0;i<64;i++){const r=Math.PI*i/32;points.push({x:t.x+p.length*scale*Math.cos(r),y:t.y+p.length*scale*Math.sin(r)})}
+ if(["circle","burst"].includes(p.shape)){
+  for(let i=0;i<64;i++){const r=Math.PI*i/32;points.push({x:o.x+p.length*scale*Math.cos(r),y:o.y+p.length*scale*Math.sin(r)})}
  }else{
   points.push(point(0,p.shape==="line"?w:0),point(p.length,w),point(p.length,-w));
   if(p.shape==="line")points.push(point(0,-w));
@@ -46,8 +52,8 @@ function preview(p,o,t,scale){
  else g.lineStyle(3,0xffbd66).beginFill(0xe47723,.35).drawPolygon(coords).endFill();
  canvas.stage.addChild(g);return g;
 }
-export async function aimBreath(a,aim=[...game.user.targets]){
- const p=breathPlan(a),scene=canvas.scene;
+export async function aimBreath(a,aim=[...game.user.targets],index=null){
+ const p=breathPlan(a,index),scene=canvas.scene;
  check(gm()&&canvas.ready&&aim.length===1,"Active GM: target one token to aim.");
  const active=a.getActiveTokens();
  const src=a.token?.object??canvas.tokens.controlled.find(t=>t.actor===a)??(active.length===1?active[0]:null);
@@ -56,20 +62,25 @@ export async function aimBreath(a,aim=[...game.user.targets]){
  const scale=grid.size/(grid.distance*feet);
  check(Number.isFinite(scale)&&scale>0,"Use a scene grid in feet, yards or meters.");
  const t=aim[0].center,o=p.shape==="circle"?t:src.center;
- const pool=canvas.tokens.placeables.filter(v=>v.actor&&v.actor.uuid!==a.uuid&&hp(v.actor).value>0&&contains(p.shape,o,t,v.center,p.length*scale,p.width*scale));
+ const pool=canvas.tokens.placeables.filter(v=>v.actor&&v.actor.uuid!==a.uuid&&hp(v.actor).value>0&&contains(p.shape==="burst"?"circle":p.shape,o,t,v.center,p.length*scale,p.width*scale));
  check(pool.length,"No living targets in the template.");
  const graphic=preview(p,o,t,scale);
  try{
-  const result=await foundry.applications.api.DialogV2.prompt({window:{title:"Breath - "+p.shape+" / "+p.damage},content:"<p>Token centers in 2D. Check walls, height, allies and hidden targets. Selection is locked on declaration.</p>"+pool.map((v,i)=>'<label><input type="checkbox" value="'+i+'" '+(v.document.hidden?'':'checked')+'>'+esc(v.name)+'</label><br>').join(""),rejectClose:false,ok:{label:"Use selected targets",callback:(_,btn)=>[...btn.form.querySelectorAll("input:checked")].map(el=>pool[el.value])}});
+  const result=await foundry.applications.api.DialogV2.prompt({window:{title:p.label+(p.damage?" / "+p.damage:"")},content:"<p>Token centers in 2D. Check walls, height, allies and hidden targets. Selection is locked on declaration.</p>"+pool.map((v,i)=>'<label><input type="checkbox" value="'+i+'" '+(v.document.hidden?'':'checked')+'>'+esc(v.name)+'</label><br>').join(""),rejectClose:false,ok:{label:"Use selected targets",callback:(_,btn)=>[...btn.form.querySelectorAll("input:checked")].map(el=>pool[el.value])}});
   if(!result)return null;
   check(result.length&&canvas.scene===scene&&result.every(v=>canvas.tokens.get(v.id)===v),"Check scene and targets.");
   return result;
  }finally{graphic.destroy()}
 }
-export async function resolveBreath(a,targets,schedule,api){
- const p=breathPlan(a);
+export async function resolveBreath(a,targets,schedule,api,index=null){
+ const p=breathPlan(a,index);
  check(gm()&&targets.length&&hp(a).value>0,"Active GM and living source required.");
  check(!schedule.combat||!schedule.used,"Action already used.");
+ if(p.row){
+  check(targets.every(b=>b!==a&&hp(b).max>0),"Check maximum HP on each target.");
+  if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":Math.max(1,schedule.maximum)});
+  return effectOn(a,targets,p.row,api);
+ }
  check(targets.every(b=>b!==a&&hp(b).max>0&&b.system.combat.saves.breath>0),"Check maximum HP and breath saves on each target.");
  const rolled=Math.max(0,await api.dice(a,p.damage,"Breath - "+p.shape)),requests=[];
  if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":Math.max(1,schedule.maximum)});
@@ -88,36 +99,80 @@ export async function breathDamage(a,b,dmg,ok,adjust,kind){
  const n=ok?Math.floor(dmg/2):dmg;
  return deal(a,b,n,kind,adjust,ok===false);
 }
-export async function strikeEffect(a,b,row,api){
- if(!row?.effect||hp(b).value<=0)return;
- const key=row.effect,cat=conditions[key]?.[3]??"paralyzation";
- const id=a.flags?.[ns]?.bestiaryId;
- if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")))return api.say(b,b.name+" - immune to disease");
- if(key==="paralyzed"&&["ghoul-0-0","ghoul-0-1"].includes(id)&&b.system.identity.race==="Elf")return api.say(b,b.name+" - immune to ghoul paralysis");
- if(immune(b,key,"natural"))return api.say(b,b.name+" - immune to "+key);
- if(row.allowSave&&b.hasPlayerOwner&&api.stats){
-  const {target,bonus}=api.stats(b,cat,row.saveMod);
-  if(!target)return whisper("Missing "+cat+" save for "+b.name+". Resolve "+key+" manually.");
-  return publishSaves(a,row.name+" - "+key,[{state:"pending",uuid:b.uuid,name:b.name,category:cat,target,bonus,risk:key+(row.durationRoll?" / "+row.durationRoll+(row.durationTurns?" turns":" rounds"):""),monsterStrike:row}]);
+const labels={death:"death",weaken:"strength halved"};
+const duration=row=>row.durationRoll?" / "+row.durationRoll+" "+durationLabel(row):"";
+const saveKey=row=>row.save||conditions[row.effect]?.[3]||"paralyzation";
+const gone=(b,api)=>hp(b).value<=0||!!api.isDead?.(b);
+// Reasons a creature ignores an attack before any saving throw.
+function unaffected(a,b,row){
+ const key=row.effect,id=a.flags?.[ns]?.bestiaryId;
+ if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")))return "disease";
+ if(key==="paralyzed"&&["ghoul-0-0","ghoul-0-1"].includes(id)&&b.system.identity.race==="Elf")return "ghoul paralysis";
+ if(key==="death"&&b.system.training.creature==="Undead")return "death effects";
+ if(immune(b,key,"natural"))return key;
+ return saveKey(row)==="poison"&&key!=="disease"&&immune(b,"poisoned","natural")?"poison":"";
+}
+export const strikeEffect=(a,b,row,api)=>row?.effect?effectOn(a,[b],row,api):undefined;
+export async function effectOn(a,targets,row,api){
+ const key=row.effect,cat=saveKey(row),text=labels[key]??key,requests=[];
+ for(const b of targets){
+  if(gone(b,api))continue;
+  const reason=unaffected(a,b,row);
+  if(reason){await api.say(b,b.name+" - immune to "+reason);continue}
+  if((row.chance??100)<100&&await api.dice(a,"1d100",row.name+" - "+row.chance+"% chance of "+text)>row.chance)continue;
+  if(row.allowSave&&b.hasPlayerOwner&&api.stats){
+   const {target,bonus}=api.stats(b,cat,row.saveMod);
+   if(!target){await whisper("Missing "+cat+" save for "+b.name+". Resolve "+text+" manually.");continue}
+   requests.push({state:"pending",uuid:b.uuid,name:b.name,category:cat,target,bonus,risk:text+duration(row),monsterStrike:row});
+   continue;
+  }
+  const ok=row.allowSave?await api.save(b,cat,row.saveMod):false;
+  if(ok!=null)await applyStrike(a,b,row,ok,api);
  }
- const ok=row.allowSave?await api.save(b,cat,row.saveMod):false;
- if(ok!=null)await applyStrike(a,b,row,ok,api);
+ if(requests.length)return publishSaves(a,row.name+" - "+text,requests);
+}
+async function onset(a,row,api){
+ if(!row.delayRoll)return 0;
+ const [dice,scale]=row.delayRoll.split("x");
+ return (dice.includes("d")?await api.dice(a,dice,row.name+" - onset in "+(scale?"turns":"rounds")):Number(dice))*Number(scale||1);
+}
+// Poison damage or death, now or after the onset. Characters carry the onset on their sheet.
+async function venom(a,b,row,damage,lethal,api){
+ const wait=["poisoned","death"].includes(row.effect)?await onset(a,row,api):0;
+ if(wait){
+  const poison=lethal?"death":damage+" poison damage";
+  if(b.type!=="character")return whisper(b.name+" - "+row.name+": "+poison+" in "+wait+" rounds. GM applies it.");
+  await envenom(b,row.name+" - "+a.name,wait,{damage:lethal?"0":damage,lethal});
+  return whisper(b.name+" - "+row.name+": "+poison+" in "+wait+" rounds unless the poison is neutralized.");
+ }
+ if(lethal){
+  await api.say(b,b.name+" - killed by "+row.name);
+  return api.kill(b,saveKey(row)==="poison"?"Poison":row.name);
+ }
+ const amount=damage.includes("d")?Math.max(0,await api.dice(a,damage,row.name)):Number(damage);
+ if(amount)await deal(a,b,amount,saveKey(row)==="poison"?"poison":"magic",api.adjust);
 }
 export async function applyStrike(a,b,row,ok,api){
- if(ok||hp(b).value<=0)return;
- const key=row.effect;
+ if(gone(b,api))return;
+ if(ok){
+  if((row.onSave??"0")!=="0")await venom(a,b,row,row.onSave,false,api);
+  return;
+ }
+ let key=row.effect;
+ if(key==="death")return venom(a,b,row,"0",true,api);
+ if(key==="poisoned"&&row.delayRoll)return venom(a,b,row,row.poisonDamage,false,api);
  if(row.durationRoll&&key!=="energy"){
   check(validDuration(row.durationRoll),"Invalid duration dice.");
-  const n=await api.dice(a,row.durationRoll,row.name+" - duration in "+(row.durationTurns?"turns":"rounds"));
-  row={...row,rounds:n*(row.durationTurns?10:1)};
+  const n=await api.dice(a,row.durationRoll,row.name+" - duration in "+durationLabel(row));
+  row={...row,rounds:Math.min(9999,durationRounds(n,row))};
  }
  if(Object.hasOwn(conditions,key)){
   await afflict(b,{key,rounds:row.rounds,mode:"none",source:"natural",bonus:row.saveMod,fail:row.poisonDamage,success:"0"},{saving:api.save,...api});
-  if(key==="paralyzed"&&!immune(b,key,"natural"))await api.interrupt(b);
+  if(["paralyzed","petrified","stunned","sleep","unconscious"].includes(key)&&!immune(b,key,"natural"))await api.interrupt(b);
   return;
  }
  if(key==="disease"){
-  const rot=["mummy-0-0","mummybog-0-0"].includes(a.flags?.[ns]?.bestiaryId);
+  const rot=["mummy-0-0","mummybog-0-0","mummgrea-0-0","snake-0-1"].includes(a.flags?.[ns]?.bestiaryId);
   await api.grant(a,b,"disease",(rot?"Mummy rot":"Disease")+" - "+a.name,[],row.rounds,"icons/svg/biohazard.svg",[],{mummyRot:rot});
   await api.say(b,b.name+(rot?" - mummy rot. Cure Wounds blocked. GM tracks progression.":" - diseased"));
   return;
@@ -127,16 +182,18 @@ export async function applyStrike(a,b,row,ok,api){
   if(b.system.training.creature==="Undead")return api.say(b,"Undead - unaffected.");
   return drainLevel(a,b,row.drain,api);
  }
+ const half=key==="weaken";
+ if(half)key="strength";
  const levels=key==="level";
  check(levels||["strength","dexterity","constitution","intelligence","wisdom","charisma"].includes(key),"Unknown drain.");
  const current=levels?b.system.identity.level:api.score(b,key);
- const amount=Math.max(0,Math.min(current-1,row.drain));
+ const amount=Math.max(0,Math.min(current-1,half?Math.floor(current/2):row.drain));
  if(amount){
   const changes=[{key:levels?"system.identity.level":"system.abilities."+key+".temporary",type:"add",value:String(-amount)}];
   if(levels)changes.push({key:"system.combat.thac0",type:"add",value:String(amount)});
   await api.grant(a,b,"drain-"+foundry.utils.randomID(),key+" drain -"+amount+" ("+a.name+")",changes,row.rounds);
  }
- await api.say(b,b.name+" - "+key+" drain -"+amount+(levels?" | THAC0 +"+amount+" | GM checks class, HD and spells":"")+(amount<row.drain?" | GM resolves drain below 1":""));
+ await api.say(b,b.name+" - "+key+" drain -"+amount+(levels?" | THAC0 +"+amount+" | GM checks class, HD and spells":"")+(!half&&amount<row.drain?" | GM resolves drain below 1":""));
 }
 export async function morale(a,api){
  const target=a.system.training.morale;

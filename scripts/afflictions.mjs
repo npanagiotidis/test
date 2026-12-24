@@ -33,6 +33,7 @@ export function validateIllness(d){
  check(["",...stats].includes(d.ability)&&["natural","magical","alchemical"].includes(d.source),"Check ability and source.");
  integer(d.delay,0,3650*86400);integer(d.interval,60,3650*86400);
  integer(d.cycles,0,9999);integer(d.penalty,0,25);
+ check(!d.lethal||d.kind==="poisoned"&&d.cycles===1,"Lethal poison needs a single interval.");
  check(!d.penalty||d.ability,"Select an ability for the penalty.");
  check(d.kind!=="ravenCurse"||d.trigger?.trim(),"Describe how the Ravenloft curse can be lifted.");
  return d;
@@ -54,6 +55,14 @@ export async function applyIllness(a,d){
  const plan={...d,start,next:start+d.interval,started:!waiting,done:0};
  await a.createEmbeddedDocuments("ActiveEffect",[{name:title(d,waiting),img:d.kind==="poisoned"?"icons/svg/poison.svg":"icons/svg/biohazard.svg",
   transfer:false,system:{changes:waiting?[]:changes(d)},flags:{[ns]:{kind:d.kind,affliction:plan}}}]);
+}
+// Monster poison with an onset. The damage or death lands once, after the given number of rounds.
+export async function envenom(a,name,rounds,{damage="0",lethal=false}={}){
+ const used=new Set(current(a).filter(e=>state(e).kind==="poisoned").map(e=>state(e).name));
+ let title=name.slice(0,64);
+ for(let n=2;used.has(title);n++)title=name.slice(0,64)+" #"+n;
+ const interval=60;
+ await applyIllness(a,{kind:"poisoned",name:title,source:"natural",delay:Math.max(0,rounds-1)*interval,interval,cycles:1,damage,ability:"",penalty:0,...(lethal?{lethal:true}:{})});
 }
 // First damage is one full interval after onset. One penalty per effect, even on multi-day jumps.
 export function progress(s,time){
@@ -81,6 +90,12 @@ export async function advanceIllness(a,time,api){
   const amount=await points(s.damage,count);
   // Reserve elapsed intervals before HP updates trigger more document hooks.
   await e.update({[path]:plan,...(!s.started?{name:title(s,false),"system.changes":changes(s)}:{})});
+  if(s.lethal&&finished){
+   await a.deleteEmbeddedDocuments("ActiveEffect",[e.id]);
+   await secret(a.name+" - "+s.name+" | The poison is fatal.");
+   await api.kill(a,"Poison");
+   return;
+  }
   if(amount){
    if(s.kind==="poisoned")await deal(a,a,amount,"poison",api.adjust);
    else await api.adjust(a,a,-amount);
@@ -208,7 +223,7 @@ export async function manageIllness(api){
   for(const e of current(a)){
    if(e.getFlag(ns,"ravenPause"))continue;
    const s=state(e),detail=a.name+" / "+s.name+" - "+(s.started?"next "+eta(s.next):"onset "+eta(s.start))+
-    " | "+s.done+"/"+(s.cycles||"unlimited")+" | "+s.damage+" dmg"+(s.penalty?" | "+s.ability+" -"+s.penalty:"")+(s.trigger?" | Lift: "+s.trigger:"");
+    " | "+s.done+"/"+(s.cycles||"unlimited")+" | "+s.damage+" dmg"+(s.lethal?" | fatal":"")+(s.penalty?" | "+s.ability+" -"+s.penalty:"")+(s.trigger?" | Lift: "+s.trigger:"");
    summary.push(detail);
    actions["e"+entries.length]="End "+a.name+" / "+s.name;
    entries.push({a,e});

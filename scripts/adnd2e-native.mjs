@@ -35,7 +35,7 @@ import {registerMagicItems} from "./magic-items.mjs";
 import {types as damageTypes,elements} from "./damage.mjs";
 import {registerCasting} from "./casting.mjs";
 import {registerBattlefield} from "./battlefield.mjs";
-import {dispatch,opportunityAttack,setSheetHP,adjust,illnessSave,blocked,trapHit} from "./play.mjs";
+import {dispatch,opportunityAttack,setSheetHP,adjust,illnessSave,blocked,trapHit,slay} from "./play.mjs";
 import {registerCriticals} from "./criticals.mjs";
 import {registerConditions} from "./condition-panel.mjs";
 import {conditions} from "./conditions.mjs";
@@ -155,6 +155,12 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
   }
 }
 
+// Shared by natural attacks and special attacks such as a gaze.
+const strikeEffects=()=>({
+ effect:text(),rounds:integer(1,{min:0,max:9999}),durationRoll:text(),durationTurns:new fields.BooleanField({initial:false}),durationUnit:text(),
+ save:text(),saveMod:integer(0,{min:-99,max:99}),allowSave:new fields.BooleanField({initial:true}),
+ poisonDamage:text("0"),onSave:text("0"),delayRoll:text(),chance:integer(100,{min:1,max:100}),drain:integer(1,{min:1,max:25})
+});
 class AdndNpcData extends AdndCharacterData {
  static defineSchema(){
   return {...super.defineSchema(),monster:new fields.SchemaField({
@@ -170,9 +176,11 @@ class AdndNpcData extends AdndCharacterData {
    bloodless:new fields.BooleanField({initial:false}),ignoreInjury:new fields.BooleanField({initial:false}),
    overrideXP:new fields.BooleanField({initial:false}),rollOnDrop:new fields.BooleanField({initial:false}),
    attacks:new fields.ArrayField(new fields.SchemaField({
-    durationRoll:text(),durationTurns:new fields.BooleanField({initial:false}),
-    poisonDamage:text("0"),allowSave:new fields.BooleanField({initial:true}),drain:integer(1,{min:1,max:25}),criticalKind:text(),criticalSize:text(),effect:text(),rounds:integer(1,{min:0,max:9999}),saveMod:integer(0,{min:-99,max:99}),
+    ...strikeEffects(),criticalKind:text(),criticalSize:text(),alternate:new fields.BooleanField({initial:false}),
     name:text("Natural attack"),speed:text(),damage:text("1d6"),count:integer(1,{min:1,max:12}),bonus:integer(0,{min:-50,max:50})
+   }),{initial:[]}),
+   powers:new fields.ArrayField(new fields.SchemaField({
+    ...strikeEffects(),name:text("Gaze"),shape:text(),length:integer(0,{min:0,max:5280}),width:integer(0,{min:0,max:500})
    }),{initial:[]}),special:text(),
    climate:text(),frequency:text(),organization:text(),activity:text(),diet:text(),intelligence:text(),treasure:text(),
    appearing:text(),movementModes:text(),sizeDetail:text(),moraleClass:text(),source:text(),reference:text(),variant:text(),
@@ -283,7 +291,7 @@ Hooks.once("init", () => {
   registerGear();
   registerLights();
   registerExploration();
-  registerIllness({adjust,isDead});
+  registerIllness({adjust,isDead,kill:slay});
   registerCombatLog();
   registerBattle();
   registerParty({features,blocked,trapHit,illnessSave,publishSaves,isDead,woundView,equipmentAC,setSheetHP});

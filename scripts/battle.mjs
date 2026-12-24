@@ -56,7 +56,8 @@ export function autoBattle(open){
  Hooks.on("canvasReady",()=>sync(game.combat));
 }
 import {readyPotion} from "./potions.mjs";
-import {dispatch,resolve,playView,warriorText} from "./play.mjs";
+import {powers,power} from "./monster.mjs";
+import {dispatch,usePower,resolve,playView,warriorText} from "./play.mjs";
 import {followedCombatant,movementLabel,targetReadout} from "./battle-hud.mjs";
 import {equipmentAC,worn} from "./items.mjs";
 import {magicView,spellAction} from "./magic.mjs";
@@ -98,6 +99,11 @@ function targetPicker(c){
  return '<select class="bb-pick" data-target-pick aria-label="Quick target" title="Select one target. Shift-click crosshairs for multiple targets."><option value="">Choose target...</option>'+
   options.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join("")+'</select>'+(options.some(o=>opponent(c,o.v))?button('cycle','Next Available Target','bb-cycle'):'');
 }
+// Area attacks are declared. A gaze can be used at any time against targeted creatures.
+function powerButtons(a,area){
+ if(!gm()||a.type!=="npc"||a.system.training.transformed)return "";
+ return powers(a).map((row,i)=>!!row.shape===area?button("power-"+i,row.name+(area?" / preview area":" / targeted creatures")):"").join("");
+}
 function controls(c,s,spell,potion,level){
  const a=c.actor,p=plan(c),h=a.system.resources.hitPoints,t=a.system.training;
  const w=worn(a,"weapon"),routine=a.type==="npc"&&a.system.monster?.attacks?.length&&!t.transformed;
@@ -118,6 +124,7 @@ function controls(c,s,spell,potion,level){
  const locked=declaredTargets(p);
  if(locked.length)html+='<p>Declared targets &middot; <b>'+esc(locked.join(", "))+'</b></p>';
  if(!s||c.defeated||unable(c))return html+'<p>'+esc(stance(c)||"No actions available")+'</p>';
+ html+=powerButtons(a,false);
  if(p)html+='<p class="bb-plan">'+esc(p.label)+' &middot; '+esc(p.status)+' &middot; Roll '+p.total+(p.delayed?' &middot; Delayed':'')+'</p>';
  if(p&&Number.isInteger(p.mod)&&Number.isInteger(p.total)){
   html+='<small class="bb-roll">d10 '+(p.total-p.mod)+' &nbsp; '+(p.mod<0?"-":"+")+' '+Math.abs(p.mod)+' modifier &nbsp; = '+p.total+' &middot; Speed / time '+p.speed+'</small>';
@@ -147,6 +154,7 @@ function controls(c,s,spell,potion,level){
   if(options.length)html+='<div class="bb-spell"><select data-routine aria-label="Natural attack and initiative">'+options.map((o,i)=>'<option value="'+i+'">'+esc(o.label)+'</option>').join("")+'</select>'+button("routine","Roll initiative","bb-main")+'</div>';
  }
  if(gm()&&a.type==="npc"&&a.system.monster?.breathEnabled&&!t.transformed)html+=button("breath","Breath weapon / preview area");
+ html+=powerButtons(a,true);
  const actions=quickActions(a);
  if(a.type==="character"&&actions.includes("Charge")&&movement(a)>0)html+=button("moveAttack","Move & Attack · MV "+movement(a)/2);
  if(actions.length)html+='<div class="bb-actions bb-tactics">'+actions.map(k=>button(k,k)).join("")+'</div>';
@@ -307,6 +315,10 @@ export function registerBattle(){
        if(!gm()||game.combat!==b||phase(b)?.key!==s.key||p?.status!=="pending"||p.stamp!==root.dataset.stamp||(cmd==="clear"?!phase(b).open:phase(b).open||b.combatant!==c))throw Error("Action changed.");
        await c.update({...(phase(b).open?{initiative:null}:{}),["flags."+ns+".plan"]:null},{turnEvents:false});
       });
+     }
+     if(gm()&&/^power-\d$/.test(cmd)&&s&&!c.defeated&&!unable(c)){
+      const index=Number(cmd.slice(6));
+      if(!power(a,index).shape||s.open&&!plan(c))return await usePower(a,index);
      }
      if(!s||c.defeated||unable(c)||s.open&&plan(c)||!s.open&&cmd!=="attack")return;
      if(cmd==="repeat"){

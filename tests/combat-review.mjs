@@ -45,7 +45,7 @@ for(const r of data.filter(r=>r.world!=="ravenloft")){
   assert.equal(reviewFor(copy).options.length,0);
  }
 }
-assert.equal(profiles,18);assert.equal(alternatives,21);
+assert.equal(profiles,14);assert.equal(alternatives,17);
 const fog=get("zomfog"),wood=get("quicwood");
 for(const [a,values,start,key] of [[fog,[1400,2000,2000,3000,4000],6,"system.monster.xp"],[wood,[15,15,13,13,11,11],5,"system.combat.thac0"]]){
  a.system.training.hd=start-1;
