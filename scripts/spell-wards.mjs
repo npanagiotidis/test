@@ -1,6 +1,6 @@
 // Protections checked while an attack, gaze or energy drain is resolved.
 import {conjuredEffect,undead} from "./conjured.mjs";
-import {fourthEffect} from "./fourth-circle.mjs";
+import {fourthEffect,enclosed} from "./fourth-circle.mjs";
 import {innateMR} from "./core.mjs";
 import {score} from "./abilities.mjs";
 import {deal} from "./damage.mjs";
@@ -9,7 +9,6 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 const esc=v=>foundry.utils.escapeHTML(String(v));
 const hd=b=>b.system.training.hd||b.system.identity.level||0;
 const flag=(e,k)=>e?.getFlag(ns,k);
-const sphere="Otiluke's Resilient Sphere";
 let save;
 export const connectWards=saving=>{save=saving};
 
@@ -18,6 +17,14 @@ const animal=b=>{
  if(b.type!=="npc"||undead(b))return false;
  return text?/^(?:animal|semi)/i.test(text):["Bird","Mammal","Reptile"].includes(b.system.training.creature)&&score(b,"intelligence")<6;
 };
+const text=b=>[b.name,b.system.identity.race,b.system.training.creature].filter(Boolean).join(" / ");
+export const vegetable=b=>!undead(b)&&/\b(?:plants?|fung(?:us|i)|mold(?:ling|man)?|treant|tree|myconid|shambling mound|quickwood|viper vine|thornslinger|thorny|bloodthorn)\b/i.test(text(b));
+// Living flesh of any kind. Undead, conjured creatures, constructs, elementals and plants are not stopped.
+const fleshly=b=>!undead(b)&&!vegetable(b)&&b.system.training.summoned!=="Yes"&&!/\b(?:golem|elemental|automaton|animated|extraplanar|construct|ooze|slime|pudding)\b/i.test(text(b));
+// The spell on a, when b is the one who cast it.
+const castBy=(a,b,name)=>{const e=fourthEffect(a,name);return e&&flag(e,"spellCast")?.caster===b.uuid?e:null};
+const hands=["Bigby's Interposing Hand","Bigby's Forceful Hand"];
+export const handCover=(a,b)=>b&&hands.some(name=>castBy(a,b,name))?-4:0;
 async function resist(a,e){
  const tested=flag(e,"tested")??[],old=tested.find(row=>row[0]===a.uuid);
  if(old)return old[1];
@@ -27,13 +34,20 @@ async function resist(a,e){
  return ok;
 }
 // Runs before the attack roll. A returned text means that no attack is made.
-export async function attackBarred(a,b){
+export async function attackBarred(a,b,melee=true){
  if(fourthEffect(a,"Wraithform"))throw Error("Wraithform prevents attacks. End the spell first.");
- if(fourthEffect(a,sphere))throw Error("Nothing passes out of the sphere.");
+ if(enclosed(a))throw Error("Nothing passes out of the sphere.");
  if(!b)return "";
- if(fourthEffect(b,sphere))return b.name+" is enclosed in a sphere. Attacks cannot pass.";
+ if(enclosed(b))return b.name+" is enclosed in a sphere. Attacks cannot pass.";
  if(undead(a)&&fourthEffect(b,"Wraithform"))return a.name+" ignores the wraithlike form.";
  if(animal(a)&&fourthEffect(b,"Invisibility to Animals"))return a.name+" cannot perceive "+b.name+".";
+ if(castBy(a,b,"Control Undead"))return a.name+" is controlled and cannot attack "+b.name+".";
+ if(melee&&a!==b){
+  if(castBy(a,b,"Repulsion"))return a.name+" is driven away and cannot reach "+b.name+".";
+  if(flag(castBy(a,b,"Bigby's Forceful Hand"),"hand")==="pushed")return a.name+" is pushed away by the hand and cannot reach "+b.name+".";
+  if(fourthEffect(b,"Anti-Animal Shell")&&fleshly(a))return a.name+" cannot pass the Anti-Animal Shell.";
+  if(fourthEffect(b,"Anti-Plant Shell")&&vegetable(a))return a.name+" cannot pass the Anti-Plant Shell.";
+ }
  const veil=undead(a)&&fourthEffect(b,"Invisibility to Undead");
  if(veil&&(hd(a)<=4||!await resist(a,veil)))return a.name+" cannot perceive "+b.name+".";
  const ward=fourthEffect(b,"Sanctuary");
@@ -43,8 +57,9 @@ export async function attackBarred(a,b){
 // Attacking ends the caster's own concealment.
 export const endsOnAttack=e=>e.active&&["Invisibility","Sanctuary","Invisibility to Animals","Invisibility to Undead"].includes(flag(e,"kind"));
 export function wraithImmune(a,b,weapon,ammo,natural){
- if(!fourthEffect(b,"Wraithform"))return "";
- return Math.max(weapon?.magicBonus||0,ammo?.magicBonus||0,natural?a.system.monster?.naturalMagic||0:0)>0?"":"Wraithform, magical weapon required";
+ const form=["Wraithform","Wind Walk"].find(k=>fourthEffect(b,k));
+ if(!form)return "";
+ return Math.max(weapon?.magicBonus||0,ammo?.magicBonus||0,natural?a.system.monster?.naturalMagic||0:0)>0?"":form+", magical weapon required";
 }
 // Magic resistance is checked once, on the hammer's first strike. True when the spell is lost.
 export async function hammerResisted(a,b,weapon){

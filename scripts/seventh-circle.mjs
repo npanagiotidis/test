@@ -8,9 +8,9 @@ export function installSeventh(add){
  const w=(...args)=>add("wizard",...args),p=(...args)=>add("priest",...args);
  const save={save:"negate"},record={mode:"record"};
  w("Banishment","many","GM checks plane, named creatures, components and banishment.",0,0,{...record,...save});
- w("Bigby's Grasping Hand","self","GM places the hand, checks grasp and tracks its HP.",0,1,{time:7});
- w("Charm Plants","many","GM verifies intelligent plant targets and resolves commands.",0,0,save);
- w("Control Undead","many","Choose nearest first. GM issues commands within hearing range.",0,1,{...save,durationDie:"3d4"});
+ w("Bigby's Grasping Hand","single","Choose the foe and its weight. Holds or slows it. GM tracks the hand's HP.",0,1,{time:7});
+ w("Charm Plants","many","Intelligent plants only. GM resolves commands.",0,0,{...save,mod:-4});
+ w("Control Undead","many","Choose nearest first. Controlled undead cannot attack the caster. GM issues commands within hearing range.",0,1,{...save,durationDie:"3d4"});
  w("Delayed Blast Fireball","many","Choose immediate or delayed explosion. Save for half.",0,0,{mode:"damage",damageType:"fire",value:"@leveld6+@level",cap:10,save:"half",shared:true});
  w("Drawmij's Instant Summons","self","GM checks the marked item, possession and planar distance.",0,0,record);
  w("Duo-Dimension","self","GM checks facing, concealment and damage from the exposed side.",3,1);
@@ -19,15 +19,15 @@ export function installSeventh(add){
  w("Limited Wish","self","GM resolves the request, limits and aging.",0,0,record);
  w("Mass Invisibility","many","GM checks group boundaries. Attacking ends individual invisibility.",0,0,{time:7});
  w("Mordenkainen's Magnificent Mansion","self","GM places the entrance and checks access.",0,60);
- w("Mordenkainen's Sword","self","GM resolves the sword's attacks and checks concentration.",0,1);
+ w("Mordenkainen's Sword","self","Attack normally with the sword while concentrating. Hits on 19 or 20.",0,1);
  w("Phase Door","self","GM tracks uses and passage through the selected wall.",0,0,record);
  w("Prismatic Spray","many","Roll rays per creature. GM resolves insanity and planar travel.",0,0,save);
  w("Reverse Gravity","many","GM moves loose objects and creatures and resolves falls.",0,1);
  w("Sequester","one","GM checks consent, suspended animation and concealment.",7,1,{unit:1440});
  w("Shadow Walk","many","GM checks linked travelers, shadows and destination.",0,60);
  w("Simulacrum","self","GM creates the duplicate and handles further enchantments.",0,0,record);
- w("Spell Turning","self","GM privately tracks capacity and resolves eligible reflections.",0,3);
- w("Statue","one","GM checks transformations, durability and exceptional risks.",0,60);
+ w("Spell Turning","self","Single-target spells rebound until the hidden capacity is spent. GM divides partial results and checks touch and area spells.",0,3);
+ w("Statue","one","Rolls the risk of the first change. GM checks damage to the stone form.",0,60);
  w("Teleport Without Error","self","GM verifies destination, plane and weight and moves tokens.",0,0,record);
  w("Vanish","self","GM resolves the item's destination and recovery.",0,0,record);
  w("Vision","self","Private guidance roll. GM applies offering modifiers and reveals the result.",0,0,record);
@@ -48,7 +48,7 @@ export function installSeventh(add){
  p("Sunray","many","First beam. GM handles subsequent beams, sunlight vulnerabilities and infravision loss.",1,0,{...save,durationDie:"1d4"});
  p("Symbol","many","GM selects viewers of the completed symbol and tracks later exposure.",0,10,save);
  p("Transmute Metal to Wood","self","GM checks eligible metal, magical items and item saves.",0,0,record);
- p("Wind Walk","many","Vapor form blocks casting. GM handles speed, weapons and physical form.",0,60);
+ p("Wind Walk","many","Vapor form blocks casting. Only magical weapons hit. GM handles speed and physical form.",0,60);
 }
 export function prepareSeventh(r,targets,rank,a){
  const name=r.second,n=targets.length,hd=b=>Number(b.system.training.hd||b.system.identity.level);

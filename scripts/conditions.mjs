@@ -19,7 +19,7 @@ export function matches(e,key){
 }
 export function immobile(a){
 
- return incapacitated(a)||a.effects.some(e=>e.active&&e.getFlag?.(ns,"kind")==="Tasha's Uncontrollable Hideous Laughter"&&[1,2].includes(e.getFlag(ns,"pulse"))||["Temporal Stasis","Imprisonment","Maze","Trap the Soul","Otto's Irresistible Dance","Symbol - Sleep","Hypnotic Pattern","Rainbow Pattern","Enthrall","Feign Death","sleep","asleep","unconscious","paralyzed","stunned","petrified","dead","shockDeath"].some(k=>matches(e,k)));
+ return incapacitated(a)||a.effects.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"held")===true||e.active&&e.getFlag?.(ns,"kind")==="Tasha's Uncontrollable Hideous Laughter"&&[1,2].includes(e.getFlag(ns,"pulse"))||["Temporal Stasis","Imprisonment","Maze","Trap the Soul","Otto's Irresistible Dance","Symbol - Sleep","Hypnotic Pattern","Rainbow Pattern","Enthrall","Feign Death","sleep","asleep","unconscious","paralyzed","stunned","petrified","dead","shockDeath"].some(k=>matches(e,k)));
 }
 export function afraid(a){return a.effects.some(e=>matches(e,"frightened"))}
 export function immune(a,key,source){

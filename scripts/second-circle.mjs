@@ -92,6 +92,8 @@ export function checkSecond(r,targets,rank,a){
  if(r.second==="Snake Charm"&&targets.reduce((sum,b)=>sum+b.system.resources.hitPoints.value,0)>a.system.resources.hitPoints.value)throw Error("The snakes exceed your HP limit.");
  if(r.second.startsWith("Tasha")&&n>Math.max(1,Math.floor(rank/3)))throw Error("One target per three caster levels.");
 }
+// Saves against Leomund's Lamentable Belaborment depend on the listener's wits.
+export const talkBonus=int=>int<8?-1:int<11?0:int<15?1:2;
 export function secondTarget(r,b,count){
  const name=r.second,int=score(b,"intelligence"),id=b.system.identity,hd=b.system.training.hd||id.level;
  const rule={...r};
@@ -100,6 +102,10 @@ export function secondTarget(r,b,count){
  if(name==="Hold Animal"||name==="Hold Plant")rule.mod+=[0,-4,-2,-1,0][count];
  if(name==="Control Undead"&&hd<=3)rule.save="";
  if(name==="Hold Undead"&&/\b(skeletons?|zombies?|ghouls?)\b/i.test(b.name))rule.save="";
+ if(name==="Leomund's Lamentable Belaborment"){
+  if(int<3){rule.save="";rule.unmoved=true}
+  else rule.mod+=talkBonus(int);
+ }
  if(name==="Mass Suggestion")rule.mod-=count===1?4:1;
  if(name==="Eyebite"){
   if(b.system.training.creature==="Undead")return null;

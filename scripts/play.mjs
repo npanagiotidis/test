@@ -4,11 +4,11 @@ import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
 import {inSilence} from "./casting.mjs";
 import {prepareSixth,deathPlan} from "./sixth-circle.mjs";
 import {prepareFifth,arrival,cloudBand} from "./fifth-circle.mjs";
-import {fourthEffect,confusionAction} from "./fourth-circle.mjs";
+import {fourthEffect,enclosed,confusionAction} from "./fourth-circle.mjs";
 import {fireBonus} from "./third-circle.mjs";
 import {checkSecond,secondTarget,choices,strengthDie,warded,pulseDice} from "./second-circle.mjs";
 import {firstRule,checkFirst,colorResult,needsFirstSave} from "./first-circle.mjs";
-import {connectSpellEffects,spellVariants,prepareEffects,applyEffect,effectData,pulseEffect,boltCount} from "./spell-effects.mjs";
+import {connectSpellEffects,spellVariants,prepareEffects,applyEffect,effectData,pulseEffect,boltCount,turnSpell,transformedTHAC0} from "./spell-effects.mjs";
 import {drainWarded,connectWards} from "./spell-wards.mjs";
 import {logEvent} from "./combat-log.mjs";
 import {resolveOdor} from "./raven-encounters.mjs";
@@ -188,7 +188,7 @@ export function setSheetHP(a,value){
  });
 }
 export async function adjust(a,b,amount,source=""){
- if(amount<0&&active(b,"Otiluke's Resilient Sphere"))return say(a,b.name+" - the sphere stops all damage.");
+ if(amount<0&&enclosed(b))return say(a,b.name+" - the sphere stops all damage.");
  if(amount<0&&active(b,"Feign Death"))amount=Math.ceil(amount/2)||0;
  if(active(b,"Temporal Stasis")||active(b,"Imprisonment"))return say(a,b.name+" - suspended animation, HP unchanged.");
  const returning=source==="regen"&&amount>0&&regeneratingDeath(b);
@@ -251,7 +251,7 @@ export async function adjust(a,b,amount,source=""){
  if(delta<0)recordDamage(a,b,previous,b.system.resources.hitPoints.value);
  if(delta)await reconcileHP(b,previous,grant,markDeath,game.combat,game.combat?.round,healing?.full);
  if(healing?.full)await say(b,"Heal - shock cleared. Lost spells remain unprepared.");
- if(delta<0||absorbed){await interrupt(b);await breakFocus(b,"Concentration broken by damage");await remove(b,"sleep");for(const trance of ["Hypnotic Pattern","Rainbow Pattern","Enthrall"])if(active(b,trance))await clear(b,trance)}
+ if(delta<0||absorbed){await interrupt(b);await breakFocus(b,"Concentration broken by damage");await remove(b,"sleep");for(const trance of ["Hypnotic Pattern","Rainbow Pattern","Enthrall","Leomund's Lamentable Belaborment","Belaborment - lament"])if(active(b,trance))await clear(b,trance)}
  await say(a,b.name+" · HP "+(delta>=0?"+":"")+delta);
 }
 const cures={"Cure Light Wounds":"1d8","Cure Serious Wounds":"2d8+1","Cure Critical Wounds":"3d8+3","Heal":null};
@@ -607,7 +607,6 @@ export async function resolve(a,x,tokens,author=game.user.id){
    custom.variant=x.variant;
   }
   custom.anyLevel=action.kind!=="wizard";
-  prepareEffects(custom,targets,rank,a);
  }
  if(custom?.second){
   checkSecond(custom,targets,rank,a);
@@ -623,6 +622,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   prepareEighth(custom,targets,rank);
   if(custom.second==="Power Word, Kill")checkKill(targets,custom.variant);
  }
+ if(custom?.first||custom?.second)prepareEffects(custom,targets,rank,a);
  const underwaterBlock=waterBlock(a,name,"",custom?.mode==="damage"?custom.damageType:areaRule?.element);
  requireThat(!underwaterBlock,underwaterBlock);
  if(name==="Power Word, Stun")requireThat(h.max>0,"Set the target HP first.");
@@ -770,6 +770,12 @@ export async function resolve(a,x,tokens,author=game.user.id){
   await cureHidden(b);await remove(b,"disease");await a.update({"system.training.weekly":t.weekly+1});
   return await say(a,b.name+" · disease cured");
  }
+ if(targets.length===1&&(x.id||x.innate)&&fourthEffect(targets[0],"Spell Turning")){
+  const struck=await turnSpell(a,targets[0],action,custom,{dice,say});
+  if(struck==="none")return;
+  if(struck==="caster")targets[0]=a;
+  if(struck==="both")targets.push(a);
+ }
  if(name==="Sleep"){
   let pool=await dice(a,"2d4","Sleep · Hit Dice");
   for(const v of targets.sort((v,w)=>hd(v)-hd(w))){
@@ -809,9 +815,10 @@ export async function resolve(a,x,tokens,author=game.user.id){
  }
  if(custom?.second==="Vision"||custom?.second==="Spell Turning"){
   const vision=name==="Vision",roll=await new Roll(vision?"2d6":"1d4+6").evaluate();
-  const result=vision?(roll.total<=6?"Service demanded":roll.total<=9?"Minor vision":"Vision granted"):"Spell levels available. GM tracks use.";
+  const result=vision?(roll.total<=6?"Service demanded":roll.total<=9?"Minor vision":"Vision granted"):"Spell levels available. Used up automatically.";
   await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+result},{messageMode:"blindroll"});
   if(vision)return;
+  custom.turning=roll.total;
  }
 
  if(deaths){
@@ -1373,7 +1380,7 @@ async function firstEffect(a,b,action,r,save,guard,grantSpell){
  return report((r.rounds?r.rounds+" rounds. ":"")+r.note);
 }
 
-const effectTools=(b,mark,report)=>({mark,report,dice,relocate,grantSlow:async rounds=>{
+const effectTools=(b,mark,report)=>({mark,report,dice,relocate,kill:slay,grantSlow:async rounds=>{
  if(protectedBy(b,"free"))return say(b,b.name+" - Free Action prevents slowing.");
  if(active(b,"Haste"))return clear(b,"Haste");
  await mark("Slow",[add("training.attack",-4),add("combat.armorClass",4),{...add("resources.movement",0.5,"multiply"),priority:100}],rounds);
@@ -1565,7 +1572,7 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
  }
  if(name==="Tenser's Transformation"){
   extra.temporary=b.system.resources.hitPoints.value;
-  changes.push(add("combat.armorClass",-Math.min(4,Math.max(0,b.system.combat.armorClass+10))));
+  changes.push(add("combat.armorClass",-Math.min(4,Math.max(0,b.system.combat.armorClass+10))),add("combat.thac0",transformedTHAC0(b,rank)));
  }
  if(name==="Control Weather")note="Area "+await dice(a,"4d4",name+" - area")+" square miles. Onset in "+await dice(a,"1d4",name+" - onset")+" turns.";
  if(name==="Mass Suggestion")kind="charm";
@@ -1584,7 +1591,7 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
   kind="disease";
   changes.push(...["strength","dexterity","charisma"].map(k=>add("abilities."+k+".temporary",-2)),add("training.attack",-2));
  }
- if(name==="Domination")kind="charm";
+ if(["Domination","Demand","Charm Plants"].includes(name))kind="charm";
  if(name==="Shadow Door")kind="Invisibility";
  if(name==="Moonbeam")changes.push(override("token.light.bright",5));
  if(name==="Confusion"||name==="Chaos"){
@@ -1737,7 +1744,7 @@ export async function advanceSpellDamage(b,e,cast){
   if(cast.name==="Blink")await e.setFlag(ns,"pulse",limit-1);
   for(let step=e.getFlag(ns,"pulse")+1;step<=limit;step++){
    if(cast.name==="Phantasmal Killer"&&isDead(b)){await e.delete();break}
-   if(await pulseEffect(b,e,cast,step,{dice,say,kill:slay})){
+   if(await pulseEffect(b,e,cast,step,{dice,say,kill:slay,mark:(kind,rounds,extra={})=>grant(caster,b,kind,kind,[],rounds,undefined,[],extra)})){
     if(!b.effects.some(v=>v.id===e.id))break;
     await e.setFlag(ns,"pulse",step);
     continue;

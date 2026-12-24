@@ -1,4 +1,4 @@
-import {fourthEffect} from "./fourth-circle.mjs";
+import {fourthEffect,enclosed} from "./fourth-circle.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {innateMR,classLevel} from "./core.mjs";
 import {wisdom,intelligence,score} from "./abilities.mjs";
@@ -28,7 +28,7 @@ export function immunityReason(a,b,spell,custom){
  if(name==="maze"&&/minotaur/i.test([b.name,b.system.identity.race,t.creature].join(" ")))return "Minotaur";
  const immunity=fourthEffect(b,"Spell Immunity")?.getFlag("adnd2e-native","spellName");
  if(immunity&&level>0&&level<=4&&matches([key(immunity)]))return "Spell Immunity";
- if(level>0&&a!==b&&!["dispel magic","disintegrate"].includes(name)&&[a,b].some(v=>fourthEffect(v,"Otiluke's Resilient Sphere")))return "Otiluke's Resilient Sphere";
+ if(level>0&&a!==b&&!["dispel magic","disintegrate"].includes(name)&&(enclosed(b)||enclosed(a)))return enclosed(b)||enclosed(a);
  if(level>0&&fourthEffect(b,"Anti-Magic Shell"))return "Anti-Magic Shell";
  if(level>0&&level<=4&&a!==b&&name!=="dispel magic"&&fourthEffect(b,"Globe of Invulnerability"))return "Globe of Invulnerability";
  if(name==="mass suggestion"&&t.creature==="Undead")return "undead";

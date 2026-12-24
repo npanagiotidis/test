@@ -1,6 +1,7 @@
-// Low-level spells that act on their own instead of only showing a timer.
-import {conjures,conjure,conjuredEffect,undead} from "./conjured.mjs";
+// Spells that act on their own instead of only showing a timer.
+import {conjures,conjure,conjuredEffect,undead,fighterTHAC0} from "./conjured.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
+import {talkBonus} from "./second-circle.mjs";
 import {score} from "./abilities.mjs";
 import {worn} from "./items.mjs";
 import {removable} from "./magic-items.mjs";
@@ -13,14 +14,22 @@ const hd=b=>b.system.training.hd||b.system.identity.level||0;
 const flag=(e,k)=>e?.getFlag(ns,k);
 const say=(a,text,whisper)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text),...(whisper?{whisper}:{})});
 
+const heldBy={
+ "Bigby's Interposing Hand":["Under 2,000 lb","2,000 lb or more"],
+ "Bigby's Forceful Hand":["Up to 500 lb","Up to 2,000 lb","Heavier"],
+ "Bigby's Grasping Hand":["Up to 1,000 lb","Up to 4,000 lb","Up to 16,000 lb"]
+};
 export const spellVariants={
+ ...heldBy,
  "Endure Heat/Endure Cold":["Heat","Cold"],
  "Flame Arrow":["Fiery bolts","Flaming missiles"]
 };
 // Names shown as "Automatic effect" in the spell lists.
 const automaticEffects=new Set(["Detect Evil","Detect Undead","Detect Invisibility","Detect Charm","Flame Blade","Produce Flame","Spiritual Hammer","Melf's Minute Meteors",
  "Flame Arrow","Enchanted Weapon","Sanctuary","Invisibility to Animals","Invisibility to Undead","Wraithform","Otiluke's Resilient Sphere","Feign Death","Negative Plane Protection",
- "Endure Heat/Endure Cold","Gaze Reflection","Blink","Levitate","Fumble","Phantasmal Killer","Enervation","Enthrall","Rainbow Pattern","Non-Detection"]);
+ "Endure Heat/Endure Cold","Gaze Reflection","Blink","Levitate","Fumble","Phantasmal Killer","Enervation","Enthrall","Rainbow Pattern","Non-Detection",
+ ...Object.keys(heldBy),"Leomund's Lamentable Belaborment","Rainbow","Fire Seeds","Repulsion","Tenser's Transformation","Anti-Animal Shell","Anti-Plant Shell",
+ "Mordenkainen's Sword","Charm Plants","Control Undead","Spell Turning","Statue","Demand","Otiluke's Telekinetic Sphere","Sink"]);
 export const actsAlone=rule=>automaticEffects.has(rule?.first||rule?.second);
 
 let save;
@@ -42,7 +51,8 @@ export function prepareEffects(rule,targets,rank,a){
   check(weapon?.id&&!weapon.conjured,targets[0].name+" needs an equipped weapon.");
   check((weapon.system.magicBonus??0)<=2,"The combined weapon bonus cannot exceed +3.");
  }
- if(conjures(name)){
+ if(heldBy[name]||["Repulsion","Leomund's Lamentable Belaborment"].includes(name))check(!targets.some(b=>b.uuid===a.uuid),"Choose an opponent.");
+ if(conjures(name,rule.variant)){
   const weapon=worn(a,"weapon");
   if(weapon&&!weapon.conjured)removable(weapon);
  }
@@ -86,7 +96,7 @@ async function scan(a,name,rank,kind){
 }
 
 // Returns true when the spell is fully handled here.
-export async function applyEffect(a,b,action,rule,{mark,report,dice,relocate,grantSlow}){
+export async function applyEffect(a,b,action,rule,{mark,report,dice,relocate,grantSlow,kill}){
  const {name,rank}=action;
  if(Object.hasOwn(scans,name)){
   await mark(name,[],rule.rounds);
@@ -94,7 +104,7 @@ export async function applyEffect(a,b,action,rule,{mark,report,dice,relocate,gra
   await report((rule.rounds?rule.rounds+" rounds. ":"")+"The GM has the result.");
   return true;
  }
- if(conjures(name)){
+ if(conjures(name,rule.variant)){
   const own=a.items.find(i=>i.type==="weapon"&&i.system.equipped);
   if(own)await a.updateEmbeddedDocuments("Item",[{_id:own.id,"system.equipped":false}]);
   const previous=conjuredEffect(a);
@@ -102,6 +112,34 @@ export async function applyEffect(a,b,action,rule,{mark,report,dice,relocate,gra
   const data=conjure(name,rank);
   await mark(name,[],rule.rounds,{conjured:data});
   await report((rule.rounds?rule.rounds+" rounds. ":"")+(data.uses?data.uses+" to throw. ":"")+"Use the normal Attack. Equip a weapon to stop using it, unequip to resume."+(own?" "+own.name+" was put away.":""));
+  return true;
+ }
+ if(heldBy[name]){
+  const size=heldBy[name].indexOf(rule.variant),hp=a.system.resources.hitPoints.max,strong=name!=="Bigby's Interposing Hand";
+  const move=strong?[0,1,0.5][size]:size?null:0.5;
+  const changes=move==null?[]:[{key:"system.resources.movement",type:move===0.5?"multiply":"override",value:String(move),priority:100}];
+  const state=!strong||size?"slowed":name==="Bigby's Forceful Hand"?"pushed":"grasped";
+  if(state==="pushed")changes.length=0;
+  await mark(name,changes,rule.rounds,{hand:state,...(state==="grasped"?{held:true}:{})});
+  await report({slowed:move==null?"Too heavy to slow.":move===1?"Slowed to 10 ft per round.":"Half movement.",pushed:"Pushed away, no melee against the caster.",grasped:"Held motionless."}[state]+" "+rule.rounds+" rounds. The hand has AC 0 and "+hp+" HP. End the spell when it is destroyed."+(name==="Bigby's Grasping Hand"?"":" Cover for the caster (-4) is applied to this foe's attacks."));
+  return true;
+ }
+ if(name==="Statue"){
+  const roll=await dice(b,"1d100","Statue - 82 or less after subtracting CON "+score(b,"constitution"));
+  if(roll-score(b,"constitution")>82){await report("System shock.");await kill(b);return true}
+  await mark(name,[],rule.rounds);
+  await report("Can turn to stone and back at will for "+rule.rounds/60+" hours. GM checks damage to the stone form.");
+  return true;
+ }
+ if(name==="Sink"){
+  await mark(name,[{key:"system.resources.movement",type:"override",value:"0",priority:100}],rule.rounds,{held:true});
+  await report("Rooted to the spot and sinking. If the caster stops now, remove the effect after four turns.");
+  return true;
+ }
+ if(name==="Leomund's Lamentable Belaborment"){
+  if(rule.unmoved){await report("Not intelligent enough to be drawn in.");return true}
+  await mark(name,[],11,{pulse:0,held:true});
+  await report("Lost in conversation. New saves follow from round 4. Damage breaks the spell. End it when the caster stops talking.");
   return true;
  }
  if(name==="Enchanted Weapon"){
@@ -149,9 +187,53 @@ export function effectData(name,rule){
  if(name==="Endure Heat/Endure Cold")return {element:rule.variant==="Cold"?"cold":"fire"};
  if(name==="Blink")return {pulse:0};
  if(name==="Levitate")return {shots:0};
+ if(name==="Spell Turning")return {levels:rule.turning??0};
  return {};
 }
-export async function pulseEffect(b,e,cast,step,{dice,say,kill}){
+export const transformedTHAC0=(b,rank)=>Math.min(0,fighterTHAC0(rank)-b.system.combat.thac0);
+const directed=new Set(["Magic Missile","Charm Person","Charm Person or Mammal","Charm Monster","Hold Person","Hold Monster","Suggestion","Blindness","Deafness","Slow","Power Word, Stun"]);
+// Decides who a spell aimed at a warded creature strikes: "target", "caster", "both" or "none".
+export async function turnSpell(a,b,action,rule,{dice,say}){
+ const ward=fourthEffect(b,"Spell Turning"),left=flag(ward,"levels")??0,level=action.level??0;
+ if(!left||!level||a===b||!(rule?rule.scope==="single":directed.has(action.name)))return "target";
+ const other=fourthEffect(a,"Spell Turning");
+ if(flag(other,"levels")){
+  const n=await dice(b,"1d100","Spell Turning - resonance");
+  if(n<=70){await say(b,action.name+" drains away between the two wards.");return "none"}
+  if(n<=80){await say(b,action.name+" strikes both casters.");return "both"}
+  if(n<=97){
+   const turns=await dice(b,"1d4","Spell Turning - turns without protection");
+   await say(b,"Both wards fail for "+turns+" turn(s). GM removes them and restores them afterwards. "+action.name+" is lost.");
+  }else await say(b,"The wards tear a rift to another plane. GM resolves what follows.");
+  return "none";
+ }
+ if(left>level)await ward.setFlag(ns,"levels",left-level);
+ else await ward.delete();
+ if(left<level){await say(b,"Spell Turning gives way. "+left+"/"+level+" of "+action.name+" rebounds on "+a.name+". The full effect is applied to "+b.name+" and the GM divides it.");return "target"}
+ await say(b,action.name+" rebounds on "+a.name+".");
+ return "caster";
+}
+async function conversation(b,e,step,{dice,say,mark}){
+ if(step<3)return;
+ const ok=await save(b,"spell",talkBonus(score(b,"intelligence")));
+ if(typeof ok!=="boolean")return say(b,b.name+" - Belaborment - GM resolves this round's save.");
+ if(step<6){
+  if(ok)return;
+  const rounds=2+await dice(b,"1d10","Belaborment - wandering");
+  await e.delete();
+  await mark("Belaborment - wandering",rounds);
+  return say(b,b.name+" wanders off confused for "+rounds+" rounds, away from the caster.");
+ }
+ const rounds=await dice(b,ok?"1d4":"1d4+1","Belaborment - "+(ok?"lament":"rage"));
+ await e.delete();
+ await mark("Belaborment - "+(ok?"lament":"rage"),rounds,ok?{held:true}:{});
+ return say(b,b.name+(ok?" sees through it and laments for "+rounds+" rounds unless disturbed.":" flies into a rage for "+rounds+" rounds and attacks the other listeners."));
+}
+export async function pulseEffect(b,e,cast,step,{dice,say,kill,mark}){
+ if(cast.name==="Leomund's Lamentable Belaborment"){
+  if(flag(e,"kind")===cast.name)await conversation(b,e,step,{dice,say,mark});
+  return true;
+ }
  if(cast.name==="Blink"){
   const initiative=await dice(b,"2d8","Blink - moment of the round");
   const way=["ahead","ahead right","right","behind right","behind","behind left","left","ahead left"][await dice(b,"1d8","Blink - direction")-1];
