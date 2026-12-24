@@ -33,3 +33,7 @@
  .psi-table :is(th,td){padding:5px 8px;text-align:center;border-bottom:1px solid var(--psi-line)}
  .psi-table tbody th{text-align:left}
 }
+.psi-page .psi-stopping button{width:100%;margin:0;border-radius:10px;background:#7a1a2b;color:#fff3d8!important}
+.psi-page .psi-run button{min-height:34px;padding:0 18px;background:#7a1a2b;color:#fff3d8!important}
+button.psi-stop{width:100%;margin-top:6px;border-radius:10px;background:#7a1a2b;color:#fff3d8}
+button.psi-stop:disabled{background:#d9ccb0;color:#6a5138}

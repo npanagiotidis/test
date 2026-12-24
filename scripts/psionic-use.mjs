@@ -26,6 +26,10 @@ function actors(){
 }
 /** Powers this actor keeps up: [{e,id,name,cost,unit,targets}]. */
 export const maintained=a=>live(a).map(e=>({e,...psiFlag(e)})).filter(v=>v.id&&v.role==="own");
+const spans={r:"round",t:"turn",h:"hour",d:"day"};
+/** What a running power is called on its stop buttons. */
+export const runningLabel=v=>v.e.name.replace(" · "," on ");
+export const upkeepLabel=v=>v.cost?v.cost+" PSP per "+spans[v.unit]:"No upkeep";
 export const contactOf=(a,b)=>maintained(a).find(v=>v.name==="Contact"&&v.targets[0]===b.uuid);
 export const inContact=(a,b)=>(contactOf(a,b)?.count??0)>=3;
 export const preparing=a=>live(a).find(e=>psiFlag(e,"psiPrep"));
@@ -184,8 +188,9 @@ export async function resolvePower(a,x,tokens){
  const paid=ok?plan.cost:p.name==="Complete Healing"?5:Math.ceil(plan.cost/2);
  await spend(a,paid);
  const names=targets.length?" → "+targets.map(b=>b.name).join(", "):"";
- await tell(a,p,p.name+names,die,plan.score,ok,paid,exact);
- const c={a,p,die,ok,exact,fumble,score:plan.score,opts,targets,cost:plan.cost,keep:plan.keep,level:mindLevel(a),id:foundry.utils.randomID(),notes:[]};
+ const id=foundry.utils.randomID();
+ await tell(a,p,p.name+names,die,plan.score,ok,paid,exact,ok&&p.keep?{caster:a.uuid,id,name:p.name}:null);
+ const c={a,p,die,ok,exact,fumble,score:plan.score,opts,targets,cost:plan.cost,keep:plan.keep,level:mindLevel(a),id,notes:[]};
  if(!ok){
   if(p.name==="Ultrablast"){
    const days=await api.dice(a,"1d10","Ultrablast · days in a coma");
@@ -198,7 +203,7 @@ export async function resolvePower(a,x,tokens){
  if(die===1)await risk(c,targets[0]);
 }
 /** Says in the chat whether a power check worked and what its die brings. */
-const tell=(a,p,title,die,goal,ok,paid,exact)=>report(a,{title,ok,yes:"Power check succeeded",no:"Power check failed",
+const tell=(a,p,title,die,goal,ok,paid,exact,stop)=>report(a,{title,stop,ok,yes:"Power check succeeded",no:"Power check failed",
  lines:["Rolled "+die+", needed "+goal+" or less",paid+" PSP spent"+left(a)],
  note:special(p.name,die,{extremes:extremes(),auto:!!twenties[p.name],exact})});
 /** Rolls one psionic saving throw and says how it ended. */
@@ -548,11 +553,13 @@ async function attackMind(a,plan){
  await b.update({"system.psionics.guard":[moment(),state.mode,state.roll].join("|")});
  const paid=any?plan.cost:Math.ceil(plan.cost/2);
  await spend(a,paid);
+ let stop;
  if(count>start){
   const c={a,p:power("Contact"),id:foundry.utils.randomID(),targets,keep:1,count};
   await keepUp(c,{label:count<3?count+" of 3 tangents":""});
+  stop={caster:a.uuid,id:c.id,name:"Contact"};
  }
- await report(a,{title:p.name+" → "+b.name,ok:count>start,yes:count>=3?"Full contact, usable from the next round":"Attack succeeded",no:"Attack failed",
+ await report(a,{title:p.name+" → "+b.name,stop,ok:count>start,yes:count>=3?"Full contact, usable from the next round":"Attack succeeded",no:"Attack failed",
   lines:[...lines,paid+" PSP spent"+left(a)],note:notes.join(" ")});
 }
 async function strikeMind(c,b){
@@ -599,6 +606,34 @@ export async function endPower(a,id){
   return postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc("Ends "+own.name),whisper:[game.user.id,game.users.activeGM.id],flags:{[ns]:{psiEnd:{caster:a.uuid,id}}}});
  }
  return tracked(a,[],"End "+own.name,async()=>{await finish(a,id);await api.say(a,own.name+" ends.")});
+}
+/** Puts a stop button on the card of a power that keeps costing PSP, for those who play its user. */
+export function stopButton(msg,html){
+ const x=msg.getFlag?.(ns,"psiStop"),a=x&&fromUuidSync(x.caster);
+ if(!a?.isOwner||!html.querySelector||html.querySelector(".psi-stop"))return;
+ const button=document.createElement("button"),state=()=>{
+  const on=maintained(a).some(v=>v.id===x.id);
+  button.disabled=!on;
+  button.textContent=on?"Stop "+x.name:x.name+" has ended";
+ };
+ button.type="button";button.className="psi-stop";button.dataset.psiStop=x.id;button.dataset.caster=x.caster;button.dataset.name=x.name;
+ state();
+ button.addEventListener("click",async()=>{
+  button.disabled=true;
+  try{await endPower(a,x.id)}catch(e){ui.notifications.warn(e.message);state()}
+ });
+ (html.querySelector(".message-content")??html).append(button);
+}
+/** Keeps the stop buttons in the chat true when a power starts or ends. */
+function refreshStops(e){
+ if(!psiFlag(e)||!globalThis.document?.querySelectorAll)return;
+ const a=e.parent;
+ for(const button of document.querySelectorAll("button[data-psi-stop]")){
+  if(button.dataset.caster!==a?.uuid)continue;
+  const on=maintained(a).some(v=>v.id===button.dataset.psiStop);
+  button.disabled=!on;
+  button.textContent=on?"Stop "+button.dataset.name:button.dataset.name+" has ended";
+ }
 }
 /** Damage breaks the concentration of a power that is still being prepared. */
 export async function disrupt(b){
@@ -669,10 +704,12 @@ export async function preparedPowers(){
 /** A save against death at a modifier, rolled at once. */
 export const resistMind=(a,mod)=>api.save(a,"paralyzation",mod);
 /** Regaining PSP is not possible while a power costs points. */
-export const restIssue=a=>{const v=maintained(a).find(k=>k.cost);return v?"End "+v.name+" before resting. No PSP return while you spend them.":""};
+export const restIssue=a=>{const v=maintained(a).find(k=>k.cost);return v?"Stop "+v.name+" before resting. No PSP return while you spend them.":""};
 export function registerPsionics(){
  game.settings.register(ns,"psionicExtremes",{name:"Psionics: special results",hint:"Rolling the exact power score or a natural 20 has a special result.",scope:"world",config:true,type:Boolean,default:true});
  const warn=e=>ui.notifications.warn(e.message);
+ Hooks.on("renderChatMessageHTML",stopButton);
+ for(const event of ["createActiveEffect","updateActiveEffect","deleteActiveEffect"])Hooks.on(event,refreshStops);
  Hooks.on("updateWorldTime",()=>settlePsionics().catch(warn));
  Hooks.on("updateCombat",(combat,change)=>{if("round" in change&&combat===game.combat)return preparedPowers().catch(warn)});
  Hooks.on("createChatMessage",async(msg,_,userId)=>{
