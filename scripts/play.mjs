@@ -99,7 +99,7 @@ async function remove(b,id){
 export function blocked(a){
  return a.type==="npc"&&isDead(a)||unable(findMember(a))||a.system.training.bedDays>0||immobile(a)||afraid(a);
 }
-const monsterApi=()=>({trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat});
+const monsterApi=()=>({armor:b=>equipmentAC(b,false),trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat});
 // A weapon or its ammunition can carry an effect such as poison. A limited coating wears off with use.
 export const weaponHit=a=>async({gear,ammo,target})=>{
  for(const item of [gear,ammo]){
@@ -274,7 +274,7 @@ export const sourceSpell=(a,kind)=>kind==="ranger"?casterLevel(a,Math.max(1,Math
 function hd(b){return b.system.training.hd||level(b)}
 function undead(b){return b.system.training.creature==="Undead"}
 import {trainingFor} from "./proficiencies.mjs";
-import {worn} from "./items.mjs";
+import {worn,equipmentAC} from "./items.mjs";
 export function attackSchedule(a,projectile=false){
  const t=a.system.training;
  const warrior=["Fighter","Paladin","Ranger"].some(k=>has(a,k));

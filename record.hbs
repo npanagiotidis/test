@@ -11,10 +11,11 @@
 <label>Save<select data-list="{{list}}" data-index="{{idx}}" data-strike="save">{{#each r.saves}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
 <label>Damage on a successful save<input data-list="{{list}}" data-index="{{idx}}" data-strike="onSave" value="{{r.onSave}}"></label>
 <label>Chance to take effect (%)<input type="number" min="1" max="100" data-list="{{list}}" data-index="{{idx}}" data-strike="chance" value="{{r.chance}}"></label>
-{{#if r.poison}}<label>Poison damage on failure<input data-list="{{list}}" data-index="{{idx}}" data-strike="poisonDamage" value="{{r.poisonDamage}}"></label>{{/if}}
+{{#if r.poison}}<label>{{#if r.harm}}Damage (dice, number or 4+AC){{else}}Poison damage on failure{{/if}}<input data-list="{{list}}" data-index="{{idx}}" data-strike="poisonDamage" value="{{r.poisonDamage}}"></label>{{/if}}
+{{#if r.harm}}<label>Damage type<select data-list="{{list}}" data-index="{{idx}}" data-strike="damageType">{{#each r.kinds}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
 {{#if r.delayed}}<label>Onset in rounds<input data-list="{{list}}" data-index="{{idx}}" data-strike="delayRoll" placeholder="e.g. 15, 2d6 or 1d4x10" value="{{r.delayRoll}}"></label>{{/if}}
 {{#if r.draining}}<label>Drain amount<input type="number" min="1" max="25" data-list="{{list}}" data-index="{{idx}}" data-strike="drain" value="{{r.drain}}"></label>{{/if}}
-<small>Energy drain permanently removes PC levels and ignores rounds. Level drain is an effect (0 rounds lasts until removed). Disease and drain use the death save unless you choose another. Death kills on a failed save.</small></div>{{/if}}
+<small>Energy drain permanently removes PC levels and ignores rounds. Level drain is an effect (0 rounds lasts until removed). Disease and drain use the death save unless you choose another. Death kills on a failed save. Damage only can use "half" on a successful save.</small></div>{{/if}}
 {{/inline}}
 {{#if playerSheet}}
 <header class="banner">

@@ -162,7 +162,7 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
 const strikeEffects=()=>({
  effect:text(),rounds:integer(1,{min:0,max:9999}),durationRoll:text(),durationTurns:new fields.BooleanField({initial:false}),durationUnit:text(),
  save:text(),saveMod:integer(0,{min:-99,max:99}),allowSave:new fields.BooleanField({initial:true}),
- poisonDamage:text("0"),onSave:text("0"),delayRoll:text(),chance:integer(100,{min:1,max:100}),drain:integer(1,{min:1,max:25})
+ poisonDamage:text("0"),damageType:text(),onSave:text("0"),delayRoll:text(),chance:integer(100,{min:1,max:100}),drain:integer(1,{min:1,max:25})
 });
 class AdndNpcData extends AdndCharacterData {
  static defineSchema(){

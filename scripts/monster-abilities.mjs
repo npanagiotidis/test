@@ -1,18 +1,18 @@
 // Special attacks for Monstrous Manual entries, matched by catalog ID.
 // Numbers follow the adult age category for dragons and the default Hit Dice elsewhere.
-const poison=(o={})=>({save:"poison",...o});
-const lethal=(saveMod=0,o={})=>poison({effect:"death",saveMod,rounds:0,...o});
-const venom=(poisonDamage,saveMod=0,o={})=>poison({effect:"poisoned",poisonDamage,saveMod,...o});
-const paralysis=(durationRoll,o={})=>({effect:"paralyzed",durationRoll,...o});
-const turns={durationTurns:true},hours={durationUnit:"hours"};
+export const poison=(o={})=>({save:"poison",...o});
+export const lethal=(saveMod=0,o={})=>poison({effect:"death",saveMod,rounds:0,...o});
+export const venom=(poisonDamage,saveMod=0,o={})=>poison({effect:"poisoned",poisonDamage,saveMod,...o});
+export const paralysis=(durationRoll,o={})=>({effect:"paralyzed",durationRoll,...o});
+export const turns={durationTurns:true},hours={durationUnit:"hours"};
 const stone={effect:"petrified",save:"petrification",rounds:0};
 const disease=(o={})=>poison({effect:"disease",rounds:0,...o});
-const fear=(o={})=>({effect:"frightened",save:"spell",...o});
-const row=(name,count,damage,hit={})=>({name,count,damage,bonus:0,...hit});
-const other=(name,count,damage,hit={})=>({...row(name,count,damage,hit),alternate:true});
+export const fear=(o={})=>({effect:"frightened",save:"spell",...o});
+export const row=(name,count,damage,hit={})=>({name,count,damage,bonus:0,...hit});
+export const other=(name,count,damage,hit={})=>({...row(name,count,damage,hit),alternate:true});
 // Without a shape the GM targets every creature affected. Length is then the range in feet, 0 for none.
-const power=(name,effect,length=0,shape="",width=0)=>({name,shape,length,width,rounds:1,saveMod:0,...effect});
-const gaze=(effect,length=0,name="Gaze")=>power(name,effect,length);
+export const power=(name,effect,length=0,shape="",width=0)=>({name,shape,length,width,rounds:1,saveMod:0,...effect});
+export const gaze=(effect,length=0,name="Gaze")=>power(name,effect,length);
 const breath=(breathType,breathDamage,breathShape,breathLength,breathWidth=5)=>({breathEnabled:true,breathType,breathDamage,breathShape,breathLength,breathWidth});
 const heads=(n,damage)=>[row("Bite",n,damage)];
 const snakeBite=venom("2d4",1,{delayRoll:"2d6"});

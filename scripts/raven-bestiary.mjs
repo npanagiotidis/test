@@ -40,7 +40,7 @@ export function patchFor(doc,r,actorData,legacy=true){
    if(key==="system.monster.attacks"){
     // Foundry fills schema defaults on read. Compare actual combat fields
     // and leave a customized routine intact, even if only one row changed.
-    const defaults={speed:"",criticalKind:"",criticalSize:"",effect:"",allowSave:true,rounds:1,saveMod:0,poisonDamage:"0",drain:1,durationRoll:"",durationTurns:false,durationUnit:"",save:"",delayRoll:"",onSave:"0",chance:100,alternate:false};
+    const defaults={speed:"",criticalKind:"",criticalSize:"",effect:"",allowSave:true,rounds:1,saveMod:0,poisonDamage:"0",drain:1,durationRoll:"",durationTurns:false,durationUnit:"",save:"",delayRoll:"",onSave:"0",damageType:"",chance:100,alternate:false};
     const original=old[k].map(row=>({...defaults,...row}));
     const rows=current?.[k];
     if(rows?.length===original.length&&original.every((row,j)=>Object.entries(row).every(([field,value])=>(rows[j][field]??defaults[field])===value)))update[key]=v;

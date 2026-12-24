@@ -1,6 +1,19 @@
-## AD&D 2nd Edition Native 1.7.0
+## AD&D 2nd Edition Native 1.8.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Monster attacks in 1.8.0
+
+147 more monsters come from the compendium ready to fight. In the Monstrous Manual, 68 creatures that had nothing to use now have attacks, special attacks or both: drow, yuan-ti, cyclopskin, ghosts, nymphs, rust monsters, trappers, molds, dangerous plants and all human types.
+
+- **Monsters already in your world** are not changed. If one has no attacks, open its sheet and press **Add attacks**, or import it again. Monsters you made or edited, in the DM Workshop or by hand, stay as they are.
+- Creatures that fight with weapons get rows for the arms the book gives them. The first row is the normal attack and the others are alternatives. Where no weapon is named, the row is called Weapon and deals 1d8 or a similar amount. Change it to fit.
+- New effects for attacks and special attacks: **Damage only** with a damage type and half damage on a save, **Charmed** and **Held fast**. Damage can also follow the target's Armor Class, such as 4+AC for a trapper.
+- Swarms, smothering and digestion are buttons to press once per round. They do not use the round's attack.
+- Aging, rust, slowing mud, lost memory and Intelligence set to 2 are named on the row and left to the GM.
+- **No attack in the book:** Orbus, Brain Mole, Killmoulis, Sylph, Shrieker, Snyad, Leprechaun, Olive Slime, Obliviax, Thought Eater and Bookworm. They use spells, psionics or tricks, or do nothing.
+- **Depends on the individual:** the Dracolich needs the attacks of its dragon, the Living Wall those of its victims and the Olive Slime Creature those of its host.
+- 97 creatures from other catalogs still have no attacks, because their stat lines list none or only refer to the text of a supplement.
 
 ### Tome of Magic in 1.7.0
 
@@ -178,6 +191,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.7.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.8.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

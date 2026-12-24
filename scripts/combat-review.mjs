@@ -1,3 +1,4 @@
+import {attacks} from "./monster-attacks.mjs";
 const ns="adnd2e-native";
 // Source-dependent values are shown on demand, never written on import.
 const guidance=new Map();
@@ -20,33 +21,9 @@ group("paka","Set class and level first. Check HP and class THAC0 before attacki
 group("quicwood","Choose 5 to 10 HD. THAC0 depends on HD. Set XP separately.");
 group("zomfog","Choose 6 to 10 HD. Review THAC0 separately before using the HD-based XP award.");
 
-// Explicit alternatives from catalog damage lines. No inferred venom, gaze or saves.
-const routines=new Map([
- ["blacours-0-0",[["Two strikes (breath separate)","1d8+7","1d8+7"]]],
- ["darkbeas-0-0",[["Three strikes","1d4","1d4","3d4"]]],
- ["dragllan-0-0",[["Four strikes (special separate)","1d10","1d10","3d10","2d10"]]],
- ["draglrai-0-0",[["Three strikes (special separate)","1d12","1d12","3d10"]]],
- ["eltab-0-0",[["Natural attacks","4d6","4d6"]]],
- ["fael-0-0",[["Three strikes","1d3","1d3","2d6"]]],
- ["hendar-0-0",[["Two strikes (special separate)","2d4","1d3"]]],
- ["leucrgre-0-0",[["Single strike","3d6"]]],
- ["lycawefo-0-0",[["Small strike","1d2"],["Large strike","2d6"]]],
- ["sehogian-0-0",[["Small strike","1d4"],["Medium strike","1d4+1"],["Large strike","2d4"]]],
- ["shee-0-0",[["Two strikes","2d8+2","2d6"]]],
- ["spirtote-0-0",[["Human form (weapon separate)","3d6"]]],
- ["hydraqle-0-1",[["Full routine",["3d8",9],["3d8",9]]]],
- ["nautgian-0-0",[["Full routine",["1d8",10],["1d8",10],"5d4"]]],
- ["furies-0-0",[["Base attacks (rake separately)","1d4","1d4","1d6"]]],
- ["ghosanim-0-4",[["Single strike","2d4"],["Two strikes","1d3","1d3"]]],
- ["lostsoul-0-0",[["Four strikes","1d4","1d4","1d4","1d4"]]],
- ["lycaweal-0-0",[["Natural attacks","3d4","1d8"]]],
- ["lycawebb-0-0",[["Natural attack","2d6"]]],
- ["lycawerc-0-0",[["Natural attack","1d4+2"]]],
- ["vampdrow-0-0",[["One strike","1d4+4"],["Two strikes","1d4+4","1d4+4"]]]
-]);
 export function reviewFor(a){
  const flags=a.flags?.[ns],id=flags?.bestiaryId;
- if(!globalThis.game?.user?.isGM||a.type!=="npc"||(flags?.world!=="ravenloft"&&!routines.has(id)))return;
+ if(!globalThis.game?.user?.isGM||a.type!=="npc"||(flags?.world!=="ravenloft"&&!Object.hasOwn(attacks,id)))return;
  const hd=a.system.training.hd,options=[];
  const add=(label,patch)=>options.push({label,patch});
  const xp=(value,variant)=>add(variant+" / "+value+" XP",{"system.monster.overrideXP":true,"system.monster.xp":value});
@@ -60,14 +37,11 @@ export function reviewFor(a){
   add("Vines / AC 10",{"system.combat.armorClass":10});
   add("Pods / AC 6",{"system.combat.armorClass":6});
  }
- if(!a.system.monster.attacks?.length)for(const [title,...dice] of routines.get(id)??[]){
-  const rows=dice.map((die,i)=>{
-   const [damage,count]=Array.isArray(die)?die:[die,1];
-   return {name:(count>1?"Group ":"Strike ")+(i+1),count,damage,bonus:0};
-  });
-  const description=rows.map(r=>(r.count>1?r.count+" x ":"")+r.damage).join(", ");
-  add(title+" / "+description,{"system.monster.attacks":rows});
- }
+ // Monsters imported before their attacks were added can take them from here.
+ const entry=attacks[id],m=a.system.monster,patch={};
+ if(entry?.rows&&!m.attacks?.length)patch["system.monster.attacks"]=structuredClone(entry.rows);
+ if(entry?.powers&&!m.powers?.length)patch["system.monster.powers"]=structuredClone(entry.powers);
+ if(Object.keys(patch).length)add("Add attacks: "+Object.values(patch).flat().map(r=>r.name).join(", "),patch);
  return {note:guidance.get(id),options:a.isOwner&&!a.pack?options:[]};
 }
 export async function applyProfile(a,label){
@@ -76,7 +50,7 @@ export async function applyProfile(a,label){
  if(!option)throw Error("Profile unavailable. Reopen the monster sheet.");
  const snapshot=()=>JSON.stringify(Object.keys(option.patch).map(k=>k.split(".").reduce((v,p)=>v?.[p],a._source??a)));
  const before=snapshot();
- if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Apply monster profile"},content:"<p>Apply "+foundry.utils.escapeHTML(label)+" to "+foundry.utils.escapeHTML(a.name)+"? This changes the listed fields on this actor. Special effects remain manual.</p>",defaultYes:false,rejectClose:false}))return;
+ if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Apply monster profile"},content:"<p>Apply "+foundry.utils.escapeHTML(label)+" to "+foundry.utils.escapeHTML(a.name)+"? This changes the listed fields on this actor. Check them on the sheet afterwards.</p>",defaultYes:false,rejectClose:false}))return;
  if(!lookup()||snapshot()!==before)throw Error("Monster changed. Review the profile again.");
  await a.update(option.patch);
 }
