@@ -1,6 +1,16 @@
-## AD&D 2nd Edition Native 1.12.0
+## AD&D 2nd Edition Native 1.12.1
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Stopping a psionic power in 1.12.1
+
+The player can stop any running power alone, without the DM pressing anything. Until now the only button was an End button on the Psionics page, easy to miss.
+
+- **Icon bar:** every running power has a green icon in a row of its own. Click it to stop the power.
+- **Chat:** the card of a successful power check has a Stop button.
+- **Sheet:** the Psionics page has red Stop buttons at the top and on the power itself. The Effects page has one too.
+
+It works for every power with an upkeep. Stopping Contact also stops the powers that need that contact.
 
 ### Chat messages in 1.12.0
 
@@ -253,6 +263,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

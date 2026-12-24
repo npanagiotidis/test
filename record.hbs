@@ -726,7 +726,7 @@
 
 {{#each actions}}<button type="button" data-cmd="search" data-arg="{{@index}}">{{label}} · {{trait}} in 6</button>{{/each}}
 <h2>Active effects</h2>
-{{#each effects}}<div class="row">{{name}}{{#if paused}}<small>Paused &middot; Ravenloft</small>{{else}}{{#if bleeding}}<button type="button" data-cmd="stopBlood" data-arg="{{id}}">Stop bleeding</button>{{/if}}{{#if injury}}<button type="button" data-cmd="healInjury" data-arg="{{id}}">Heal injury</button>{{/if}}{{#if owned}}<button type="button" data-cmd="effect" data-arg="{{id}}">Edit</button><button type="button" data-cmd="toggle" data-arg="{{id}}">{{#if disabled}}Enable{{else}}Disable{{/if}}</button>{{else}} · Item{{/if}}{{/if}}</div>{{/each}}
+{{#each effects}}<div class="row">{{name}}{{#if paused}}<small>Paused &middot; Ravenloft</small>{{else}}{{#if psiStop}}<button type="button" data-cmd="psi" data-arg="end" data-id="{{psiStop}}">Stop power</button>{{/if}}{{#if bleeding}}<button type="button" data-cmd="stopBlood" data-arg="{{id}}">Stop bleeding</button>{{/if}}{{#if injury}}<button type="button" data-cmd="healInjury" data-arg="{{id}}">Heal injury</button>{{/if}}{{#if owned}}<button type="button" data-cmd="effect" data-arg="{{id}}">Edit</button><button type="button" data-cmd="toggle" data-arg="{{id}}">{{#if disabled}}Enable{{else}}Disable{{/if}}</button>{{else}} · Item{{/if}}{{/if}}</div>{{/each}}
 <button type="button" data-cmd="new">+ Add effect</button></section>
 {{#*inline "stash"}}
 <div data-entry="gear" data-entry-name="{{name}}" class="stash{{#if ground}} dropped{{/if}}" {{#if equippable}}{{#if @root.editable}}data-stash="{{id}}" draggable="true"{{/if}}{{/if}}>

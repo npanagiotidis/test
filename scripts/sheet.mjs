@@ -51,6 +51,7 @@ const {api,sheets}=foundry.applications;
 const warn=msg=>ui.notifications.warn(msg);
 const esc=s=>foundry.utils.escapeHTML(String(s));
 import {proficiencyView,purchase,rollSkill} from "./proficiencies.mjs";
+import {psiFlag} from "./psionics.mjs";
 import {psionicPage,psionicAction,bindPsionics,hasPage,wildOffer} from "./psionic-sheet.mjs";
 const tabs=["Character","Abilities","Proficiencies","Combat","Magic","Effects","Inventory","Notes"];
 const tabIcons={Monster:"fa-dragon",Play:"fa-dice-d20",Character:"fa-user",Abilities:"fa-star",Proficiencies:"fa-graduation-cap",Combat:"fa-shield-halved",Magic:"fa-hat-wizard",Psionics:"fa-infinity",Companions:"fa-paw",Effects:"fa-bolt",Inventory:"fa-box-open",Notes:"fa-feather-pointed"};
@@ -236,7 +237,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    saves:saves.map((key,i)=>({key,label:saveNames[i],value:base.combat.saves[key],total:s.combat.saves[key],bonus:saveBonus(a,key)})),
    actions:r?.system.actions,traits:r?.system.rules,elf:r?.name==="Elf",
    prone:a.statuses.has("prone"),ailments:conditionRows(a),conditionOptions:Object.entries(conditions).map(([key,[label]])=>({key,label})),
-   effects:Array.from(a.allApplicableEffects(),e=>({paused:!!e.getFlag("adnd2e-native","ravenPause"),name:e.name,id:e.id,injury:game.user.isGM&&!!e.getFlag('adnd2e-native','injury'),bleeding:game.user.isGM&&!!e.getFlag('adnd2e-native','injury')?.bleed,owned:e.parent===a&&e.getFlag("adnd2e-native","kind")!=="wounded",disabled:e.disabled})),
+   effects:Array.from(a.allApplicableEffects(),e=>({paused:!!e.getFlag("adnd2e-native","ravenPause"),name:e.name,id:e.id,psiStop:e.parent===a&&a.isOwner&&psiFlag(e)?.role==="own"?psiFlag(e).id:"",injury:game.user.isGM&&!!e.getFlag('adnd2e-native','injury'),bleeding:game.user.isGM&&!!e.getFlag('adnd2e-native','injury')?.bleed,owned:e.parent===a&&e.getFlag("adnd2e-native","kind")!=="wounded",disabled:e.disabled})),
    lights:lightView(a),mount:mountView(a),env:environmentView(a),companions:companionView(a),storage:storageView(gear),
    notes:base.details.notes??""};
  }

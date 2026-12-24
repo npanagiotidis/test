@@ -1,7 +1,7 @@
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {disciplines,powers,defenseModes,attackModes,power,psionicData,psionLevel,isPsionic,maxPSP,leftPSP,allowance,picksLeft,learnIssue,improveIssue,train,knownPowers,powerScore,armorPenalty,wildChance,canTestWild,grantWild,wildResult,pickChoices,monsterRow} from "./psionics.mjs";
 import {clash} from "./psionic-data.mjs";
-import {choices,cleanChoices,costLabel,keepLabel,maintained,preparing,defenseOf,endPower,resistMind,restIssue} from "./psionic-use.mjs";
+import {choices,cleanChoices,costLabel,keepLabel,maintained,runningLabel,upkeepLabel,preparing,defenseOf,endPower,resistMind,restIssue} from "./psionic-use.mjs";
 import {proficiencyView,rollSkill} from "./proficiencies.mjs";
 import {dispatch} from "./play.mjs";
 // The Psionics page, and the questions a power asks before it is used.
@@ -44,10 +44,11 @@ const badge={S:"Science",D:"Devotion",X:"Defense"};
 const signed=n=>(n>=0?"+":"")+n;
 const time=p=>[p.range==="0"?"yourself":p.range==="T"?"touch":p.range==="*"?"":p.range.replace("f","")+(p.range.endsWith("f")?" ft":" yd"),p.prepText?p.prepText+" to prepare":p.prep==="v"?"longer to prepare":p.prep?p.prep+" round"+(p.prep>1?"s":"")+" to prepare":""].filter(Boolean).join(" · ");
 function card(a,p,edit,known,level,free){
- const learned=!p.wild||free;
+ const learned=!p.wild||free,running=maintained(a).filter(v=>v.name===p.name);
  return '<article class="psi-card'+(p.lost?" lost":"")+'"><div class="psi-head"><i class="fa-solid '+p.icon+'" aria-hidden="true"></i><div><strong>'+esc(p.name)+"</strong><small>"+badge[p.rank]+(p.wild?" · wild talent":"")+(p.bonus?" · "+signed(p.bonus):"")+(attackModes.includes(p.name)?" · attack mode":"")+"</small></div>"+
   '<span class="psi-score" title="Power score">'+powerScore(a,p.name)+"</span></div>"+
   '<div class="psi-facts">'+esc([costLabel(p),keepLabel(p),time(p)].filter(Boolean).join(" · "))+"</div><p>"+esc(p.info)+"</p>"+
+  running.map(v=>'<div class="psi-stopping">'+button("end","Stop"+(v.targets.length&&p.aim!=="s"?" on "+esc(v.e.name.split(" · ")[1]??""):""),v.id)+"</div>").join("")+
   '<div class="psi-buttons">'+button("use",p.lost?"Lost for now":"Use",p.name,'class="primary"'+(p.lost?" disabled":""))+button("adjust",'<i class="fa-solid fa-sliders"></i>',p.name,'title="Use with a modifier" aria-label="Use '+esc(p.name)+' with a modifier"'+(p.lost?" disabled":""))+
   (edit&&learned&&!improveIssue(known,level,p.name)?button("improve","+1",p.name,'title="Spend a pick to raise this score by 1"'):"")+(free?button("forget",p.bonus?"-1":"Remove",p.name):"")+"</div></article>";
 }
@@ -63,8 +64,8 @@ export function psionicPage(a,{gm=false,edit=true}={}){
   '<button type="button" data-cmd="local" data-arg="recover">Recover PSP</button>'+(restIssue(a)?"<small>"+esc(restIssue(a))+"</small>":""))+"</div>";
  const penalty=armorPenalty(a);
  if(penalty)out+='<p class="psi-note">Your armor lowers every power score by '+-penalty+".</p>";
- if(held.length||ready)out+="<h2>Active</h2><div class=\"psi-active\">"+(ready?'<div class="psi-run"><span>'+esc(ready.name)+"</span></div>":"")+
-  held.map(v=>'<div class="psi-run"><span><b>'+esc(v.e.name)+"</b>"+(v.cost?"<small>"+v.cost+" PSP per "+({r:"round",t:"turn",h:"hour",d:"day"})[v.unit]+"</small>":"")+"</span>"+button("end","End",v.id)+"</div>").join("")+"</div>";
+ if(held.length||ready)out+="<h2>Running powers</h2><div class=\"psi-active\">"+(ready?'<div class="psi-run"><span>'+esc(ready.name)+"</span></div>":"")+
+  held.map(v=>'<div class="psi-run"><span><b>'+esc(v.e.name)+"</b><small>"+upkeepLabel(v)+"</small></span>"+button("end","Stop",v.id,'aria-label="Stop '+esc(runningLabel(v))+'"')+"</div>").join("")+"</div>";
  for(const [key,[label,icon]] of Object.entries(disciplines)){
   const rows=known.filter(p=>p.discipline===key);
   if(!rows.length&&!data.disciplines.includes(key))continue;

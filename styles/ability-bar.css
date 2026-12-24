@@ -18,6 +18,8 @@
  }
  button i{margin:0;line-height:1}
  button svg{width:20px;height:20px;fill:currentColor}
+ button.running{background:#1f6b45;border-color:#ffe2a3;color:#fff6e0;box-shadow:0 0 6px #6fd39c}
+ button.running:hover{background:#7a1a2b}
  button.lead{background:#6d1c2b;border-color:#dcb56c;color:#fff0cf}
  .bar-row button.lead:not(:first-child){margin-left:8px}
  button:hover{background:#4a2520;border-color:#ffe2a3;color:#fff6e0}

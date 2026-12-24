@@ -9,8 +9,8 @@ import {dispatch,castGrant,actionLocal,playView,blocked} from "./play.mjs";
 import {quickActions,quickRequest} from "./battle.mjs";
 import {abilityRoll,abilityCheck} from "./sheet.mjs";
 import {stats} from "./core.mjs";
-import {isPsionic,psionicData,leftPSP,maxPSP,knownPowers,powerScore} from "./psionics.mjs";
-import {defenseOf,costLabel,keepLabel} from "./psionic-use.mjs";
+import {powers,isPsionic,psionicData,leftPSP,maxPSP,knownPowers,powerScore} from "./psionics.mjs";
+import {defenseOf,costLabel,keepLabel,maintained,runningLabel,upkeepLabel,endPower} from "./psionic-use.mjs";
 import {requestPower,chooseDefense} from "./psionic-sheet.mjs";
 // Icon bar for the selected character: class abilities above, characteristics below.
 const ns="adnd2e-native",barId="adnd-ability-bar";
@@ -72,6 +72,10 @@ export function classActions(a){
  if(magicView(a).books.length)add("spells","Spells","fa-wand-sparkles","Open your spell page");
  return rows;
 }
+/** One lit icon for each power that is running. A click stops it. */
+export function runningActions(a){
+ return maintained(a).map(v=>({id:"stop!:"+v.id,name:"Stop "+runningLabel(v),icon:powers[v.name]?.icon??"fa-stop",hint:upkeepLabel(v),off:"",running:true}));
+}
 /** One icon for each known power, with its score and cost. */
 export function powerActions(a){
  return knownPowers(a).map(p=>({id:"power!:"+p.name,name:p.name,icon:p.icon,hint:"Score "+powerScore(a,p.name)+" · "+costLabel(p)+(keepLabel(p)?" · "+keepLabel(p):""),off:p.lost?"Lost for now":""}));
@@ -109,6 +113,7 @@ export async function runAction(a,id,adjust=false){
  if(kind==="ability")return abilityCheck(a,arg);
  if(kind==="spells"){a.sheet.page="Magic";return a.sheet.render({force:true})}
  if(kind==="psionics"){a.sheet.page="Psionics";return a.sheet.render({force:true})}
+ if(kind==="stop!")return endPower(a,id.slice(6));
  if(kind==="revert")return actionLocal(a,"revert");
  check(!blocked(a)||kind==="roll"&&["shock","survive"].includes(arg),"Unable to act. Check recovery in Combat and active conditions.");
  if(kind==="roll"){
@@ -189,11 +194,11 @@ export function selectedCharacter(){
 }
 const glyph=icon=>blades[icon]?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+blades[icon]+'"/></svg>':'<i class="fa-solid '+icon+'" aria-hidden="true"></i>';
 const button=r=>'<button type="button" data-ability="'+esc(r.id)+'" data-name="'+esc(r.name)+'" data-hint="'+esc(r.off||r.hint)+'" aria-label="'+esc([r.name,r.off||r.hint].filter(Boolean).join(", "))+'"'+
- (r.lead?' class="lead"':"")+(r.off?' aria-disabled="true"':"")+">"+glyph(r.icon)+"</button>";
+ (r.lead?' class="lead"':r.running?' class="running"':"")+(r.off?' aria-disabled="true"':"")+">"+glyph(r.icon)+"</button>";
 const row=(label,rows)=>rows.length?'<div class="bar-row" role="group" aria-label="'+esc(label)+'">'+rows.map(button).join("")+"</div>":"";
 export function barHTML(a){
  return '<div class="bar-grip" title="Drag to move. Double-click to put it back."><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></div><div class="bar-rows">'+
-  row(a.system.identity.className||"Class",a.system.identity.className?classActions(a):[])+row("Psionic powers",powerActions(a))+row("Characteristics",scoreActions(a))+'</div><div class="bar-tip" hidden></div>';
+  row(a.system.identity.className||"Class",a.system.identity.className?classActions(a):[])+row("Running powers, click to stop",runningActions(a))+row("Psionic powers",powerActions(a))+row("Characteristics",scoreActions(a))+'</div><div class="bar-tip" hidden></div>';
 }
 
 let timer,shown;

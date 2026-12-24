@@ -170,8 +170,8 @@ export function special(name,die,{extremes=true,auto=false,exact=false}={}){
  return exact?"Exact score: the best result.":"";
 }
 /** One card in the chat that says plainly how a check or a saving throw ended. */
-export function report(a,{title,ok,yes="Success",no="Failed",lines=[],note=""}){
- return postCard({speaker:ChatMessage.getSpeaker({actor:a}),flags:{[ns]:{psiReport:{title,ok}}},
+export function report(a,{title,ok,yes="Success",no="Failed",lines=[],note="",stop=null}){
+ return postCard({speaker:ChatMessage.getSpeaker({actor:a}),flags:{[ns]:{psiReport:{title,ok},...(stop?{psiStop:stop}:{})}},
   content:'<div class="psi-report '+(ok?"psi-good":"psi-bad")+'"><strong>'+esc(title)+'</strong><b class="psi-verdict">'+esc(ok?yes:no)+'</b>'+
    lines.filter(Boolean).map(t=>"<span>"+esc(t)+"</span>").join("")+(note?'<p>'+esc(note)+'</p>':"")+'</div>'});
 }
