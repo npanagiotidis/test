@@ -1,5 +1,5 @@
 import {classLevel} from "./core.mjs";
-import {calling,grantRows} from "./calling.mjs";
+import {grantRows,learned} from "./calling.mjs";
 import {worn} from "./items.mjs";
 import {warrior,score,abilityView} from "./abilities.mjs";
 import {features,activate} from "./traits.mjs";
@@ -83,7 +83,7 @@ export function scoreActions(a){
    chance("shock","System shock","fa-bolt-lightning",v.con.shock,v.con.shock+"%");
    chance("survive","Resurrection survival","fa-ankh",v.con.survival,v.con.survival+"%");
   }
-  if(key==="charisma")add("roll:reaction","NPC reaction","fa-comments","2d10, adjustment "+signed(v.cha.reaction+a.system.training.reaction+(calling(a).reaction??0)));
+  if(key==="charisma")add("roll:reaction","NPC reaction","fa-comments","2d10, adjustment "+signed(v.cha.reaction+a.system.training.reaction+(learned(a).reaction??0)));
  }
  return rows;
 }

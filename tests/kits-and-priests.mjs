@@ -47,7 +47,6 @@ for(const row of [...Object.values(kits),...Object.values(faiths)]){
 assert.equal(faithXP.length,20);
 for(const c of ["Fighter","Paladin","Ranger","Thief","Bard","Cleric","Druid","Mage","Illusionist"])
  assert.ok(kitChoices(()=>18,"Human","NG",c).some(k=>!k.issue),c);
-assert.equal(kitChoices(()=>18,"Human","NG","Fighter/Mage").length,0);
 assert.equal(faithChoices(()=>18,"Human","LG","Cleric").length,Object.keys(faiths).length);
 assert.equal(faithChoices(()=>18,"Human","LG","Druid").length,0);
 assert.match(kitChoices(()=>9,"Elf","LE","Ranger").find(k=>k.name==="Justifier").issue,/STR ≥ 14.*LG.*Human/);
@@ -78,10 +77,9 @@ assert.equal(calling(plain).name,"");
 assert.equal(calling({system:{}}).name,"");
 assert.deepEqual(grants(plain),[]);
 assert.equal(proficiencyView(make("Ranger")).known[0].name,"Tracking");
-// The wrong class, a second class or dual class silences the choice.
+// The wrong class silences the choice. tests/kits-multiclass.mjs covers several classes.
 assert.equal(calling(make("Mage",1,{kit:"Fighter:Amazon"})).name,"");
-assert.equal(calling(make("Fighter/Cleric",1,{faith:"Torm"})).name,"");
-assert.equal(calling(make("Cleric",1,{faith:"Torm",dual:true})).name,"");
+assert.equal(calling(make("Druid",1,{faith:"Torm"})).name,"");
 
 // Priesthoods: spheres, experience, turning, powers, attacks.
 const torm=make("Cleric",9,{faith:"Torm"}),sune=make("Cleric",9,{faith:"Sune",alignment:"CG"}),shar=make("Cleric",9,{faith:"Shar",alignment:"NE"});

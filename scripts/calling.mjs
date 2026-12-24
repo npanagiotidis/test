@@ -1,44 +1,79 @@
-import {classGroup} from "./core.mjs";
+import {classGroup,classLevel} from "./core.mjs";
 import {catalog} from "./catalog.mjs";
 import {kits} from "./kits.mjs";
 import {faiths} from "./faiths.mjs";
 import {inSpheres} from "./spheres.mjs";
 // A calling is what sets a character apart within the class: a kit, or a cleric's specialty priesthood.
-// Both need a single class. Without one, every rule here is neutral.
+// It belongs to one class, uses the level of that class and rests while that class does. Without one, every rule here is neutral.
 const none=Object.freeze({name:"",skills:[],powers:[],notes:[],without:[]});
 const short=k=>k.slice(0,3).toUpperCase();
 const wizard="Wizard";
 const fits=(row,className)=>row.classes.includes(className)||row.group===wizard&&classGroup(className)==="wizard"&&!row.bars?.includes(className);
 export const isFaith=row=>!!row?.major;
-export function calling(a){
- const id=a?.system?.identity;
- if(!id||id.dual||!id.kit&&!id.faith)return none;
- if(id.faith&&id.className==="Cleric"&&Object.hasOwn(faiths,id.faith))return faiths[id.faith];
- const kit=Object.hasOwn(kits,id.kit)&&kits[id.kit];
- return kit&&fits(kit,id.className)?kit:none;
+const active=id=>(id?.className??"").split("/").filter(Boolean);
+/** Every class of a character, also the earlier ones a dual-class character has put aside. */
+export const allClasses=id=>[...new Set([...(id?.dual?(id.paths??[]).map(p=>p.name):[]),...active(id)])];
+const nobody={row:none,owner:""};
+function find(id,classes){
+ if(!id?.kit&&!id?.faith)return nobody;
+ if(classes.includes("Cleric")&&Object.hasOwn(faiths,id.faith))return {row:faiths[id.faith],owner:"Cleric"};
+ const row=Object.hasOwn(kits,id.kit)&&kits[id.kit],owner=row&&classes.find(c=>fits(row,c));
+ return owner?{row,owner}:nobody;
 }
+const current=a=>find(a?.system?.identity,active(a?.system?.identity));
+/** The kit or priesthood in force now. */
+export const calling=a=>current(a).row;
+/** The class it belongs to. */
+export const callingClass=a=>current(a).owner;
+/** The calling where it belongs to this class, otherwise the neutral one. */
+export function callingOf(a,className){
+ const {row,owner}=current(a);
+ return owner===className?row:none;
+}
+/** Training and reputation outlast a change of class. */
+export function learned(a){
+ const id=a?.system?.identity;
+ return find(id,allClasses(id)).row;
+}
+/** The class behind the priest book. A cleric or druid prays better than a paladin does. */
+export function priestClass(a){
+ const list=active(a.system.identity);
+ return list.find(c=>classGroup(c)==="priest")??list.find(c=>c==="Paladin"&&!calling(a).without.includes("spells"));
+}
+// The Complete Fighter's and Thief's Handbooks keep their kits from multiclass characters, dual class is fine.
+const pure=["Fighter","Thief"];
 // `total` returns a score after racial adjustments.
-function issue(row,total,race,alignment){
- return [...Object.entries(row.min).filter(([k,n])=>total(k)<n).map(([k,n])=>short(k)+" ≥ "+n),
+function issue(row,total,race,alignment,classes,dual){
+ return [...(classes.length>1&&(row.solo||!dual&&pure.includes(row.group))?[row.solo?"single class":"single or dual class"]:[]),
+  ...Object.entries(row.min).filter(([k,n])=>total(k)<n).map(([k,n])=>short(k)+" ≥ "+n),
   ...(row.align&&!row.align.includes(alignment)?[row.align.join(" / ")]:[]),
   ...(row.races&&!row.races.includes(race)?[row.races.join(" / ")]:[])].join(", ");
 }
-const list=(rows,total,race,alignment,title)=>rows.map(r=>({row:r,name:title(r),issue:issue(r,total,race,alignment)})).sort((a,b)=>a.name.localeCompare(b.name));
-export const kitChoices=(total,race,alignment,className)=>
- list(Object.values(kits).filter(k=>fits(k,className)),total,race,alignment,k=>k.name).map(({row,...v})=>({key:row.key,...v}));
-export const faithChoices=(total,race,alignment,className)=>className!=="Cleric"?[]:
- list(Object.values(faiths),total,race,alignment,f=>f.name+" · "+f.title).map(({row,...v})=>({key:row.name,...v}));
+// A combination has many kits closed to it. Those go last.
+const closed=c=>c.issue.startsWith("single ")?1:0;
+const list=(rows,title,...who)=>rows.map(r=>({row:r,name:title(r),issue:issue(r,...who)})).sort((a,b)=>closed(a)-closed(b)||a.name.localeCompare(b.name));
+/** Kits and priesthoods for a class or a combination such as "Cleric/Fighter". */
+export function kitChoices(total,race,alignment,className,dual=false){
+ const classes=className.split("/"),name=k=>k.name+(classes.length>1?" · "+k.group:"");
+ return list(Object.values(kits).filter(k=>classes.some(c=>fits(k,c))),name,total,race,alignment,classes,dual).map(({row,...v})=>({key:row.key,...v}));
+}
+export function faithChoices(total,race,alignment,className,dual=false){
+ const classes=className.split("/");
+ return !classes.includes("Cleric")?[]:
+  list(Object.values(faiths),f=>f.name+" · "+f.title,total,race,alignment,classes,dual).map(({row,...v})=>({key:row.name,...v}));
+}
 /** Reads the scores of an actor or of plain system data that already include race. */
 export const totals=abilities=>k=>abilities[k].value+(abilities[k].temporary??0);
 
-const level=a=>a.system.identity.level;
+/** The level of the class behind the calling. */
+export const callingLevel=a=>classLevel(a,callingClass(a));
 export const callingLabel=row=>!row.name?"":isFaith(row)?"Specialty priest of "+row.name+" · "+row.title:"Kit · "+row.name;
 /** Short notes for the sheet and the builder. */
 export function callingNotes(row){
  if(!row.name)return [];
  if(!isFaith(row))return [callingLabel(row),...row.notes];
  return [callingLabel(row),"Major spheres · "+row.major.join(", ")+". Minor, up to 3rd level · "+(row.minor.join(", ")||"none")+".",
-  "Armor · "+row.armor,...row.notes];
+  "Armor · "+row.armor,...(row.folk?["Nonhuman clergy · "+row.folk]:[]),...row.notes];
 }
 /** Weapons a calling allows. Undefined leaves the class list in charge. */
 export function weaponRule(row,name){
@@ -61,7 +96,7 @@ export function parsePower(text){
 /** The powers this character has now. A power with several spells shares its daily uses among them. */
 export function grants(a){
  return calling(a).powers.flatMap(text=>{
-  const p=parsePower(text),l=level(a);
+  const p=parsePower(text),l=callingLevel(a);
   if(l<p.start)return [];
   const key="grant:"+p.start+":"+p.spells.map(s=>s.id).join("|");
   const max=p.uses?Math.min(p.cap,p.uses+(p.every?Math.floor((l-p.start)/p.every):0)):Infinity;
@@ -80,7 +115,7 @@ export function grantedSpell(a,x){
 
 /** Paladin and Ranger kits that pray earlier or later than the class. */
 export function casterLevel(a,standard){
- const c=calling(a),l=level(a);
+ const c=calling(a),l=callingLevel(a);
  if(c.cast)return Math.max(1,c.cast[Math.min(20,l)-1]);
  if(c.castFrom)return Math.max(1,Math.min(c.castMax??9,l-c.castFrom+1));
  return standard;

@@ -3,7 +3,7 @@ import {intelligence,score} from "./abilities.mjs";
 import {catalog} from "./gear.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 import {classGroup} from "./core.mjs";
-import {calling,weaponRule} from "./calling.mjs";
+import {calling,callingClass,callingLevel,learned,weaponRule} from "./calling.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
 const budgets={warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
@@ -94,30 +94,33 @@ const related=[
 ];
 export const weaponNames=[...weapons.keys(),"Lasso"].sort();
 export const weaponKey=item=>baseName(item?.system.proficiency||item?.name?.replace(/\s*\+\d+$/,"").trim());
-function legal(classes,name,row){
+// A kit or priesthood changes the list of its own class. The vows of a cleric bind every class.
+function legal({classes,row,owner},name){
  if(!weaponNames.includes(name))return false;
- const allows=weaponRule(row,name);
- if(allows!==undefined)return allows;
- if(classes.includes("Cleric"))return allowed.Cleric.includes(name);
- return classes.some(c=>classGroup(c)==="wizard"?wizard.includes(name):allowed[c]?allowed[c].includes(name):classGroup(c)==="warrior"||c==="Bard");
+ const allows=c=>(c===owner?weaponRule(row,name):undefined)??
+  (classGroup(c)==="wizard"?wizard.includes(name):allowed[c]?allowed[c].includes(name):classGroup(c)==="warrior"||c==="Bard");
+ return classes.includes("Cleric")?allows("Cleric"):classes.some(allows);
 }
 function limits(a){
- const {className,level}=a.system.identity,classes=className.split("/"),row=calling(a);
+ const {className,level}=a.system.identity,classes=className.split("/"),row=calling(a),owner=callingClass(a),taught=learned(a);
  const rows=classes.map(c=>budgets[classGroup(c)]).filter(Boolean);
- const max=i=>Math.max(0,...rows.map(r=>r[i]))+Math.max(0,...classes.map(c=>{
-  const r=budgets[classGroup(c)];
-  return r?Math.floor(classLevel(a,c)/r[i+1]):0;
- }));
- const groups="G"+classes.map(c=>access[c]??(classGroup(c)==="wizard"?"Z":"")).join("")+(row.groups??"");
- const wp=row.fixed?.wp?.(level)??max(0),nw=row.fixed?.nw?.(level)??max(3);
- return {classes,groups,level,row,enabled:!!rows.length,wp:Math.max(0,wp+(row.wp??0)),nw:Math.max(0,nw+(row.nw??0)),penalty:Math.min(...rows.map(r=>r[2]),6),
+ // First slots, and those gained later, by class. Some kits have a schedule of their own.
+ const slots=(i,kind)=>{
+  const own=row.fixed?.[kind],earned=classes.filter(c=>budgets[classGroup(c)]).map(c=>{
+   const r=budgets[classGroup(c)];
+   return own&&c===owner?[own(1),own(callingLevel(a))-own(1)]:[r[i],Math.floor(classLevel(a,c)/r[i+1])];
+  });
+  return Math.max(0,...earned.map(v=>v[0]))+Math.max(0,...earned.map(v=>v[1]));
+ };
+ const groups="G"+classes.map(c=>access[c]??(classGroup(c)==="wizard"?"Z":"")).join("")+(taught.groups??"");
+ return {classes,groups,level,row,owner,learned:taught,enabled:!!rows.length,wp:Math.max(0,slots(0,"wp")+(taught.wp??0)),nw:Math.max(0,slots(3,"nw")+(taught.nw??0)),penalty:Math.min(...rows.map(r=>r[2]),6),
   bonus:rows.length?intelligence(score(a,"intelligence")).languages:0};
 }
 const extraCost=name=>weapons.get(name)?.category==="Bow"?2:1;
 const detailed=/^(Languages,|Riding,|Animal Training|Animal Lore|Artistic Ability|Ancient History|Local History|Musical Instrument|Religion|Survival|Reading\/Writing)/;
 // Skills that cost no slot: tracking for rangers and whatever a kit or priesthood teaches.
 function freeSkills(b){
- return [...(b.classes.includes("Ranger")?["Tracking"]:[]),...b.row.skills].map((text,i)=>{
+ return [...new Set([...(b.classes.includes("Ranger")?["Tracking"]:[]),...b.learned.skills])].map((text,i)=>{
   const [name,detail=""]=text.split(":");
   return {name,detail,index:-1-i};
  });
@@ -130,7 +133,7 @@ function entries(a,data){
  const options=skills.map(s=>{
   const cross=![...s.groups].some(g=>b.groups.includes(g));
   const free=!detailed.test(s.name)&&given.some(g=>g.name===s.name);
-  const mod=s.mod+(s.name==="Tracking"?(ranger?Math.floor(classLevel(a,"Ranger")/3):-6):0)+(b.row.bonus?.[s.name]??0);
+  const mod=s.mod+(s.name==="Tracking"?(ranger?Math.floor(classLevel(a,"Ranger")/3):-6):0)+(b.learned.bonus?.[s.name]??0);
   return {...s,free,cross,cost:free?0:s.slots+Number(cross),mod};
  });
  const list=data.nonweapon.map((v,index)=>({...v,index}));
@@ -148,18 +151,18 @@ function entries(a,data){
   return {...s,...v,free:!!v.free,spent:(v.free?0:s.slots+Number(s.cross))+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
  }).filter(Boolean);
  const selected=specialties(data);
- const wpUsed=data.weapons.length+selected.reduce((sum,n,i)=>sum+(!i&&b.row.specialize==="free"?0:extraCost(n)),0);
+ const wpUsed=data.weapons.length+selected.reduce((sum,n,i)=>sum+(!i&&b.learned.specialize==="free"?0:extraCost(n)),0);
  const nwUsed=known.reduce((n,v)=>n+v.spent,0);
  let wpLeft=b.wp-wpUsed,nwLeft=b.nw-nwUsed;
  // Some kits may pay for one kind of training with the slots of the other.
- const moved=b.row.swap?Math.min(Math.max(0,wpLeft),Math.max(0,-nwLeft)):b.row.swapBack?-Math.min(Math.max(0,nwLeft),Math.max(0,-wpLeft)):0;
+ const moved=b.learned.swap?Math.min(Math.max(0,wpLeft),Math.max(0,-nwLeft)):b.learned.swapBack?-Math.min(Math.max(0,nwLeft),Math.max(0,-wpLeft)):0;
  wpLeft-=moved;nwLeft+=moved;
  const left=b.bonus-Math.max(0,-wpLeft)-Math.max(0,-nwLeft);
  wpLeft=Math.max(0,wpLeft);nwLeft=Math.max(0,nwLeft);
- const trained=data.weapons.map(name=>({name,legal:legal(b.classes,name,b.row),special:selected.includes(name),
-  canSpecialize:specialist(b)&&!selected.includes(name),extra:!selected.length&&b.row.specialize==="free"?0:extraCost(name)}));
- const choices=weaponNames.filter(n=>legal(b.classes,n,b.row)&&!data.weapons.includes(n));
- return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.row.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.row.swap?wpLeft:0),
+ const trained=data.weapons.map(name=>({name,legal:legal(b,name),special:selected.includes(name),
+  canSpecialize:specialist(b)&&!selected.includes(name),extra:!selected.length&&b.learned.specialize==="free"?0:extraCost(name)}));
+ const choices=weaponNames.filter(n=>legal(b,n)&&!data.weapons.includes(n));
+ return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.learned.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.learned.swap?wpLeft:0),
   invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||selected.length>0&&!a.system.identity.dual&&!specialist(b)};
 }
 export const proficiencyView=a=>entries(a,a.system.proficiencies);
@@ -221,7 +224,7 @@ function weaponTraining(a,item,projectile=false,pointBlank=false){
  if(!data||!item||a.system.training.transformed||a.type==="npc"&&!data.weapons.length)return neutral;
  const b=limits(a),name=weaponKey(item);
  if(!b.enabled||!name)return neutral;
- const trained=data.weapons.filter(n=>legal(b.classes,n,b.row));
+ const trained=data.weapons.filter(n=>legal(b,n));
  if(!trained.includes(name)){
   const similar=related.some(set=>set.includes(name)&&trained.some(n=>set.includes(n)));
   return {...neutral,label:similar?"Related":"Untrained",hit:-(similar?Math.ceil(b.penalty/2):b.penalty)};

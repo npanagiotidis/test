@@ -1,6 +1,6 @@
 import {immobile as isImmobile} from "./conditions.mjs";
 import {family} from "./core.mjs";
-import {calling} from "./calling.mjs";
+import {allClasses,calling} from "./calling.mjs";
 // PHB Tables 1–6. Scores are evaluated after racial effects and temporary changes.
 const clamp=n=>Math.min(25,Math.max(1,n));
 export function score(a,key){
@@ -73,13 +73,15 @@ export function defense(a,deny=false){
  const immobile=isImmobile(a)||!!a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.("adnd2e-native","noDex"));
  return deny||immobile||calling(a).noDex||a.system.training.bedDays>0?Math.max(0,mod):mod;
 }
+// Characters with several classes add the hit points of a kit as each level is gained.
+const kitHP=s=>allClasses(s.identity).length>1?0:calling({system:s}).hp??0;
 export function hpMaximum(s,loss=0){
  const raw=s.training.hitDiceLog?.trim();
  if(!raw)return null;
  const rolls=raw.split(/[ ,]+/).map(Number);
  if(rolls.length>10||rolls.some(v=>!Number.isInteger(v)||v<1||v>12))throw Error("Enter 1–10 raw Hit Dice, separated by spaces or commas.");
  const c=constitution(s.abilities.constitution.value+s.abilities.constitution.temporary-loss,warrior({system:s}));
- return Math.max(1,rolls.reduce((sum,v)=>sum+Math.max(1,Math.max(c.minimum,v)+c.hp),(s.training.fixedHP||0)+(calling({system:s}).hp??0)*(s.identity.level??1)));
+ return Math.max(1,rolls.reduce((sum,v)=>sum+Math.max(1,Math.max(c.minimum,v)+c.hp),(s.training.fixedHP||0)+kitHP(s)*(s.identity.level??1)));
 }
 export function regenerate(a,turns,excluded){
  const rate=constitution(score(a,"constitution"),warrior(a)).regen;

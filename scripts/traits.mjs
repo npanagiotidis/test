@@ -2,7 +2,7 @@ import {privateSkill,sheetSkill} from "./searches.mjs";
 import {turnRows,turningRules,commandMode} from "./turning.mjs";
 import {classLevel} from "./core.mjs";
 import {worn} from "./items.mjs";
-import {calling,callingNotes,casterLevel,grantRows,isFaith} from "./calling.mjs";
+import {calling,callingLabel,callingNotes,callingOf,casterLevel,grantRows,isFaith,learned,priestClass} from "./calling.mjs";
 import {levelGuide,family,races,sightRange,innateMR} from "./core.mjs";
 // Player's Handbook, chapters 2 and 3. Token overrides are removed with the race Item.
 export function visionEffect(feet){
@@ -146,15 +146,17 @@ export function features(a){
   if(warriorLevel>=9)note("Stronghold and followers available");
  }
  note(...callingNotes(row));
+ const resting=!row.name&&learned(a);
+ if(resting?.name)note(callingLabel(resting)+" · its training stays, the rest returns with the earlier class");
  if(has("Paladin")){
   const l=classLevel(a,"Paladin");
   note("Detect evil intent · 60 ft, concentrate in one direction",(lacks("disease")?"Saves +2 ·":"Disease immunity · saves +2 ·")+" protection aura 10 ft (−1 to attacks by summoned or specifically evil foes)","Holy sword · dispel hostile magic within 15 ft up to your level",...(lacks("cure")?[]:["Cure disease · "+Math.ceil(l/5)+" per week"]),"Lawful good · tithe 10% · ten magic items maximum");
   if(!lacks("hands"))use("hands","Lay on hands · "+2*l+" HP");
   if(l>=4)note("Warhorse quest available");
-  if(l>=(row.castFrom??9)&&!lacks("spells"))note("Priest magic · caster level "+casterLevel(a,Math.min(9,l-8)));
+  if(l>=(row.castFrom??9)&&priestClass(a)==="Paladin")note("Priest magic · caster level "+casterLevel(a,Math.min(9,l-8)));
  }
  if(has("Ranger")){
-  const l=classLevel(a,"Ranger");
+  const l=classLevel(a,"Ranger"),row=callingOf(a,"Ranger");
   note("Tracking bonus +"+Math.floor(l/3)+" · light armor permits two-weapon fighting without standard penalties","Animal empathy · hostile animals save vs rods at −"+Math.ceil(l/3),"Species enemy · +4 to hit, −4 to reactions");
   const first=row.track?row.track.findIndex(Boolean)+1:8;
   if(l>=first)note((row.only?row.only.join(", "):["Animal, Plant",...(row.spheres?.major??[]),...(row.spheres?.minor??[])].join(", "))+" magic · caster level "+casterLevel(a,Math.min(9,l-7)));
@@ -192,14 +194,17 @@ export function features(a){
  }
  if((has("Thief")||has("Bard"))&&classLevel(a,"rogue")>=10)check("Read scroll without mishap",has("Bard")?85:75);
  for(const g of grantRows(a))daily.push({key:g.id,label:g.name+" · "+g.hint,used:g.spent,grant:true});
- const rank=has("Cleric")?classLevel(a,"Cleric"):classLevel(a,"Paladin");
- const turns=has("Cleric")?!isFaith(row)||!!(row.turn||row.command):has("Paladin")&&!lacks("turn");
- const turn=!turns?0:row.turnLevel?row.turnLevel(rank):has("Cleric")?rank:rank-2;
+ // Each class that turns undead, at its own level. The better one counts.
+ const turnAs=[...(has("Cleric")&&(!isFaith(row)||row.turn||row.command)?[["Cleric",0]]:[]),...(has("Paladin")&&!lacks("turn")?[["Paladin",2]]:[])].map(([name,delay])=>{
+  const rank=classLevel(a,name),{turnLevel}=callingOf(a,name);
+  return turnLevel?turnLevel(rank):rank-delay;
+ });
+ const turn=turnAs.length?Math.max(...turnAs):0;
  const turnRules=turningRules(),turning=turnRows(turn,turnRules);
  const mayCommand=isFaith(row)?!!(row.turn&&row.command):turnRules.raven&&has("Cleric")&&!/[GE]$/.test(a.system.identity.alignment);
  const thief=has("Thief"),bard=has("Bard"),ranger=has("Ranger");
- const skillLevel=classLevel(a,thief||bard?"rogue":"Ranger");
- const budget=thief?(row.points?.[0]??60)+(row.points?.[1]??30)*(skillLevel-1):bard?20+15*(skillLevel-1):0;
+ const skillLevel=classLevel(a,thief||bard?"rogue":"Ranger"),skillKit=callingOf(a,thief?"Thief":bard?"Bard":"Ranger");
+ const budget=thief?(skillKit.points?.[0]??60)+(skillKit.points?.[1]??30)*(skillLevel-1):bard?20+15*(skillLevel-1):0;
  const skills=[];
  let spent=0;
  if(thief||bard||ranger){
@@ -208,9 +213,9 @@ export function features(a){
   base.forEach((v,i)=>{
    if(v==null)return;
    const points=budget?(t["p"+i]??0):0;spent+=points;
-   const raceMod=racial[race]?.[i]??0,dexMod=dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0,armorMod=armorMods[armor]?.[i]??0,step=row.steps?.[i]??0;
+   const raceMod=racial[race]?.[i]??0,dexMod=dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0,armorMod=armorMods[armor]?.[i]??0,step=skillKit.steps?.[i]??0;
    const value=v+points+raceMod+dexMod+armorMod+step;
-   const blocked=lacks("stealth")?"Not part of this kit":thief&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":thief&&i===7&&skillLevel<4?"Requires Thief level 4":"";
+   const blocked=skillKit.without.includes("stealth")?"Not part of this kit":thief&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":thief&&i===7&&skillLevel<4?"Requires Thief level 4":"";
    const detail="Base "+v+" / Points "+points+" / "+race+" "+raceMod+" / DEX "+dexMod+" / "+armor+" "+armorMod+(step?" / Kit "+step:"");
    const goal=blocked?0:Math.min(ranger?99:95,Math.max(0,value));
    skills.push({i,detail,blocked,trap:i===2,privateRoll:privateSkill(i),name:skillNames[i],points,goal,alloc:!!budget,max:thief?30+15*(skillLevel-1):budget});
