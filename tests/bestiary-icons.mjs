@@ -12,7 +12,7 @@ docs.push({...structuredClone(docs[3]),id:"duplicate"});
 const pack={collection:"world.adnd2e-monsters",documentName:"Actor",locked:false,
  async getIndex(){return docs},async getDocuments(query){return docs.filter(d=>query._id__in.includes(d.id)).reverse()}};
 globalThis.Hooks={on(){},once(){}};
-globalThis.game={user:gm,users:{activeGM:gm},packs:new Map([[pack.collection,pack]]),settings:{get:(_,key)=>key==="bestiary080"?"complete1110":"complete"}};
+globalThis.game={user:gm,users:{activeGM:gm},packs:new Map([[pack.collection,pack]]),settings:{get:(_,key)=>key==="bestiary080"?"complete1122":"complete"}};
 globalThis.foundry={applications:{api:{HandlebarsApplicationMixin:x=>class{}},sheets:{}},utils:{escapeHTML:String}};
 let calls=0;
 globalThis.CONFIG={Actor:{documentClass:{async updateDocuments(batch,opts){

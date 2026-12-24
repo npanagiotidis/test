@@ -1,6 +1,16 @@
-## AD&D 2nd Edition Native 1.12.1
+## AD&D 2nd Edition Native 1.12.2
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Correct XP in the bestiary in 1.12.2
+
+About 100 monsters gave the wrong XP because the book lists their award by Hit Dice, by kind or as a range. The mimic gave 7 XP instead of 975 and the shambling mound 8 instead of 6,000. All 1,390 entries were checked for this mistake.
+
+- **Compendium:** the Monsters compendium corrects itself when the GM opens the world. XP that you changed yourself stays as you set it.
+- **Monsters already in your world** are not changed. Open the monster's sheet as GM and press **Correct XP** where it appears, or import the monster again.
+- **Which value:** the one for the monster's Hit Dice. Where the book lists kinds, the ordinary or first one. If you raise a monster's Hit Dice, set its XP to match.
+- **Snakes** now have the book's XP for adults.
+- Entries that the book prints only as "Varies" or "See below", such as some dragons, still use the general XP table for Hit Dice.
 
 ### Stopping a psionic power in 1.12.1
 
@@ -263,6 +273,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.1/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.2/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.
