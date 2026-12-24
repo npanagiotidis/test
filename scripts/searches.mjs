@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {family,classLevel} from "./core.mjs";
 import {validElement} from "./damage.mjs";
 import {queue} from "./queue.mjs";
@@ -22,7 +23,7 @@ const prompt=(title,body,label)=>foundry.applications.api.DialogV2.prompt({windo
 const select=(label,name,items,value)=>'<label>'+label+' <select name="'+name+'">'+Object.entries(items).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===String(value)?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></label>';
 const confirm=(title,body)=>foundry.applications.api.DialogV2.confirm({window:{title},content:"<p>"+esc(body)+"</p>",defaultYes:false,rejectClose:false});
 const roll=async die=>new Roll(die).evaluate();
-const whisper=(label,rolls=[])=>ChatMessage.create({whisper:[game.user.id],rolls,...(rolls.length?{flavor:esc(label)}:{content:esc(label)})},{messageMode:"self"});
+const whisper=(label,rolls=[])=>postCard({whisper:[game.user.id],rolls,...(rolls.length?{flavor:esc(label)}:{content:esc(label)})},{messageMode:"self"});
 async function storeEntry(entry,remove=false){
  check(active()&&scene()?.id===entry.scene,"Scene or GM changed.");
  const j=book()??await CONFIG.JournalEntry.documentClass.create({name:"Searches - GM register",ownership:{default:0},flags:{[ns]:{searchRegister:true}}},{renderSheet:false});
@@ -67,10 +68,10 @@ export async function sheetSkill(a,features,index,remove=false,mod=0,level=""){
  const label=a.name+" / "+name+" / "+row.goal+"% ("+(mod>=0?"+":"")+mod+") / "+r.total+" vs "+target+" / "+outcome(op,r.total,target,level,false)+(elapsed?" / "+elapsed.total+" rounds / free roll":"");
  const rolls=[r,elapsed].filter(Boolean);
  if(hidden)return whisper(label,rolls);
- return ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label),rolls});
+ return postCard({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label),rolls});
 }
 function requestCheck(a,gm,op,name,note,mod){
- return ChatMessage.create({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" - "+name+" / "+note+" / modifier "+mod),
+ return postCard({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" - "+name+" / "+note+" / modifier "+mod),
   flags:{[ns]:{searchRequest:{actor:a.uuid,op,mod}}}});
 }
 function available(a,api){

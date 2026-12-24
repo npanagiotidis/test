@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {queue} from "./queue.mjs";
@@ -109,8 +110,8 @@ export async function drink(i,plan,api,expected,left,content){
   throw error;
  }
  const speaker=ChatMessage.getSpeaker({actor:a});
- await ChatMessage.create({speaker,content:content+"<br>"+rounds+" rounds / "+esc(note)});
- for(const {r,label} of rolls)await r.toMessage({speaker,flavor:esc(i.name+" - "+label)});
+ await postCard({speaker,content:content+"<br>"+rounds+" rounds / "+esc(note)});
+ for(const {r,label} of rolls)await postRoll(r,{speaker,flavor:esc(i.name+" - "+label)});
 }
 export async function expirePotions(){
  if(!gm())return;
@@ -125,7 +126,7 @@ export async function expirePotions(){
    const byRound=same?Math.max(t.roundTime??0,t.startTime+Math.max(0,combat.round-t.startRound)*60):t.roundTime??0;
    if(Math.max(now(),byRound)>=t.end||e.duration?.expired){
     await e.delete();
-    await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(a.name+" - "+e.name+" ended")});
+    await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(a.name+" - "+e.name+" ended")});
    }else if(same&&byRound>now()&&byRound!==(t.roundTime??0)){
     await e.setFlag(ns,"potion",{...t,roundTime:byRound});
    }else if(!same&&(combat||t.combat)){

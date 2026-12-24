@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {gearArt} from "./core-art.mjs";
 import {bindLibrary} from "./magic-library.mjs";
 import {treasureHTML,bindTreasure} from "./treasure.mjs";
@@ -199,7 +200,7 @@ export function registerParty(api={}){
       }catch(e){results.push(a.name+" — "+e.message)}
      }
      status.textContent=results.join("\n");
-     if(success.length)await ChatMessage.create({content:"<b>"+labels[action]+"</b><br>"+success.map(esc).join("<br>")});
+     if(success.length)await postCard({content:"<b>"+labels[action]+"</b><br>"+success.map(esc).join("<br>")});
     }catch(e){ui.notifications.error(e.message)}
     finally{this.busy=false;controls.forEach(c=>c.disabled=false);this.refreshClock()}
    };

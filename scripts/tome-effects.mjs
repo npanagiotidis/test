@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 // Tome of Magic spells that change the game on their own. Names lead to rules, because rules travel through chat cards as plain data.
 import {tomeMental} from "./tome-data.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
@@ -194,7 +195,7 @@ const large=b=>["H","G"].includes(b.system.training.size);
 const caster=b=>!!b.system.magic?.prepared?.length||classes(b).some(k=>["wizard","priest"].includes(k));
 async function secret(a,formula,label){
  const roll=await new Roll(formula).evaluate();
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label)},{messageMode:"blindroll"});
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label)},{messageMode:"blindroll"});
  return roll.total;
 }
 /** Rolls that belong to the whole cast. Returns the rule for one target. */

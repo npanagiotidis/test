@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 import {ravenEnabled,ravenRow} from "./ravenloft.mjs";
 import {publishSaves} from "./area-saves.mjs";
 const ns="adnd2e-native";
@@ -20,5 +21,5 @@ export async function resolveOdor(b,ok){
  if(!ravenEnabled()||!game.user.isGM)throw Error("Ravenloft checks disabled.");
  const roll=await new Roll("1d6").evaluate();
  const effects=["Weakness","Cause disease","Lose 1 Constitution","Contagion","Nausea prevents action for 1d4 rounds","Death and reanimation under the Zombie Lord"];
- await roll.toMessage({speaker:{alias:"GM"},flavor:foundry.utils.escapeHTML(b.name+" - Death Odor: "+effects[roll.total-1]+". GM applies manually.")},{messageMode:"gmroll"});
+ await postRoll(roll,{speaker:{alias:"GM"},flavor:foundry.utils.escapeHTML(b.name+" - Death Odor: "+effects[roll.total-1]+". GM applies manually.")},{messageMode:"gmroll"});
 }

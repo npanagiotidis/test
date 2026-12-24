@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {classGroup,levelGuide,progression} from "./core.mjs";
 import {calling,isFaith} from "./calling.mjs";
 import {faithXP} from "./faiths.mjs";
@@ -88,7 +89,7 @@ export async function levelUp(a,expectedLevel){
    roll?"Hit Die "+roll.total:"Fixed HP","+"+gain+" HP","THAC0 "+stats.thac0].join(" · ");
   const speaker=ChatMessage.getSpeaker({actor:a});
   const message=foundry.utils.escapeHTML(label);
-  if(roll)await roll.toMessage({speaker,flavor:message});
-  else await ChatMessage.create({speaker,content:message});
+  if(roll)await postRoll(roll,{speaker,flavor:message});
+  else await postCard({speaker,content:message});
  }finally{busy.delete(a.uuid)}
 }

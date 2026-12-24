@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {skyHTML,bindSky} from "./sky.mjs";
 import {travelWeather,weatherAt,describe} from "./weather.mjs";
 import {wildHTML,bindWild} from "./wilderness.mjs";
@@ -94,7 +95,7 @@ export async function journey(options,restPatch){
  const title=manual?"Encounter check":(camp?"Camp":(forced?"Forced march":"March")+" "+miles.toFixed(2)+" mi")+" - "+elapsed+" h";
  if(checks.length)notes.push("d100 ("+chance+"%) "+checks.join(", "));
  const summary=[title,...notes].join(" | ");
- await ChatMessage.create({whisper:game.users.contents.filter(u=>u.isGM).map(u=>u.id),content:esc(summary)});
+ await postCard({whisper:game.users.contents.filter(u=>u.isGM).map(u=>u.id),content:esc(summary)});
  return summary;
 }
 export function travelHTML(members){

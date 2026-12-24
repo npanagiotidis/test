@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {bandageTarget,bandage,hasBleeding} from "./treatment.mjs";
 import {tracked} from "./history.mjs";
 const ns="adnd2e-native",hpPath="system.resources.hitPoints.value";
@@ -51,7 +52,7 @@ export async function clearWound(a){
  if(ids.length)await a.deleteEmbeddedDocuments("ActiveEffect",ids);
 }
 async function announce(a,text){
- await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(a.name+" - "+text)});
+ await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(a.name+" - "+text)});
 }
 async function setWound(a,stable,grant,combat=game.combat,round=combat?.round){
  const name=stable?"Stable - unconscious":"Dying - bleeding";

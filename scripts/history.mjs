@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {beginRewards,finishRewards} from "./action-xp.mjs";
 import {tokenLabel} from "./target-labels.mjs";
 import {beginLog,finishLog,undoLog} from "./combat-log.mjs";
@@ -71,7 +72,7 @@ export function tracked(a,tokens,name,fn,ready){
     const targets=[...new Map(tokens.filter(t=>t.actor).map(t=>[t.id??t.actor.uuid,tokenLabel(t)])).values()];
     const changed=actors.filter(v=>changes.some(c=>c.uuid===v.uuid)).map(v=>v.name);
     const label=[a.name+" · "+name,targets.length&&"Target · "+targets.join(", "),changed.length&&"Changed · "+changed.join(", ")].filter(Boolean).join(" | ");
-    await ChatMessage.create({whisper:[game.user.id],content:foundry.utils.escapeHTML(label),
+    await postCard({whisper:[game.user.id],content:foundry.utils.escapeHTML(label),
      flags:{[ns]:{undo:{changes,cards,groups,done:false,...(logId?{logId}:{})}}}});
    }
   }

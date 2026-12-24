@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {fireWard} from "./potions.mjs";
 import {areaTargets,areaShapes} from "./automation.mjs";
@@ -97,11 +98,11 @@ export function planDevice(i,req,user,api,approved){
 export async function activateDevice(i,plan,api){
  const {p,targets,rows}=plan,a=i.actor,title=i.name+" - "+p.name;
  const speaker=ChatMessage.getSpeaker({actor:a});
- const say=text=>ChatMessage.create({speaker,content:esc(text)});
+ const say=text=>postCard({speaker,content:esc(text)});
  const roll=async(formula,label,minTwo=false)=>{
   const r=await new Roll(formula).evaluate();
   const extra=minTwo?r.dice[0].results.filter(d=>d.result===1).length:0;
-  await r.toMessage({speaker,flavor:esc(label+(extra?" / ones count as 2, adjusted total "+(r.total+extra):""))});
+  await postRoll(r,{speaker,flavor:esc(label+(extra?" / ones count as 2, adjusted total "+(r.total+extra):""))});
   return r.total+extra;
  };
  const value=p.formula?await roll(p.formula,title,p.minTwo):p.damage;

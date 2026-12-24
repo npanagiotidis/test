@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {xpPlan} from "./xp.mjs";
 import {classGroup} from "./core.mjs";
 
@@ -53,7 +54,7 @@ async function credit(a,amount,only,label,extra={}){
  await a.update({...extra,...plan?.patch});
  if(!plan)return;
  const content=foundry.utils.escapeHTML(a.name+" · "+label+" · "+plan.summary);
- try{await ChatMessage.create({content})}
+ try{await postCard({content})}
  catch{ui.notifications.warn("XP saved. Could not post the XP announcement.")}
 }
 export async function finishRewards(include,commit){

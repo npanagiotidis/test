@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {itemArt as catalogArt} from "./magic-art.mjs";
 import {gearArt} from "./core-art.mjs";
 import {proficiencyView,checkResult} from "./proficiencies.mjs";
@@ -76,7 +77,7 @@ export async function requestBrew(a){
  const {r,skill,ready}=list[Number(choice)];
  check(ready,"Missing ingredients.");
  const brew={actor:a.id,name:r.name,skill:skill.name,limit:skill.limit,time:game.time.worldTime};
- return ChatMessage.create({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" requested "+r.name+" / "+r.hours+" h"),flags:{[ns]:{brew}}});
+ return postCard({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" requested "+r.name+" / "+r.hours+" h"),flags:{[ns]:{brew}}});
 }
 function verify(req,user){
  check(active()&&user?.active,"Active GM and requester required.");
@@ -123,7 +124,7 @@ export async function brew(req,user){
    throw err;
   }
   const receipt=summary+" / rolled "+roll.total+(success?" / Success - one dose added to Inventory":" / Failed - no potion");
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([game.user.id,user.id])],flavor:esc(receipt)});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([game.user.id,user.id])],flavor:esc(receipt)});
  });
 }
 export function registerBrewing(unable){
@@ -136,6 +137,6 @@ export function registerBrewing(unable){
   let result;
   try{result=await brew(structuredClone(req),msg.author)}
   catch(e){result="Brewing / "+e.message}
-  if(result)await ChatMessage.create({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
+  if(result)await postCard({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
  });
 }

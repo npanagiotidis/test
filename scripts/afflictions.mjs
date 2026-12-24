@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {calling} from "./calling.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {queue} from "./queue.mjs";
@@ -22,7 +23,7 @@ async function write(k,rows){
  const book=journal()??await CONFIG.JournalEntry.documentClass.create({name:"Afflictions - GM register",ownership:{default:0},flags:{[ns]:{afflictionBook:true}}},{renderSheet:false});
  await book.setFlag(ns,k,rows);
 }
-const secret=msg=>ChatMessage.create({whisper:[game.user.id],content:esc(msg)},{messageMode:"self"});
+const secret=msg=>postCard({whisper:[game.user.id],content:esc(msg)},{messageMode:"self"});
 const integer=(n,min,max)=>{
  check(Number.isSafeInteger(n)&&n>=min&&n<=max,"Expected a whole number from "+min+" to "+max+".");
  return n;

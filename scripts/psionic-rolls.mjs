@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 // What a natural 1 and a natural 20 on a power check bring, in our own words, and the chat card that reports a roll.
 import {defenseModes} from "./psionic-data.mjs";
 const ns="adnd2e-native";
@@ -170,7 +171,7 @@ export function special(name,die,{extremes=true,auto=false,exact=false}={}){
 }
 /** One card in the chat that says plainly how a check or a saving throw ended. */
 export function report(a,{title,ok,yes="Success",no="Failed",lines=[],note=""}){
- return ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),flags:{[ns]:{psiReport:{title,ok}}},
+ return postCard({speaker:ChatMessage.getSpeaker({actor:a}),flags:{[ns]:{psiReport:{title,ok}}},
   content:'<div class="psi-report '+(ok?"psi-good":"psi-bad")+'"><strong>'+esc(title)+'</strong><b class="psi-verdict">'+esc(ok?yes:no)+'</b>'+
    lines.filter(Boolean).map(t=>"<span>"+esc(t)+"</span>").join("")+(note?'<p>'+esc(note)+'</p>':"")+'</div>'});
 }

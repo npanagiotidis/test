@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {weaponHint} from "./weapon-powers.mjs";
 import {editWards} from "./gear-wards.mjs";
@@ -36,7 +37,7 @@ export async function restoreBindings(a){
 export function requestEquip(a,i){
  const gm=game.users.activeGM;
  check(gm&&i.isOwner,"An active GM and owned item are required.");
- return ChatMessage.create({whisper:[gm.id],content:esc("Equip "+i.name),
+ return postCard({whisper:[gm.id],content:esc("Equip "+i.name),
   flags:{[ns]:{useMagic:{actor:a.uuid,id:i.id,equip:true,secretId:i.system.secretId}}}});
 }
 export async function releaseWearer(i){
@@ -220,7 +221,7 @@ async function activate(i,user,expected,req,approved){
   await i.update({...plan?.patch,"system.charges":left});
   check(i.system.charges===left,"Charge update cancelled.");
   if(plan){
-   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content});
+   await postCard({speaker:ChatMessage.getSpeaker({actor}),content});
    return activateDevice(i,plan,api);
   }
   if(roll){
@@ -231,9 +232,9 @@ async function activate(i,user,expected,req,approved){
     if(actor.system.resources.hitPoints.value===before&&i.system.charges===left)await i.update({"system.charges":expected});
     throw error;
    }
-   return roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:content});
+   return postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:content});
   }
-  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:i.actor}),content});
+  await postCard({speaker:ChatMessage.getSpeaker({actor:i.actor}),content});
 }
 const studyItem=i=>eligible(i)&&concealed(i)&&!i.system.ground&&!i.system.bag&&i.system.quantity>0;
 const dialog=options=>foundry.applications.api.DialogV2.prompt({...options,rejectClose:false});
@@ -307,7 +308,7 @@ export async function resolveStudy(a,study,author,onSuccess){
    const i=current(a,row);
    const title="Identify - "+i.name+" ("+n+"/"+row.count+")";
    const roll=await new Roll("1d100").evaluate();
-   await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(title+" / "+chance+"%"),whisper:[game.user.id]},{rollMode:"selfroll"});
+   await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(title+" / "+chance+"%"),whisper:[game.user.id]},{rollMode:"selfroll"});
    current(a,row);
    const failed=roll.total>chance;
    if(failed){
@@ -316,7 +317,7 @@ export async function resolveStudy(a,study,author,onSuccess){
     await j.setFlag(ns,key,[...others,{caster:a.uuid,level:a.system.identity.level}]);
    }
    const result=failed?"No reading. Try again after gaining a level.":await clue(i,title)||"No information shared.";
-   await ChatMessage.create({whisper:recipients,content:esc(title+" - "+result)});
+   await postCard({whisper:recipients,content:esc(title+" - "+result)});
    if(failed)break;
    if(result!=="No information shared.")onSuccess?.();
   }
@@ -337,7 +338,7 @@ async function manualDevice(i){
   const left=expected-cost;
   await i.update({"system.charges":left});
   check(i.system.charges===left,"Charge update cancelled.");
-  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:esc(actor.name+" / "+name+" / "+label+" (manual) - Charges "+left+" / "+i.system.chargeMax+" (spent "+cost+")")});
+  await postCard({speaker:ChatMessage.getSpeaker({actor}),content:esc(actor.name+" / "+name+" / "+label+" (manual) - Charges "+left+" / "+i.system.chargeMax+" (spent "+cost+")")});
  });
 }
 export async function magicAction(i,action){
@@ -349,7 +350,7 @@ export async function magicAction(i,action){
   const expected=i.system.charges,device=await chooseDevice(i);
   if(!device)return;
   if(active())return spend(i,game.user,expected,device);
-  return ChatMessage.create({whisper:[gm.id],content:"Activate "+esc(i.name),flags:{[ns]:{useMagic:{actor:i.actor.uuid,id:i.id,expected,...device}}}});
+  return postCard({whisper:[gm.id],content:"Activate "+esc(i.name),flags:{[ns]:{useMagic:{actor:i.actor.uuid,id:i.id,expected,...device}}}});
  }
  check(active(),"Use the active GM for item changes.");
  if(action==="manual-device")return manualDevice(i);
@@ -393,7 +394,7 @@ export function registerMagicItems(options={}){
    check(item&&item.system.charges===req.expected,"Item or charges changed.");
    const approved=req.power?await approveDevice(item,req,msg.author):null;
    await spend(item,msg.author,req.expected,req,approved);
-  }catch(e){await ChatMessage.create({whisper:[userId,game.user.id],content:esc(e.message)})}
+  }catch(e){await postCard({whisper:[userId,game.user.id],content:esc(e.message)})}
  });
  Hooks.on("preDeleteItem",i=>{if(i.system?.relicId&&!game.user.isGM){ui.notifications.warn("Ask the GM before removing this item.");return false}if(bound(i)){ui.notifications.warn("Lift the curse first.");return false}});
  Hooks.on("preUpdateItem",(i,change,options={})=>{

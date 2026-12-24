@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {incapacitated} from "./combat-state.mjs";
 import {waterBlock} from "./underwater.mjs";
 import {presets} from "./components.mjs";
@@ -13,7 +14,7 @@ const silence="Silence, 15' Radius";
 const effectData=e=>e.getFlag(ns,"spellCast");
 const round=()=>game.combat?.started?game.combat.round:0;
 const clock=()=>game.time?.worldTime??0;
-const note=(a,s)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(s)});
+const note=(a,s)=>postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(s)});
 const known=new Set(Object.values(presets).flatMap(g=>Object.values(g).flat()));
 export function requirements(name,kind,id){
  const group=presets[kind==="wizard"?"wizard":"priest"];
@@ -176,7 +177,7 @@ export async function dismiss(a,id){
  check(typeof id==="string"&&id,"Choose a spell.");
  if(game.user.isGM)return tracked(a,[],"Dismiss spell",()=>end(a,id,"Dismissed"));
  check(game.users.activeGM,"Active GM required.");
- return ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:"End active spell",whisper:[game.user.id,game.users.activeGM.id],flags:{[ns]:{dismissSpell:{caster:a.uuid,id}}}});
+ return postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:"End active spell",whisper:[game.user.id,game.users.activeGM.id],flags:{[ns]:{dismissSpell:{caster:a.uuid,id}}}});
 }
 export function dispelTarget(rank,other){return Math.max(2,Math.min(20,11+other-rank))}
 export async function dispel(a,b,rank,dice,disjunction=false){

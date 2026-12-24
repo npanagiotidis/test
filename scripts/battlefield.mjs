@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {outdoorWeather} from "./weather.mjs";
 import {sightCheck,waterView} from "./underwater.mjs";
 import {worn} from "./items.mjs";
@@ -104,7 +105,7 @@ export async function missileTarget(a,t,x){
  const roll=await new Roll("1d"+group.reduce((n,v)=>n+weight(v),0)).evaluate();
  const actual=pickTarget(group,roll.total);
  includeActor(actual.actor);
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc("Firing into melee - aimed at "+target.name+" / actual target "+actual.name)});
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc("Firing into melee - aimed at "+target.name+" / actual target "+actual.name)});
  return actual.object??actual;
 }
 export function checkWaterTarget(a,t){
@@ -188,7 +189,7 @@ function eligible(t,target){
 }
 async function offer(t,target,p,q,why){
  const data={round:key(game.combat),scene:canvas.scene.id,source:t.id,target:target.id,from:t.actor.uuid,to:target.actor.uuid,p,q};
- await ChatMessage.create({whisper:[game.user.id],content:"<b>Attack of opportunity</b><p>"+esc(t.name+" vs "+target.name+" - "+why)+"</p>",flags:{[ns]:{opportunity:data}}});
+ await postCard({whisper:[game.user.id],content:"<b>Attack of opportunity</b><p>"+esc(t.name+" vs "+target.name+" - "+why)+"</p>",flags:{[ns]:{opportunity:data}}});
 }
 function remember(){
  previous.clear();

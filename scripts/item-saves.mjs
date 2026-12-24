@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",setting="itemSavingThrows";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -5,7 +6,7 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 export const enabled=()=>!!globalThis.game?.user?.isGM&&game.settings?.get?.(ns,setting)===true;
 const allowed=()=>enabled()&&game.users.activeGM?.id===game.user.id;
 const gear=i=>!i.system?.relicId&&["armor","weapon","equipment"].includes(i.type)&&i.system.quantity>0;
-const whisper=(content,flags={})=>ChatMessage.create({whisper:[game.user.id],content,flags:{[ns]:flags}});
+const whisper=(content,flags={})=>postCard({whisper:[game.user.id],content,flags:{[ns]:flags}});
 // DMG table 29. Null denotes an inapplicable attack, never a roll.
 export const attacks={acid:"Acid",crush:"Crushing blow",disintegrate:"Disintegration",fall:"Fall",fire:"Magical fire",flame:"Normal fire",cold:"Cold",lightning:"Lightning bolt",electric:"Electricity"};
 export const targets={
@@ -97,7 +98,7 @@ async function run(a,kind,msg){
   const roll=await new Roll("1d20").evaluate();
   const {ok,need}=outcome(r.material,r.kind,r.bonus,roll.total);
   const detail=title+" / "+roll.total+(r.bonus>=0?" + ":" - ")+Math.abs(r.bonus)+" vs "+need+"+ / "+(ok?"Saved":"Failed");
-  await roll.toMessage({flavor:esc(detail),whisper:[game.user.id]},{rollMode:"selfroll"});
+  await postRoll(roll,{flavor:esc(detail),whisper:[game.user.id]},{rollMode:"selfroll"});
   if(!ok)failures.push({...r,failed:true,detail});
  }
  if(!failures.length)return;

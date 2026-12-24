@@ -1,3 +1,4 @@
+import {registerChatCards} from "./chat-cards.mjs";
 import {registerAbilityBar} from "./ability-bar.mjs";
 import {registerSpellShortcuts} from "./spell-shortcuts.mjs";
 import {registerShortcuts} from "./attack-shortcuts.mjs";
@@ -294,6 +295,7 @@ Hooks.once("init", () => {
    const cap=Math.max(0,hp.max-value-(patch.system?.monster?.holyLoss??a.system.monster?.holyLoss??0));
    if(loss>cap)(patch.system.training??={}).exposureLoss=cap;
   });
+  registerChatCards();
   registerShortcuts(dispatch);
   registerSpellShortcuts();
   registerAbilityBar();

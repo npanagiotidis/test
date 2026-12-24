@@ -1,8 +1,17 @@
-# AD&D 2e Native 1.11.1
+# AD&D 2e Native 1.12.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Chat messages in 1.12.0
+
+- **One style for the whole chat:** attacks, damage, saving throws, spells, ability and skill checks, psionics, items and GM notices now appear as parchment cards with a thin gold edge and rounded corners.
+- **The result stands out:** a green band shows a success, a hit or healing. A dark red band shows a failure, a miss or lost hit points.
+- **Attacks** name the weapon and the target, then the die, the total and the number needed.
+- **Saving throws against a spell** show one band for each target. The Saving Throw and Undo buttons work as before.
+- **Private messages** to the GM have a dashed edge.
+- What players type in the chat keeps Foundry's own look, and so do messages from before this version.
 
 ### Psionic results in the chat in 1.11.1
 

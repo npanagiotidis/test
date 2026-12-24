@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {alignments} from "./core.mjs";
 import {score} from "./abilities.mjs";
 import {magicJournal,concealed} from "./magic-items.mjs";
@@ -35,7 +36,7 @@ async function conflict(i,reason,manual=false){
  if(!manual&&!clash&&r.ego<19&&alignment)return;
  const state=manual?"Conflict declared":clash?"Alignment conflict":!alignment?"Check unknown alignment":"Only if the owner disagrees";
  const {owner,item,loss,dominates}=personality(a,r);
- return ChatMessage.create({whisper:game.users.filter(u=>u.isGM).map(u=>u.id),content:
+ return postCard({whisper:game.users.filter(u=>u.isGM).map(u=>u.id),content:
   "<strong>Personality conflict / "+esc(reason)+"</strong><p>"+esc(i.name)+" ("+esc(r.alignment)+") "+item+" vs "+esc(a.name)+" ("+esc(alignment||"?")+") "+owner+
   " &middot; HP penalty "+loss+"</p><p>"+state+". "+(dominates?"Item dominates if in conflict.":"Owner retains control.")+"</p><p>"+esc(r.purpose)+"</p>"});
 }
@@ -79,7 +80,7 @@ export async function mindAction(i,action){
  check(mindView(i)?.held&&a===i.actor&&i.system.mindId===key&&game.users.activeGM&&(!view.gm||active()),"Item or permissions changed.");
  const recipients=game.users.filter(u=>u.isGM||a.testUserPermission(u,"OWNER")).map(u=>u.id);
  const label=power?"Power (GM resolves)":view.gm?view.record.voice:"Consult";
- return ChatMessage.create({whisper:recipients,content:"<strong>"+esc(i.name)+" / "+esc(a.name)+" / "+esc(label)+"</strong><p>"+esc(message)+"</p>"});
+ return postCard({whisper:recipients,content:"<strong>"+esc(i.name)+" / "+esc(a.name)+" / "+esc(label)+"</strong><p>"+esc(message)+"</p>"});
 }
 
 const previous=new WeakMap();

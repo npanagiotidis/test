@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {generate,describeLoot,deposit,hoardKey,chooseMagic} from "./treasure.mjs";
 import {isMonster} from "./monster.mjs";
 import {isCompanion} from "./companions.mjs";
@@ -103,5 +104,5 @@ export async function storeDrops(b,results){
   all.items.push(...loot.items);
  }
  await queue(()=>deposit(all,null,{keys:results.flatMap(r=>r.row.keys),check:()=>checkDrops(b,results)}));
- await ChatMessage.create({whisper:[game.user.id],content:"<b>Generated treasure / Party Inventory</b><br>"+dropSummary(results)});
+ await postCard({whisper:[game.user.id],content:"<b>Generated treasure / Party Inventory</b><br>"+dropSummary(results)});
 }

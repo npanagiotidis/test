@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {itemArt as catalogArt} from "./magic-art.mjs";
 import {gearArt} from "./core-art.mjs";
 import {classGroup,classLevel} from "./core.mjs";
@@ -72,7 +73,7 @@ export async function requestCreation(a){
  const {r,rank}=list[Number(pick)];
  const creation={actor:a.id,name:r.name,rank,fee:r.fee,days:r.days,time:game.time.worldTime};
  plan(a,creation);
- return ChatMessage.create({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" requested / "+detail(r)),flags:{[ns]:{creation}}});
+ return postCard({whisper:[...new Set([gm.id,game.user.id])],content:esc(a.name+" requested / "+detail(r)),flags:{[ns]:{creation}}});
 }
 function plan(a,req){
  const v=formulas(a).find(row=>row.r.name===req.name);
@@ -145,7 +146,7 @@ export async function createMagic(req,user){
    await journal.unsetFlag(ns,"entry"+secretId);
    throw err;
   }
-  await roll.toMessage({whisper:[game.user.id],flavor:esc(summary+" / "+roll.total+" vs "+target+"% / "+(success?"Success":"Failure - binding curse"))},{rollMode:"selfroll"});
+  await postRoll(roll,{whisper:[game.user.id],flavor:esc(summary+" / "+roll.total+" vs "+target+"% / "+(success?"Success":"Failure - binding curse"))},{rollMode:"selfroll"});
   return "Created "+data.name+" / spent "+summary;
  });
 }
@@ -159,6 +160,6 @@ export function registerCreation(unable){
   let result;
   try{result=await createMagic(structuredClone(req),msg.author)}
   catch(e){result="Magic item creation / "+e.message}
-  await ChatMessage.create({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
+  await postCard({whisper:[...new Set([userId,game.user.id])],content:esc(result)});
  });
 }

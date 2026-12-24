@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {score,shockChance} from "./abilities.mjs";
 import {deal} from "./damage.mjs";
 import {matches,immobile} from "./conditions.mjs";
@@ -595,7 +596,7 @@ export async function endPower(a,id){
  check(own,"This power has already ended.");
  if(!gm()){
   check(game.users.activeGM,"An active GM is required.");
-  return ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc("Ends "+own.name),whisper:[game.user.id,game.users.activeGM.id],flags:{[ns]:{psiEnd:{caster:a.uuid,id}}}});
+  return postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc("Ends "+own.name),whisper:[game.user.id,game.users.activeGM.id],flags:{[ns]:{psiEnd:{caster:a.uuid,id}}}});
  }
  return tracked(a,[],"End "+own.name,async()=>{await finish(a,id);await api.say(a,own.name+" ends.")});
 }

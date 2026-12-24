@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
 import {groups,enchanted} from "./magic-tables.mjs";
 import {chest,vault,moveItem,transferable} from "./loot.mjs";
@@ -167,7 +168,7 @@ export async function collect(a,selected,expected){
 const prompt=(title,body,label)=>foundry.applications.api.DialogV2.prompt({window:{title},rejectClose:false,
  content:'<div style="display:grid;gap:8px;max-height:60vh;overflow:auto">'+body+'</div>',
  ok:{label,callback:(_,btn)=>new FormData(btn.form)}});
-const publish=text=>ChatMessage.create({content:"<b>Treasure</b><br>"+esc(text)},{messageMode:"public"});
+const publish=text=>postCard({content:"<b>Treasure</b><br>"+esc(text)},{messageMode:"public"});
 const reveal='<label><input type="checkbox" name="reveal"> Announce in public chat (no hidden identities or appraisals)</label>';
 async function rollTreasure(a){
  validate(a);

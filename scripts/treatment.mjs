@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {score} from "./abilities.mjs";
 import {checkResult} from "./proficiencies.mjs";
 
@@ -22,7 +23,7 @@ async function report(a,b,e,level,source){
  const old=read(e).bleed,label=e.name??e.toObject().name;
  if(level!==old)await setBleeding(e,level);
  const text=source+" - "+b.name+" - "+label.split(" - ")[0]+" - "+levels[old]+" bleeding -> "+(level===old?"unchanged":levels[level]);
- return ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(text)});
+ return postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(text)});
 }
 export async function bandage(a,b){
  const e=bandageTarget(a,b);
@@ -32,7 +33,7 @@ export async function bandage(a,b){
  const target=trained?score(a,"wisdom")-2+(trained.rank??0):score(a,"intelligence");
  const roll=await new Roll("1d20").evaluate();
  const {limit,success}=checkResult(target,roll.total,severity===3?-4:0);
- await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:"First Aid - "+(trained?"Healing":"INT")+" "+limit+" or less - "+(success?"Success":"Failure")});
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"First Aid - "+(trained?"Healing":"INT")+" "+limit+" or less - "+(success?"Success":"Failure")});
  const next=severity===3?2:trained?0:1;
  return report(a,b,e,success?next:severity,"First Aid");
 }

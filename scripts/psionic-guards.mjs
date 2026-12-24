@@ -1,3 +1,4 @@
+import {postRoll} from "./chat-cards.mjs";
 // Psionic defenses that other rules ask about. No imports, so any module can use this one.
 const ns="adnd2e-native";
 export const psionicEffect=(a,name)=>a?.effects?.find?.(e=>e.active!==false&&!e.duration?.expired&&e.getFlag?.(ns,"psi")?.name===name);
@@ -13,7 +14,7 @@ export async function cushion(b,projectile,damage){
  const dice=/^\d+d\d+/.exec(String(damage??""))?.[0];
  if(projectile&&dice&&psionicEffect(b,"Inertial Barrier")){
   const roll=await new Roll(dice).evaluate();
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:b}),flavor:"Inertial Barrier - damage stopped"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:b}),flavor:"Inertial Barrier - damage stopped"});
   less+=roll.total;
  }
  return less;

@@ -1,3 +1,4 @@
+import {postCard} from "./chat-cards.mjs";
 import {stats,saves,races,alignments,raceIssue,options,ancestry,sightRange,progression,classGroup} from "./core.mjs";
 import {exceptional,warrior,constitution} from "./abilities.mjs";
 import {calling,kitChoices,faithChoices,totals} from "./calling.mjs";
@@ -134,7 +135,7 @@ export async function finish(a,d,{visionEffect,rollLineage}){
   }
   const summary=[name,d.race,d.className,calling(m.preview).title??calling(m.preview).name,d.alignment,"HP "+hp,"THAC0 "+m.combat.thac0,d.method+" "+d.scores.join("/"),strength?"STR 18/"+(strength.total===100?"00":String(strength.total).padStart(2,"0")):"",!d.noFunds&&!d.existingMoney?cash.gp+" gp, spent "+cash.spent/100+" gp":""].filter(Boolean).join(" / ");
   try{
-   await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(summary),rolls:[...d.scoreRolls,...(!d.noFunds&&!d.existingMoney?[d.fundsRoll]:[]),...hpRolls,...(strength?[strength]:[])],whisper:[...new Set([game.user.id,...game.users.filter(u=>u.isGM).map(u=>u.id)])]});
+   await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(summary),rolls:[...d.scoreRolls,...(!d.noFunds&&!d.existingMoney?[d.fundsRoll]:[]),...hpRolls,...(strength?[strength]:[])],whisper:[...new Set([game.user.id,...game.users.filter(u=>u.isGM).map(u=>u.id)])]});
   }catch{ui.notifications.warn("Character created. Could not post the roll summary.")}
   return hp;
  }finally{active.delete(a.uuid)}

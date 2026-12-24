@@ -1,3 +1,4 @@
+import {postCard,postRoll} from "./chat-cards.mjs";
 import {calling,callingLevel,casterLevel,grantedSpell,priestClass} from "./calling.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
@@ -65,10 +66,10 @@ const has=(a,c)=>a.system.identity.className.split("/").includes(c);
 const level=a=>a.system.identity.level;
 
 const active=(a,key)=>a.effects.find(e=>e.active&&e.getFlag(ns,"kind")===key);
-const say=(a,text,whisper)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text),...(whisper?{whisper}: {})});
+const say=(a,text,whisper)=>postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text),...(whisper?{whisper}: {})});
 async function dice(a,formula,label){
  const r=await new Roll(formula).evaluate();
- await r.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
+ await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
  return r.total;
 }
 const add=(key,value,type="add")=>({key:"system."+key,type,value:String(value)});
@@ -464,7 +465,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
   const tokens=request.locked?[]:Array.from(game.user.targets);
   requireThat(tokens.length<=1&&tokens.every(t=>t.actor),"Select at most one target.");
   if(game.user===game.users.activeGM)return route(a,request,tokens,"Attack",game.user.id,resolve);
-  return ChatMessage.create({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:canvas.scene.id},content:esc("Roll declared attack - "+a.name),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...request,targets:tokens.map(t=>t.id)}}}});
+  return postCard({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:canvas.scene.id},content:esc("Roll declared attack - "+a.name),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...request,targets:tokens.map(t=>t.id)}}}});
  }
  const action=identify(a,x);
  if(x.scroll){
@@ -514,7 +515,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  const remote=(!!x.scroll||!!x.psi)&&game.user!==game.users.activeGM||!game.user.isGM&&(needsGM||action.name==="Attack"&&wearEnabled()||x.declare||x.turnKey||(game.users.activeGM&&scene&&(x.id||action.name==="Attack"))||action.name==="Holy water"||action.name==="Turn undead"||tokens.some(t=>!t.actor.isOwner)||(!fixed.has(action.name)&&action.name!=="Attack")||["Detect evil intent","Know Alignment"].includes(action.name));
  if(remote){
   requireThat(game.users.activeGM&&scene,"An active GM and scene are required.");
-  return ChatMessage.create({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:scene.id},content:esc("Action · "+(x.psi?.name??action.name)+" → "+(tokens.map(t=>t.name).join(", ")||a.name)),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
+  return postCard({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:scene.id},content:esc("Action · "+(x.psi?.name??action.name)+" → "+(tokens.map(t=>t.name).join(", ")||a.name)),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
  }
  return route(a,x,tokens,action.name,game.user.id,resolve,warriorText);
 }
@@ -851,12 +852,12 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(custom?.second==="Control Undead")targets.splice(await dice(a,"1d6","Control Undead - targets"));
  if(custom?.second==="Time Stop"){
   const roll=await new Roll("1d3").evaluate();
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Time Stop - apparent rounds for caster"},{messageMode:"blindroll"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Time Stop - apparent rounds for caster"},{messageMode:"blindroll"});
  }
  if(custom?.second==="Vision"||custom?.second==="Spell Turning"){
   const vision=name==="Vision",roll=await new Roll(vision?"2d6":"1d4+6").evaluate();
   const result=vision?(roll.total<=6?"Service demanded":roll.total<=9?"Minor vision":"Vision granted"):"Spell levels available. Used up automatically.";
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+result},{messageMode:"blindroll"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+result},{messageMode:"blindroll"});
   if(vision)return;
   custom.turning=roll.total;
  }
@@ -869,7 +870,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(custom?.second==="Teleport")return say(a,"Teleport - "+custom.variant+" - "+arrival(custom.variant,await dice(a,"1d100","Teleport - arrival"))+" GM moves tokens.");
  if(custom?.second==="Augury"||custom?.second==="Divination"){
   const chance=Math.min(100,(name==="Divination"?60:70)+rank),roll=await new Roll("1d100").evaluate();
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+chance+"% - "+(roll.total<=chance?"Reveal omen":"No meaningful omen")},{messageMode:"gmroll"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+chance+"% - "+(roll.total<=chance?"Reveal omen":"No meaningful omen")},{messageMode:"gmroll"});
   return;
  }
  if(custom?.second==="Flaming Sphere")await managedGrant(grant,action.cast)(a,a,name,name,[],custom.rounds);
@@ -939,7 +940,7 @@ async function effect(a,b,action,x,custom,area,missiles,requests){
   if(charm||name==="Sleep"){
    const rule=await ADND2E.RuleEngine.checkResistance(b,charm?"spell.charm":"spell.sleep");
    if(rule.applicable){
-    await rule.roll.toMessage({speaker:ChatMessage.getSpeaker({actor:b}),flavor:esc(name+" · resistance ≤ "+rule.chance+"%")});
+    await postRoll(rule.roll,{speaker:ChatMessage.getSpeaker({actor:b}),flavor:esc(name+" · resistance ≤ "+rule.chance+"%")});
     return rule.resisted;
    }
   }
@@ -1031,7 +1032,7 @@ const injuryFlag=e=>e.getFlag(ns,"injury");
 async function injuryResult(a,b,name,r,ok){
  if(r===true)return say(b,name+(ok?" - Save passed.":" - GM: resolve legacy injury."));
  const applied=[],gm=[...r.gm];
- const post=(title,body)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:b}),
+ const post=(title,body)=>postCard({speaker:ChatMessage.getSpeaker({actor:b}),
   content:"<article><strong>"+esc(b.name+" - "+title)+"</strong><p>"+esc(name)+"</p><p>"+esc(body)+"</p>"+
    (gm.length&&!ok?"<p><b>GM</b> "+esc(gm.join(" / "))+"</p>":"")+"</article>"});
  if(ok)return post("Save passed","No injury. Critical damage stands.");
