@@ -2,7 +2,7 @@
   "id": "adnd2e-native",
   "title": "AD&D 2nd Edition Native",
   "description": "A native Foundry Virtual Tabletop system for AD&D 2nd Edition.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
@@ -20,7 +20,8 @@
     "styles/adnd2e-native.css",
     "styles/character-builder.css",
     "styles/character-sheet.css",
-    "styles/battle-tracker.css"
+    "styles/battle-tracker.css",
+    "styles/ability-bar.css"
   ],
   "documentTypes": {
     "Actor": {
@@ -40,7 +41,7 @@
   },
   "primaryTokenAttribute": "resources.hitPoints",
   "manifest": "https://github.com/npanagiotidis/test/releases/latest/download/system.json",
-  "download": "https://github.com/npanagiotidis/test/releases/download/v1.1.1/system.zip",
+  "download": "https://github.com/npanagiotidis/test/releases/download/v1.2.0/system.zip",
   "languages": [
     {
       "lang": "en",
