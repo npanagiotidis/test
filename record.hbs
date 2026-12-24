@@ -1,4 +1,21 @@
 <div class="ledger{{#if playerSheet}} hero-record{{/if}}">
+{{#*inline "strikeEffect"}}
+<div class="monster-proc"><label>{{title}}<select data-list="{{list}}" data-index="{{idx}}" data-strike="effect"><option value="">None</option>{{#each r.choices}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+<label>Rounds<input type="number" min="0" max="9999" data-list="{{list}}" data-index="{{idx}}" data-strike="rounds" value="{{r.rounds}}"></label>
+<label>Save modifier<input type="number" min="-99" max="99" data-list="{{list}}" data-index="{{idx}}" data-strike="saveMod" value="{{r.saveMod}}"></label></div>
+{{#if r.effect}}<div class="monster-effect">
+<label>Duration dice (overrides rounds)<input data-list="{{list}}" data-index="{{idx}}" data-strike="durationRoll" placeholder="e.g. 1d6+2" value="{{r.durationRoll}}"></label>
+<label><input type="checkbox" data-list="{{list}}" data-index="{{idx}}" data-strike="durationTurns" {{#if r.durationTurns}}checked{{/if}}> Roll in turns</label>
+<label>Duration unit<select data-list="{{list}}" data-index="{{idx}}" data-strike="durationUnit">{{#each r.units}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+<label><input type="checkbox" data-list="{{list}}" data-index="{{idx}}" data-strike="allowSave" {{#if r.allowSave}}checked{{/if}}>Allow saving throw</label>
+<label>Save<select data-list="{{list}}" data-index="{{idx}}" data-strike="save">{{#each r.saves}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+<label>Damage on a successful save<input data-list="{{list}}" data-index="{{idx}}" data-strike="onSave" value="{{r.onSave}}"></label>
+<label>Chance to take effect (%)<input type="number" min="1" max="100" data-list="{{list}}" data-index="{{idx}}" data-strike="chance" value="{{r.chance}}"></label>
+{{#if r.poison}}<label>Poison damage on failure<input data-list="{{list}}" data-index="{{idx}}" data-strike="poisonDamage" value="{{r.poisonDamage}}"></label>{{/if}}
+{{#if r.delayed}}<label>Onset in rounds<input data-list="{{list}}" data-index="{{idx}}" data-strike="delayRoll" placeholder="e.g. 15, 2d6 or 1d4x10" value="{{r.delayRoll}}"></label>{{/if}}
+{{#if r.draining}}<label>Drain amount<input type="number" min="1" max="25" data-list="{{list}}" data-index="{{idx}}" data-strike="drain" value="{{r.drain}}"></label>{{/if}}
+<small>Energy drain permanently removes PC levels and ignores rounds. Level drain is an effect (0 rounds lasts until removed). Disease and drain use the death save unless you choose another. Death kills on a failed save.</small></div>{{/if}}
+{{/inline}}
 {{#if playerSheet}}
 <header class="banner">
 <button type="button" data-cmd="portrait" class="portrait" title="Change portrait"><img src="{{portrait}}" alt="{{person}}"></button>
@@ -150,8 +167,21 @@
 <label>End width (ft)<input type="number" min="1" max="500" data-field="monster.breathWidth" value="{{base.monster.breathWidth}}"></label>
 <label>Breath save bonus<input type="number" min="-99" max="99" data-field="monster.breathSave" value="{{base.monster.breathSave}}"></label>
 <button type="button" data-cmd="breath">Preview breath</button></div>
-<small>Target one token to aim. The circle centers on that token. Shared damage, half on save. Uses the round's attack.</small>
+<small>Target one token to aim. "Circle" centers on that token, "burst" on the monster. Shared damage, half on save. Uses the round's attack.</small>
 {{/if}}
+<h2>Gaze and special attacks</h2>
+{{#each monster.powers}}
+<div class="monster-attack monster-power">
+<input type="text" aria-label="Special attack name" data-list="powers" data-strike="name" data-index="{{index}}" maxlength="48" value="{{name}}">
+<select aria-label="Area" data-list="powers" data-strike="shape" data-index="{{index}}">{{#each shapes}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+<input type="number" aria-label="Range, length or radius in feet" title="Range, length or radius (ft). 0 = no range check for targeted creatures" data-list="powers" data-strike="length" data-index="{{index}}" min="0" max="5280" value="{{length}}">
+{{#if flat}}<input type="number" aria-label="End width in feet" title="End width (ft)" data-list="powers" data-strike="width" data-index="{{index}}" min="1" max="500" value="{{width}}">{{else}}<span>ft</span>{{/if}}
+<button type="button" title="Remove special attack" data-cmd="monster" data-arg="removePower" data-index="{{index}}">×</button></div>
+{{> strikeEffect r=this idx=index list="powers" title="Effect"}}
+<div class="row"><button type="button" class="monster-roll" data-cmd="power" data-index="{{index}}">{{#if area}}Preview {{name}}{{else}}Use {{name}} on targets{{/if}}</button></div>
+{{/each}}
+<div class="row"><button type="button" data-cmd="monster" data-arg="addPower">+ Add special attack</button></div>
+<small>Gaze and other targeted effects: target every creature that is exposed, then press the button. Leave out anyone who averts their eyes. They do not use the round's attack. Cones, lines and circles are declared like a breath weapon and use the round's attack. Track daily uses yourself.</small>
 <h2>Natural attacks</h2>
 <label>Natural reach (ft)<input type="number" min="0" data-field="training.naturalReach" value="{{s.training.naturalReach}}"></label>
 {{#if monster.count}}
@@ -165,16 +195,8 @@
 <button type="button" title="Remove attack" data-cmd="monster" data-arg="remove" data-index="{{@index}}">×</button></div>
 <label>Initiative speed<input type="text" inputmode="numeric" maxlength="2" placeholder="Size default" data-strike="speed" data-index="{{@index}}" value="{{speed}}"></label>
 <div class="pair"><label>Damage / critical type<select data-index="{{@index}}" data-strike="criticalKind"><option value="">Manual</option>{{#each types}}<option {{#if selected}}selected{{/if}}>{{k}}</option>{{/each}}</select></label><label>Attack size<select data-index="{{@index}}" data-strike="criticalSize"><option value="">Manual</option>{{#each sizes}}<option {{#if selected}}selected{{/if}}>{{k}}</option>{{/each}}</select></label></div>
-<div class="monster-proc"><label>On hit<select data-index="{{@index}}" data-strike="effect"><option value="">None</option>{{#each choices}}<option value="{{k}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-<label>Rounds<input type="number" min="0" max="9999" data-index="{{@index}}" data-strike="rounds" value="{{rounds}}"></label>
-<label>Save modifier<input type="number" min="-99" max="99" data-index="{{@index}}" data-strike="saveMod" value="{{saveMod}}"></label></div>
-{{#if effect}}<div class="row">
-<label>Duration dice (overrides rounds)<input data-index="{{@index}}" data-strike="durationRoll" placeholder="e.g. 1d6+2" value="{{durationRoll}}"></label>
-<label><input type="checkbox" data-index="{{@index}}" data-strike="durationTurns" {{#if durationTurns}}checked{{/if}}> Roll in turns</label>
-<label><input type="checkbox" data-index="{{@index}}" data-strike="allowSave" {{#if allowSave}}checked{{/if}}>Allow saving throw</label>
-{{#if poison}}<label>Poison damage on failure<input data-index="{{@index}}" data-strike="poisonDamage" value="{{poisonDamage}}"></label>{{/if}}
-{{#if draining}}<label>Drain amount<input type="number" min="1" max="25" data-index="{{@index}}" data-strike="drain" value="{{drain}}"></label>{{/if}}
-<small>Energy drain permanently removes PC levels and ignores rounds. Level drain is an effect (0 rounds lasts until removed). Disease and drain use the death save.</small></div>{{/if}}
+<label><input type="checkbox" data-index="{{@index}}" data-strike="alternate" {{#if alternate}}checked{{/if}}> Alternative attack, not part of the full attack</label>
+{{> strikeEffect r=this idx=@index list="attacks" title="On hit"}}
 {{/each}}
 {{else}}<p>Add a row for each different attack. For example, enter Claw twice using Count 2, then Bite with Count 1.</p>{{/if}}
 <div class="row"><button type="button" data-cmd="monster" data-arg="add">+ Add attack</button>

@@ -1,5 +1,6 @@
 import {bestiaryIcons} from "./bestiary-icons.mjs";
 import {combatDefaults} from "./monster-defaults.mjs";
+import {applyAbilities} from "./monster-abilities.mjs";
 import {enrich} from "./raven-bestiary.mjs";
 import {progression} from "./core.mjs";
 import {hitDice} from "./monster.mjs";
@@ -181,6 +182,7 @@ function describe(r){
  if(plain(defense))parts.push("Defenses: "+defense+".");
  return parts.join(" ")||r.name+" ("+settings[r.world]+"). See the linked entry for the individual profile.";
 }
+// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081" or "096".
 export function actorData(r,legacy=false){
  const {name,raw,src}=r;
  const [climate,frequency,organization,activity,diet,intelligence,treasure,alignment,appearing,armor,movementModes,hit,thaco,count,damage,specialAttacks,specialDefenses,mr,sizeDetail,moraleClass,xpText]=raw;
@@ -210,7 +212,8 @@ export function actorData(r,legacy=false){
  resistance:Math.min(100,resistance),attacks:routine,xp:Math.max(0,xp??0),overrideXP:xp!=null,rollOnDrop:roll};
  special(r,training,monster);
  if(legacy!==true&&r.world==="ravenloft")enrich(r,training,monster);
- if(!legacy)combatDefaults(r,training,monster);
+ if(!legacy||legacy==="096")combatDefaults(r,training,monster);
+ if(!legacy)applyAbilities(r,monster,combat);
  const icon=!r.portrait&&bestiaryIcons.get(r.id);
  const img=r.portrait?root+r.portrait:icon||"icons/svg/mystery-man.svg";
  const texture=r.texture?root+r.texture:img;

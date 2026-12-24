@@ -23,16 +23,12 @@ group("zomfog","Choose 6 to 10 HD. Review THAC0 separately before using the HD-b
 // Explicit alternatives from catalog damage lines. No inferred venom, gaze or saves.
 const routines=new Map([
  ["blacours-0-0",[["Two strikes (breath separate)","1d8+7","1d8+7"]]],
- ["carrcraw-0-0",[["Bite only (paralysis separate)","1d2"]]],
- ["centaur-0-0",[["Two hooves (weapon separate)","1d6","1d6"]]],
  ["darkbeas-0-0",[["Three strikes","1d4","1d4","3d4"]]],
- ["dinosau1-0-7",[["Three strikes","1d8","1d12","1d12"]]],
  ["dragllan-0-0",[["Four strikes (special separate)","1d10","1d10","3d10","2d10"]]],
  ["draglrai-0-0",[["Three strikes (special separate)","1d12","1d12","3d10"]]],
  ["eltab-0-0",[["Natural attacks","4d6","4d6"]]],
  ["fael-0-0",[["Three strikes","1d3","1d3","2d6"]]],
  ["hendar-0-0",[["Two strikes (special separate)","2d4","1d3"]]],
- ["gianclou-0-0",[["Unarmed","1d10"]]],
  ["leucrgre-0-0",[["Single strike","3d6"]]],
  ["lycawefo-0-0",[["Small strike","1d2"],["Large strike","2d6"]]],
  ["sehogian-0-0",[["Small strike","1d4"],["Medium strike","1d4+1"],["Large strike","2d4"]]],

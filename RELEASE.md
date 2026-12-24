@@ -1,6 +1,18 @@
-## AD&D 2nd Edition Native 1.0.10
+## AD&D 2nd Edition Native 1.1.0
 
-Foundry VTT 14. Updating from 1.0.7 or later requires no data conversion.
+Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Monster abilities in 1.1.0
+
+Monsters now arrive from the compendium with more of their special attacks ready: poison, paralysis, petrification, death effects, level drain, disease, breath weapons and gazes. Thirty-one Monstrous Manual creatures that had no attacks now have them, including the Carrion Crawler, Hydra and Mind Flayer.
+
+- **Monsters already in your world keep their old setup.** Import them again from the Monsters compendium to get the new one.
+- Poison can kill, paralyze, weaken or damage. It can also act after a delay. Delayed poison on characters runs on the party calendar. For NPCs the GM gets a private reminder.
+- For a gaze or another targeted effect, target every creature exposed to it, then press its button under Combat > Gaze and special attacks or in the Battle Tracker. Leave out anyone who averts their eyes. Players roll their own saves. A gaze does not use the round's attack.
+- Cones, lines, circles and bursts, such as the Mind Flayer's mind blast, are declared like a breath weapon and use the round's attack. Track daily uses yourself.
+- The GM can edit each effect: save type, modifier, chance, duration, onset and damage on a successful save. Add special attacks to any monster with + Add special attack.
+- A row marked Alternative attack is not rolled in the full attack. Giants, for example, now strike once per round instead of using every listed option.
+- Monsters that fight with weapons still need a weapon or an attack row. Slowing and repulsion breath, the Umber Hulk's confusion and the Gas Spore's explosion remain with the GM.
 
 ### Character sheet and containers in 1.0.10
 
@@ -81,6 +93,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.0.10/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.1.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

@@ -38,7 +38,7 @@ import {rules,inventoryRows,relocate,storageView,containers} from "./load.mjs";
 import {bindStash,store} from "./stash.mjs";
 import {equip,worn,equipmentAC,weaponDamage} from "./items.mjs";
 import {conditionRows,conditions} from "./conditions.mjs";
-import {setSheetHP,conditionAction,connect,dispatch,actionLocal,playView,blocked} from "./play.mjs";
+import {setSheetHP,conditionAction,connect,dispatch,usePower,actionLocal,playView,blocked} from "./play.mjs";
 import {family,sightRange,innateMR} from "./core.mjs";
 import {visionEffect,rollLineage,features,activate} from "./traits.mjs";
 import {magicView,spellAction,preparedSpell,trimDrainedSpells} from "./magic.mjs";
@@ -230,7 +230,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     return;
    }
    if(el.dataset.strike&&this.isEditable){
-    try{await editMonster(this.document,"change",Number(el.dataset.index),el.dataset.strike,el.type==="checkbox"?el.checked:el.type==="number"?el.valueAsNumber:el.value)}
+    try{await editMonster(this.document,"change",Number(el.dataset.index),el.dataset.strike,el.type==="checkbox"?el.checked:el.type==="number"?el.valueAsNumber:el.value,el.dataset.list)}
     catch(err){warn(err.message);this.render({force:true})}
     return;
    }
@@ -314,6 +314,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     if(cmd==="monster")return await editMonster(a,arg,Number(btn.dataset.index));
     if(cmd==="monsterMorale"||cmd==="rally")return await monsterControl(a,cmd);
     if(cmd==="breath")return await dispatch(a,{name:"Attack",breath:true});
+    if(cmd==="power")return await usePower(a,Number(btn.dataset.index));
     if(cmd==="routine"){
      if(!game.user.isGM||blocked(a))return warn("GM only. Check active conditions.");
      return await dispatch(a,{name:"Attack",routine:true,bonus:0,ac:10,mode:"",weapon:"Melee"});

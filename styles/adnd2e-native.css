@@ -141,6 +141,11 @@
 .ledger .monster-stats,.ledger .monster-attack {display:grid;align-items:center;gap:8px;margin-bottom:8px}
 .ledger .monster-stats {grid-template-columns:repeat(6,minmax(0,1fr))}
 .ledger .monster-attack {grid-template-columns:minmax(105px,2fr) 65px 72px minmax(85px,1fr) 34px}
+.ledger .monster-attack.monster-power {grid-template-columns:minmax(105px,2fr) minmax(120px,1.3fr) 72px 65px 34px}
+.ledger .monster-power select {width:100%;min-width:0}
+.ledger .monster-effect {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;margin:0 0 14px}
+.ledger .monster-effect input:not([type=checkbox]),.ledger .monster-effect select {display:block;width:100%;min-width:0}
+.ledger .monster-effect small {grid-column:1/-1}
 .ledger .monster-attack input,.ledger .monster-stats input {width:100%;min-width:0}
 .ledger .monster-sheet .monster-roll {background:var(--wine);color:white}
 .ledger .monster-xp {color:var(--wine);font:22px Georgia}

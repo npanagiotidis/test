@@ -135,7 +135,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
  }
  if(x.breath){
   check(name==="Attack"&&gm()&&author===game.user.id&&!x.routine&&!x.technique&&!x.pursuit&&!x.extra&&tokens.length&&tokens.every(t=>t.actor.uuid!==a.uuid),"GM breath attack only.");
-  breathPlan(a);
+  breathPlan(a,x.power);
   check(!game.combat?.started||c&&s.open&&x.declare===s.key,"Declare breath before turns.");
  }
  const divine=name==="Turn undead"||name==="Holy water";
@@ -203,8 +203,8 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
    const mod=speed+Number(a.system.combat.initiativeModifier)+water;
    check(Number.isInteger(mod),"Invalid initiative modifier.");
    const roll=await new Roll("1d10 + ("+mod+")").evaluate();
-   const label=x.scroll?"Scroll - "+name:x.breath?"Breath - "+breathPlan(a).shape:x.counter?"Counterspell":move?move.label:name==="First Aid"?"First Aid - "+tokens[0].actor.name:x.routine?routineChoice(a,x).label:attack?(x.charge?(mountId(a)?"Mounted charge MV ":"Charge MV ")+movement(a,"Charge")+" · ":x.brace?"Set vs charge · ":"")+(x.mode==="backstab"?"Backstab - ":"")+(a.system.training.transformed?"Natural attack":worn(a,"weapon")?.name??name):other?x.label:name;
-   const data={stamp:foundry.utils.randomID?.(),mount:x.charge?mountId(a):null,key:s.key,round:b.round,status:"pending",x,author,label:x.moveAttack?"Move & Attack - "+label:label,gear:x.breath?JSON.stringify(breathPlan(a)):x.routine?JSON.stringify(sequence(a)):attack?gear(a,x):null,
+   const label=x.scroll?"Scroll - "+name:x.breath?breathPlan(a,x.power).label:x.counter?"Counterspell":move?move.label:name==="First Aid"?"First Aid - "+tokens[0].actor.name:x.routine?routineChoice(a,x).label:attack?(x.charge?(mountId(a)?"Mounted charge MV ":"Charge MV ")+movement(a,"Charge")+" · ":x.brace?"Set vs charge · ":"")+(x.mode==="backstab"?"Backstab - ":"")+(a.system.training.transformed?"Natural attack":worn(a,"weapon")?.name??name):other?x.label:name;
+   const data={stamp:foundry.utils.randomID?.(),mount:x.charge?mountId(a):null,key:s.key,round:b.round,status:"pending",x,author,label:x.moveAttack?"Move & Attack - "+label:label,gear:x.breath?JSON.stringify(breathPlan(a,x.power)):x.routine?JSON.stringify(sequence(a)):attack?gear(a,x):null,
     shieldId:move?.shield,targets:tokens.map(t=>[t.id,t.actor.uuid]),speed,mod,total:roll.total};
    await c.update({initiative:roll.total,[path]:JSON.stringify(data)},{turnEvents:false});
    const count=attack&&x.technique!=="parry"&&attackCount(a);
@@ -271,7 +271,7 @@ export async function execute(b,resolve,fallback=[]){
   if(p.x.technique==="shield")check(worn(a,"shield")?.id===p.shieldId,"Restore the declared shield.");
   check(!p.x.routine||routineChoice(a,p.x).speed===p.speed,"Restore declared size or attack speed or clear this action.");
   if(p.x.charge&&p.mount!==undefined)check(p.mount===mountId(a),"Mount changed. Declare charge again.");
-  check(p.gear===null||(p.x.breath?JSON.stringify(breathPlan(a)):p.x.routine?JSON.stringify(sequence(a)):gear(a,p.x))===p.gear,"Restore declared equipment or clear this action.");
+  check(p.gear===null||(p.x.breath?JSON.stringify(breathPlan(a,p.x.power)):p.x.routine?JSON.stringify(sequence(a)):gear(a,p.x))===p.gear,"Restore declared equipment or clear this action.");
   check(!immobile(a)&&(!afraid(a)||p.x.name==="Other"),"Unable to act. Clear or retry after recovery.");
   acting=c;
   try{

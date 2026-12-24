@@ -1,8 +1,20 @@
-# AD&D 2e Native 1.0.10
+# AD&D 2e Native 1.1.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
-Foundry VTT 14. Updating from 1.0.7 or later requires no data conversion.
+Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Monster abilities in 1.1.0
+
+Monsters now arrive from the compendium with more of their special attacks ready: poison, paralysis, petrification, death effects, level drain, disease, breath weapons and gazes. Thirty-one Monstrous Manual creatures that had no attacks now have them, including the Carrion Crawler, Hydra and Mind Flayer.
+
+- **Monsters already in your world keep their old setup.** Import them again from the Monsters compendium to get the new one.
+- Poison can kill, paralyze, weaken or damage. It can also act after a delay. Delayed poison on characters runs on the party calendar. For NPCs the GM gets a private reminder.
+- For a gaze or another targeted effect, target every creature exposed to it, then press its button under Combat > Gaze and special attacks or in the Battle Tracker. Leave out anyone who averts their eyes. Players roll their own saves. A gaze does not use the round's attack.
+- Cones, lines, circles and bursts, such as the Mind Flayer's mind blast, are declared like a breath weapon and use the round's attack. Track daily uses yourself.
+- The GM can edit each effect: save type, modifier, chance, duration, onset and damage on a successful save. Add special attacks to any monster with + Add special attack.
+- A row marked Alternative attack is not rolled in the full attack. Giants, for example, now strike once per round instead of using every listed option.
+- Monsters that fight with weapons still need a weapon or an attack row. Slowing and repulsion breath, the Umber Hulk's confusion and the Gas Spore's explosion remain with the GM.
 
 ### Character sheet and containers in 1.0.10
 
@@ -87,7 +99,7 @@ The 252 profiles previously using the generic silhouette now have category icons
 
 ### Monster routines and spell timing
 
-The GM can choose damage routines for 18 more imported creatures in the core and Forgotten Realms catalogs. Import the actor first. Presets appear only when its attack list is empty. Choose one and confirm. Resolve any separate weapon, save, paralysis, breath or other special attack as indicated. Large routines are split into groups. Check how many strikes the target can receive before using Full attack.
+The GM can choose damage routines for 14 more imported creatures in the core and Forgotten Realms catalogs. Import the actor first. Presets appear only when its attack list is empty. Choose one and confirm. Resolve any separate weapon, save, paralysis, breath or other special attack as indicated. Large routines are split into groups. Check how many strikes the target can receive before using Full attack.
 
 Extension I, II and III offer the GM a duration preview before casting. Confirm that the selected spell was the immediately preceding eligible cast. Only a single tracked, non-concentration wizard effect on the caster with matching timing is supported. Use manual resolution for older effects without level metadata, other targets, unusual timers and multi-effect spells. Cancel to retain the prepared copy. I and II add half the original duration through spell levels 3 and 4 respectively. III doubles levels 1 to 3 and adds half for levels 4 and 5. Half rounds round down. Effects with less than one extra round require manual resolution.
 

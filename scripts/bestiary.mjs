@@ -32,7 +32,7 @@ async function ensureFolders(pack,rows){
 }
 let running;
 export function setupBestiary(repair=null){
- if(!active()||!repair&&game.settings.get(ns,key)==="complete096")return;
+ if(!active()||!repair&&game.settings.get(ns,key)==="complete110")return;
  return running??=install(repair).finally(()=>{running=null});
 }
 async function install(repair){
@@ -40,7 +40,7 @@ async function install(repair){
  check();
  let pack=game.packs.get("world."+name);
  if(repair)repair.validate(pack);
- const state=game.settings.get(ns,key),upgrade=!repair&&["complete","complete081"].includes(state);
+ const state=game.settings.get(ns,key),upgrade=!repair&&["complete","complete081","complete096"].includes(state);
  if(upgrade&&!pack)return;
  if(!pack){
   if(!repair)await game.settings.set(ns,key,"creating");
@@ -56,7 +56,7 @@ async function install(repair){
 
  const index=await pack.getIndex({fields:["flags."+ns+".bestiaryId"]});
  if(upgrade||!repair&&game.settings.get(ns,key)==="creating"&&index.size){
-  const legacy=state==="complete081"?"081":true;
+  const legacy={complete081:"081",complete096:"096"}[state]??true;
   const targets=new Map(rows.filter(r=>{
    const before=actorData(r,legacy).system,after=actorData(r).system;
    return JSON.stringify(before.monster)!==JSON.stringify(after.monster)||JSON.stringify(before.training)!==JSON.stringify(after.training);
@@ -74,7 +74,7 @@ async function install(repair){
   }
   if(upgrade){
    check();
-   await game.settings.set(ns,key,"complete096");
+   await game.settings.set(ns,key,"complete110");
    pack.render?.(false);
    return;
   }
@@ -90,7 +90,7 @@ async function install(repair){
   if(results.length!==docs.length)throw Error("Import interrupted. The next GM login will retry missing entries.");
  }
  check();
- await game.settings.set(ns,key,"complete096");
+ await game.settings.set(ns,key,"complete110");
  pack.render?.(false);
  ui.notifications.info("Monsters ready: "+rows.length+" entries in three settings.");
 }
