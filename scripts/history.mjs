@@ -7,11 +7,11 @@ const ns="adnd2e-native";
 import {queue} from "./queue.mjs";
 export {queue};
 const bedClock="flags."+ns+".bedSince";
-const fields=[bedClock,"training.doorRest","magic.open","magic.rested","training.xpDamage","training.energyLoss","training.hitDiceLog","training.fixedHP","identity.level","identity.className","identity.experience","identity.paths","identity.rankApproval","identity.dual","combat.thac0","combat.saves","resources.hitPoints.max","training.exposureLoss","monster.holyLoss","monster.woundedCombat","monster.woundedRound","monster.tickCombat","monster.tickRound","monster.wasLow","monster.rout","magic.focus","training.reactionRound","training.reactions","training.exceptional","magic.known","magic.schools","training.initialCon","training.revived","training.conLoss","training.failedRevival","training.bedDays","resources.hitPoints.value","training.round","training.strikes","training.used","training.weekly","training.song","training.magicalYears","magic.prepared"];
+const fields=[bedClock,"training.spentPSP","psionics","training.doorRest","magic.open","magic.rested","training.xpDamage","training.energyLoss","training.hitDiceLog","training.fixedHP","identity.level","identity.className","identity.experience","identity.paths","identity.rankApproval","identity.dual","combat.thac0","combat.saves","resources.hitPoints.max","training.exposureLoss","monster.holyLoss","monster.woundedCombat","monster.woundedRound","monster.tickCombat","monster.tickRound","monster.wasLow","monster.rout","magic.focus","training.reactionRound","training.reactions","training.exceptional","magic.known","magic.schools","training.initialCon","training.revived","training.conLoss","training.failedRevival","training.bedDays","resources.hitPoints.value","training.round","training.strikes","training.used","training.weekly","training.song","training.magicalYears","magic.prepared"];
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function snapshot(a){
  const data=a.toObject().system;
- const values=Object.fromEntries(fields.map(k=>[k,k===bedClock?a.getFlag?.(ns,"bedSince")??null:k==="training.exposureLoss"?(data.training?.exposureLoss||0):k.startsWith("monster.")&&!data.monster?undefined:foundry.utils.getProperty(data,k)]));
+ const values=Object.fromEntries(fields.map(k=>[k,k===bedClock?a.getFlag?.(ns,"bedSince")??null:k==="training.exposureLoss"?(data.training?.exposureLoss||0):k==="training.spentPSP"?(data.training?.spentPSP||0):k==="psionics"?data.psionics??null:k.startsWith("monster.")&&!data.monster?undefined:foundry.utils.getProperty(data,k)]));
  const effects=new Map(a.effects.map(e=>{
   const raw=e.toObject();
   delete raw._stats;

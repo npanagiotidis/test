@@ -58,6 +58,8 @@ export function patchFor(doc,r,actorData,legacy=true){
    if(current?.[k]===undefined||current[k]===prior)update[key]=v;
   }
  }
- walk(before,after,doc.system,"system");
+ walk(before,{...after,psionics:{}},doc.system,"system");
+ const mind=doc.system.psionics;
+ if(after.psionics&&!before.psionics&&!mind?.powers?.length&&!mind?.psp)update["system.psionics"]=after.psionics;
  return Object.keys(update).length>1?update:null;
 }

@@ -1,6 +1,8 @@
 import {stats,races,raceIssue,options,alignments,sightRange,saves} from "./core.mjs";
 import {calling,callingNotes} from "./calling.mjs";
-import {draft,baseScores,callings,details,train,gear,cost,budget,validate,finish} from "./character-builder.mjs";
+import {draft,baseScores,callings,details,train,gear,cost,budget,validate,finish,psionicist,trainPsionics,noPsionics} from "./character-builder.mjs";
+import {learnOptions} from "./psionic-sheet.mjs";
+import {disciplines,power,picksLeft} from "./psionics.mjs";
 import {visionEffect,rollLineage} from "./traits.mjs";
 
 const clearCalling=d=>{for(const [key,list] of Object.entries(callings(d)))if(!list.some(c=>c.key===d[key]&&!c.issue))d[key]=""};
@@ -49,6 +51,18 @@ function identity(d){
  (issues.length?'<details><summary>Unavailable classes ('+issues.length+')</summary>'+issues.map(c=>row(c.name,esc(c.issue))).join("")+'</details>':"")+
  '<small>Changing class, kit or priesthood clears training and equipment selections.</small>':"<p>Choose an eligible race to see classes.</p>");
 }
+function psionics(d){
+ if(!psionicist(d))return "";
+ const left=picksLeft(d.psi,1),rank={S:"science",D:"devotion",X:"defense mode"},chosen=[...d.psi.powers.map(p=>p.name),...d.psi.defenses],open=learnOptions(d.psi,1);
+ const list=opts=>opts.map(({p,issue})=>opt(p.name,p.name+" / "+rank[p.rank]+(issue?" / "+issue:""),"",!!issue)).join("");
+ return '<section class="cb-psionics"><h3>Psionic powers</h3>'+
+ (left.disciplines>0?'<div class="cb-line">'+label("Primary discipline","psiDiscipline",Object.entries(disciplines).map(([k,[n]])=>opt(k,n)).join(""))+btn("psi","Choose","discipline")+'</div>':
+  '<p>'+esc(disciplines[d.psi.disciplines[0]][0])+' '+btn("psiDrop","Change",d.psi.disciplines[0],chosen.some(n=>power(n).rank!=="X"))+'</p>'+
+  '<div class="cb-totals" role="status">Sciences left '+left.S+' &middot; Devotions left '+left.D+' &middot; Defense modes left '+left.X+'</div>'+
+  (left.S+left.D+left.X>0?'<div class="cb-line">'+label("Power","psiPower",list(open))+btn("psi","Learn","learn")+'</div>':""))+
+ chosen.map(n=>row(n+" / "+rank[power(n).rank],btn("psiForget","Remove",n))).join("")+
+ '<small>One science, three devotions and one defense mode at level 1. What you leave open can be learned on the sheet.</small></section>';
+}
 function training(d){
  const p=details(d).prof;
  if(!p.enabled)return '<p>This class has no automatic proficiency budget. Review training with the GM.</p>';
@@ -59,7 +73,7 @@ function training(d){
  p.trained.map(t=>row(t.name+(t.special?" / Specialist":""),(t.canSpecialize?btn("specialize","Specialize +"+t.extra,t.name,p.wpLeft<t.extra):t.special?btn("unspecialize","Undo specialty",t.name):"")+btn("removeWP","Remove",t.name))).join("")+
  '</section><section><h3>Nonweapon proficiencies</h3><div class="cb-line">'+label("Skill / cost","nw",choices.map(o=>opt(o.name,o.name+" / "+o.cost)).join(""))+'<label>Detail (optional)<input name="detail" maxlength="60" placeholder="Language, terrain..."></label>'+btn("learn","Learn","",!p.nwLeft)+'</div>'+
  p.known.map(t=>row(t.name+(t.detail?" / "+t.detail:"")+(t.free?" (free)":"")+(t.target!=null?" / "+t.target+" or less":""),(t.ability?btn("improve","+1",t.index,!p.nwLeft):"")+(t.rank?btn("decrease","-1",t.index):"")+(t.index>=0?btn("removeNW","Remove",t.index):""))).join("")+
- '</section></div><p>Unused slots remain available on your sheet. Training does not add items to your inventory.</p>';
+ '</section></div><p>Unused slots remain available on your sheet. Training does not add items to your inventory.</p>'+psionics(d);
 }
 function equipment(d){
  const m=details(d),cash=budget(d);
@@ -79,6 +93,7 @@ function review(d){
  '<h3>Base saves</h3><p>'+saves.map((k,i)=>["Death","Rod","Petrification","Breath","Spell"][i]+" "+m.combat.saves[k]).join(" &middot; ")+'</p>'+
  row("Weapons",esc(m.prof.trained.map(t=>t.name+(t.special?" *":"")).join(", ")||"None"))+
  row("Skills",esc(m.prof.known.map(t=>t.name+(t.detail?" ("+t.detail+")":"")+(t.rank?" +"+t.rank:"")).join(", ")||"None"))+
+ (psionicist(d)?row("Psionics",esc([...d.psi.disciplines.map(k=>disciplines[k][0]),...d.psi.powers.map(p=>p.name),...d.psi.defenses].join(", ")||"Choose on the sheet")):"")+
  row("Equipment",esc(cash.items.map(i=>i.name).join(", ")||"None"))+
  row("Funds",d.noFunds||d.existingMoney?"Unchanged":cash.left/100+" gp left")+
  '<p>Finish rolls starting HP and applies your choices. The roll summary is shared with you and the GM. Set up spells and equipped gear on the sheet.</p>';
@@ -142,7 +157,7 @@ export function openBuilder(actor){
        const m=details(d);
        const chosen=[d.className,d.kit,d.faith].join("|");
        if(d.trainingClass!==chosen){
-        d.prof={weapons:[],nonweapon:[],specialty:""};d.cart=[];d.trainingClass=chosen;
+        d.prof={weapons:[],nonweapon:[],specialty:""};d.psi=noPsionics();d.cart=[];d.trainingClass=chosen;
         if(d.money!==m.money){d.fundsRoll=d.fundsCache?.[m.money]??null;d.money=m.money}
        }
       }
@@ -171,6 +186,9 @@ export function openBuilder(actor){
       if(!gear[n]||cost(gear[n])>budget(d).left)throw Error("Insufficient funds.");
       d.cart.push(n);d.pick=cost(gear[n])<=budget(d).left?n:undefined;
      }else if(cmd==="return"){d.cart.splice(Number(arg),1);d.pick=undefined}
+     else if(cmd==="psi")trainPsionics(d,arg,read(arg==="learn"?"psiPower":"psiDiscipline"));
+     else if(cmd==="psiForget")trainPsionics(d,"forget",arg);
+     else if(cmd==="psiDrop")trainPsionics(d,"dropDiscipline",arg);
      else train(d,cmd,cmd==="train"?read("wp"):cmd==="learn"?read("nw"):arg,read("detail"));
      await refresh();
     }catch(error){ui.notifications.warn(error.message)}

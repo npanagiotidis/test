@@ -50,8 +50,9 @@ const {api,sheets}=foundry.applications;
 const warn=msg=>ui.notifications.warn(msg);
 const esc=s=>foundry.utils.escapeHTML(String(s));
 import {proficiencyView,purchase,rollSkill} from "./proficiencies.mjs";
+import {psionicPage,psionicAction,bindPsionics,hasPage,wildOffer} from "./psionic-sheet.mjs";
 const tabs=["Character","Abilities","Proficiencies","Combat","Magic","Effects","Inventory","Notes"];
-const tabIcons={Monster:"fa-dragon",Play:"fa-dice-d20",Character:"fa-user",Abilities:"fa-star",Proficiencies:"fa-graduation-cap",Combat:"fa-shield-halved",Magic:"fa-hat-wizard",Companions:"fa-paw",Effects:"fa-bolt",Inventory:"fa-box-open",Notes:"fa-feather-pointed"};
+const tabIcons={Monster:"fa-dragon",Play:"fa-dice-d20",Character:"fa-user",Abilities:"fa-star",Proficiencies:"fa-graduation-cap",Combat:"fa-shield-halved",Magic:"fa-hat-wizard",Psionics:"fa-infinity",Companions:"fa-paw",Effects:"fa-bolt",Inventory:"fa-box-open",Notes:"fa-feather-pointed"};
 const saveNames=["Paralysis • Poison • Death","Rod • Staff • Wand","Petrification • Polymorph","Breath weapon","Spell"];
 import {score,abilityView,constitution,wisdom,defense,reaction,hpMaximum} from "./abilities.mjs";
 import {tracked} from "./history.mjs";
@@ -215,13 +216,16 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
   const select=(name,issue="")=>({name,issue,selected:id.race===name||id.className===name||id.alignment===name});
   const prof=proficiencyView(a),brew=brewingEnabled(),creation=creationEnabled(),scribe=scribingEnabled();
   const gear=rechargeRows(a,craftRows(inventoryRows(a),prof.known));
-  return {...ctx,s,base,health:{low:s.resources.hitPoints.max*.25,high:s.resources.hitPoints.max*.5},slotPrefix:this.id,canBuild:this.isEditable&&canBuildCharacter(a),magicResistance:innateMR(a),career:career(a),advance:advancement(a),shield:worn(a,"shield")?.name,ammo:worn(a,"ammo")?.name,
+  const psionic=hasPage(a)||a.type==="npc"&&game.user.isGM&&this.page==="Psionics";
+  if(!psionic&&this.page==="Psionics")this.page="Character";
+  const pageTabs=psionic?[...tabs.slice(0,5),"Psionics",...tabs.slice(5)]:tabs,cut=psionic?6:5;
+  return {...ctx,psionic,psionicHTML:psionic?psionicPage(a,{gm:game.user.isGM,edit:this.isEditable}):"",wild:this.isEditable&&!psionic?wildOffer(a):null,openPsionics:a.type==="npc"&&game.user.isGM&&!psionic,s,base,health:{low:s.resources.hitPoints.max*.25,high:s.resources.hitPoints.max*.5},slotPrefix:this.id,canBuild:this.isEditable&&canBuildCharacter(a),magicResistance:innateMR(a),career:career(a),advance:advancement(a),shield:worn(a,"shield")?.name,ammo:worn(a,"ammo")?.name,
    bodies:bodies.map(name=>({name,selected:name===s.training.criticalBody})),
    sizes:["T","S","M","L","H","G"].map(name=>({name,selected:name===s.training.size})),
    creation:creation&&a.type==="character"&&!a.isToken,research:researchView(a),scribe:scribe&&a.type==="character"&&!a.isToken,brew:brew&&a.type==="character"&&!a.isToken,itemSaves:itemSavesEnabled(),shopGM:game.user.isGM&&!a.isToken&&!a.hasPlayerOwner&&!a.getFlag?.("adnd2e-native","partyVault"),load:rules(a),npc:a.type==="npc",catalog:catalog.map(({name,type,system:v},index)=>({index,label:name+(v.quantity?" × "+v.quantity:"")+" · "+v.price*(v.quantity??1)/100+" gp"+(v.damageRoll?" · "+v.damageRoll+" / "+v.damageLarge:type==="armor"?" · "+(v.shield?"shield +":"AC ")+v.armorValue:"")})).filter(row=>equipmentAllowed(catalog[row.index])).sort((a,b)=>a.label.localeCompare(b.label)),
    treasureXP:(a.system.identity.dual?a.system.identity.paths.at(-1)?.name==="Thief":a.system.identity.className.split("/").includes("Thief")),battlefield:battlefieldView(),activeSpells:activeSpells(a),moves:maneuverView(a),prof,ab:abilityView(a),wornAC:equipmentAC(a),weapon:worn(a,"weapon")?.name,armor:worn(a,"armor")?.name,feat:features(a),play:playView(a),summoned:s.training.summoned==="Yes",magic,deck,playerSheet,bookOpen:this.bookOpen,person:a.name,portrait:a.img,editable:this.isEditable,
    damageTypes:Object.entries(damageTypes).map(([key,label])=>({key,label,selected:key===s.monster?.breathType})),damageRates:monster?rateRows(s.monster):[],
-   monster,presets:monster?presetOptions():[],pages:(monster?["Monster",...tabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...tabs.slice(0,5),"Companions",...tabs.slice(5)]:tabs).map(name=>({name,icon:tabIcons[name],current:this.page===name})),
+   monster,presets:monster?presetOptions():[],pages:(monster?["Monster",...pageTabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...pageTabs.slice(0,cut),"Companions",...pageTabs.slice(cut)]:pageTabs).map(name=>({name,icon:tabIcons[name],current:this.page===name})),
    races:Object.keys(races).map(n=>select(n,raceIssue(base.abilities,n))),
    classes:options(base.abilities,id.race,id.alignment).map(c=>({...select(c.name,c.issue),limit:c.limit})),
    aligns:alignments.map(n=>select(n)),
@@ -239,6 +243,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
   await super._onRender(ctx,opts);
   const root=this.element.querySelector(".ledger");
   bindMagicDrop(root,this.document);
+  if(this.isEditable)bindPsionics(root,this.document);
   const record=bindRecord(root,this);
   const show=()=>{for(const el of root.querySelectorAll("[data-page]"))el.hidden=el.dataset.page!==this.page;
    record(this.page);
@@ -364,6 +369,8 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      if(!ok)return;
      return await a.update({"system.identity.level":v.level,"system.combat.thac0":v.thac0,"system.combat.saves":v.saves,"system.resources.hitPoints.value":v.hp,"system.resources.hitPoints.max":v.hp});
     }
+    if(cmd==="psionicsPage"){this.page="Psionics";return await this.render({force:true})}
+    if(cmd==="psi")return await psionicAction(a,arg,id,root);
     if(cmd==="monster")return await editMonster(a,arg,Number(btn.dataset.index));
     if(cmd==="monsterMorale"||cmd==="rally")return await monsterControl(a,cmd);
     if(cmd==="breath")return await dispatch(a,{name:"Attack",breath:true});
@@ -379,7 +386,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      const opts=Object.fromEntries(["key","mode","source","success","fail"].map(k=>[k,field(k).value.trim()]));
      return await conditionAction(a,{...opts,rounds:field("rounds").valueAsNumber,bonus:field("bonus").valueAsNumber});
     }
-    if(blocked(a)&&(["use","turn","privateSearch","skill","check","psionic","attack","classAction"].includes(cmd)||magic==="cast"||magic==="area"||magic==="counter"))return warn("Unable to act. Check recovery in Combat and active conditions.");
+    if(blocked(a)&&(["use","turn","privateSearch","skill","check","attack","classAction"].includes(cmd)||magic==="cast"||magic==="area"||magic==="counter"))return warn("Unable to act. Check recovery in Combat and active conditions.");
     if(cmd==="abilityRoll"){
      if(blocked(a)&&!["shock","survive"].includes(arg))return warn("Unable to act.");
      return await abilityRoll(a,arg,root);
@@ -461,7 +468,6 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     if(cmd==="use"&&arg.startsWith("grant:"))return await castGrant(a,arg);
     if(cmd==="use")return await dispatch(a,arg==="hands"?{name:"Lay on Hands"}:{name:arg.slice(6),innate:true});
     if(cmd==="portrait")new foundry.applications.apps.FilePicker({type:"image",current:a.img,callback:img=>a.update(portraitPatch(a,img))}).render({force:true});
-    if(cmd==="psionic")await activate(a,cmd,[number("powerScore"),number("powerCost")]);
     if(["backDamage","specialDamage"].includes(cmd))await activate(a,cmd,[number("baseDamage"),number("flatDamage")]);
     if(cmd==="holy")return await dispatch(a,{name:"Holy water",flask:arg});
     if(cmd==="turn"){

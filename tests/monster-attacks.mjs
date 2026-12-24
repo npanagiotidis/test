@@ -113,7 +113,7 @@ globalThis.CONFIG={Actor:{documentClass:{updateDocuments:async rows=>{for(const 
 const mine=[{name:"House rule",count:1,damage:"2d6",bonus:0}];
 doc("elfdrow-0-0").system.monster.attacks=structuredClone(mine);
 await setupBestiary();
-assert.equal(state,"complete190");
+assert.equal(state,"complete1110");
 assert.deepEqual(doc("elfdrow-0-0").system.monster.attacks,mine);
 for(const r of data)if(r.id!=="elfdrow-0-0")assert.deepEqual(doc(r.id).system.monster,actorData(r).system.monster,r.name);
 
@@ -125,7 +125,7 @@ doc("spider-0-3").system.combat.thac0=15;
 const kept=["karliki-0-0","ulithari-0-0"];
 const tentacles=structuredClone(actorData(data.find(r=>r.id==="ulithari-0-0"),"180").system.monster.powers);
 await setupBestiary();
-assert.equal(state,"complete190");
+assert.equal(state,"complete1110");
 assert.deepEqual(doc("karliki-0-0").system.monster.attacks,mine);
 assert.deepEqual(doc("ulithari-0-0").system.monster.powers,[{...tentacles[0],saveMod:-1}]);
 assert.equal(doc("spider-0-3").system.combat.thac0,15);

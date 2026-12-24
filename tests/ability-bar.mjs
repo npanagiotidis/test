@@ -69,7 +69,7 @@ assert.ok(find(classActions(make("Bard")),"Bard lore"));
 const dwarf=make("Cleric");dwarf.system.identity.race="Dwarf";
 assert.deepEqual(names(classActions(dwarf)),["Turn undead","Spells"]);
 assert.ok(find(classActions(make("Druid",7)),"Shapechange"));
-assert.ok(find(classActions(make("Psionicist")),"Psionic power check"));
+assert.ok(find(classActions(make("Psionicist")),"Psionics"));
 assert.deepEqual(names(classActions(make("Mage"))),["Spells"]);
 assert.ok(find(classActions(make("Fighter/Thief")),"Attack")&&find(classActions(make("Fighter/Thief")),"Backstab"));
 assert.deepEqual(names(classActions(make(""))),[]);

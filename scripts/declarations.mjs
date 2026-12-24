@@ -18,6 +18,8 @@ import {naturalSpeed,sequence,routineChoice} from "./monster.mjs";
 import {immobile,afraid} from "./conditions.mjs";
 import {tracked,queue} from "./history.mjs";
 import {hastenedTime} from "./tome-effects.mjs";
+import {knowsPower} from "./psionics.mjs";
+import {planPower} from "./psionic-use.mjs";
 import {declaredTargets} from "./battle-actions.mjs";
 import {worn} from "./items.mjs";
 const ns="adnd2e-native", path="flags."+ns+".plan";
@@ -100,6 +102,7 @@ export async function prepare(a,x,name){
  check(game.users.activeGM,"An active GM is required.");
  if(!s.open)return {...x,turnKey:s.key,...(s.attackPass?{attackPass:s.attackPass}:{})};
  if(x.potion&&name==="Other"&&!x.id)return {name,potion:x.potion,declare:s.key,time:0};
+ if(x.psi&&name==="Other"&&!x.id)return {name,psi:x.psi,declare:s.key,time:0,label:"Power - "+x.psi.name};
  if(x.stand&&name==="Other"&&!x.id)return {name,stand:true,declare:s.key,time:0,label:"Stand Up"};
  if(x.retreat&&name==="Other"&&["Flee","Withdraw"].includes(x.retreat))return {...x,declare:s.key,time:0,label:x.retreat};
  if(x.quickCast){
@@ -185,6 +188,11 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
     check(name==="Other"&&!x.id&&!x.stand&&!x.retreat&&!tokens.length&&!afraid(a)&&readyPotion(item),"Select an available potion.");
     x={name,potion:item.id,potionName:item.name,expected:item.system.charges,cost:item.system.chargeCost,declare:s.key,time:0,label:"Drink "+item.name};
    }
+   if(x.psi){
+    check(name==="Other"&&!x.id&&!x.stand&&!x.retreat&&!afraid(a)&&knowsPower(a,x.psi.name),"Select a psionic power you know.");
+    planPower(a,x.psi,tokens);
+    x={name,psi:x.psi,declare:s.key,time:0,label:"Power - "+x.psi.name};
+   }
    if(x.stand){
     check(name==="Other"&&!x.id&&!x.retreat&&a.statuses?.has("prone"),"Already standing or invalid action.");
     x={name,stand:true,declare:s.key,time:0,label:"Stand Up"};
@@ -217,14 +225,14 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
    return roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML("Initiative · "+data.label+(water?" - Underwater +4":"")+(count?" - "+count:"")),
     ...(c.hidden?{whisper:[game.user.id]}:{})});
   });
-  check(!x.declare&&name!=="Other","Declarations closed.");
+  check(!x.declare&&(name!=="Other"||x.psi),"Declarations closed.");
   const p=plan(c);
   check(!p?.x.breath||x.pursuit||x.extra,"Breath used this round.");
   check(!p?.x.routine||x.pursuit||x.extra,"Full attack already declared this round.");
   check(!p?.x.charge||x.pursuit,"Charge already declared this round.");
   if(!game.users.get(author)?.isGM)check(c===b.combatant&&(!p||p.status==="done"&&p.x.name==="Attack"&&name==="Attack"),"Wait for your declared turn or ask the GM.");
  }
- check(name!=="Other","Other requires an open declaration phase.");
+ check(name!=="Other"||x.psi,"Other requires an open declaration phase.");
  return tracked(a,tokens,name,()=>{
   if(c&&name==="Attack"&&!x.pursuit&&!x.extra)validateStrike(b,c,x);
   return resolve(a,x,tokens,author);
@@ -233,7 +241,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
 let acting;
 export async function interrupt(a){
  if(!state(game.combat)||!gm())return;
- const c=game.combat.combatants.find(v=>v.actor?.uuid===a.uuid&&plan(v)?.status==="pending"&&plan(v).x.id);
+ const c=game.combat.combatants.find(v=>v.actor?.uuid===a.uuid&&plan(v)?.status==="pending"&&(plan(v).x.id||plan(v).x.psi));
  if(!c||acting===c)return;
  const p=plan(c),copies=[...a.system.magic.prepared],i=copies.indexOf(p.x.id);
  if(p.x.scroll){
@@ -290,7 +298,7 @@ export async function execute(b,resolve,fallback=[]){
     if(a.statuses?.has("prone"))await a.toggleStatusEffect("prone",{active:false});
     await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" - Stand Up"),...(c.hidden?{whisper:[game.user.id]}:{})});
    }
-   else if(p.x.name==="Other"&&!p.x.id)await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
+   else if(p.x.name==="Other"&&!p.x.id&&!p.x.psi)await ChatMessage.create({content:foundry.utils.escapeHTML(a.name+" · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
    else await resolve(a,p.x,targets,p.author);
    await c.update({[path]:JSON.stringify({...p,status:"done"})});
   }finally{acting=null}

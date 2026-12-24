@@ -51,6 +51,8 @@ import {castDefense,defenseView,shielded,magicImpact,imageTarget} from "./defens
 import {attackRequest,prepare,route,interrupt,register} from "./declarations.mjs";
 import {tracked,includeActor,queue} from "./history.mjs";
 import {attack} from "./attack.mjs";
+import {connectPsionics,resolvePower,planPower,settleSave,disrupt,restIssue} from "./psionic-use.mjs";
+import {isPsionic} from "./psionics.mjs";
 import {shockChance} from "./spells.mjs";
 import {tomeGuard,augment,fortified,shieldAbsorbs,twisted,seenAlignment,planTome,applyTome,pulseTome,afterTome} from "./tome-effects.mjs";
 import {areas,attackLimit,holdPenalty} from "./spells.mjs";
@@ -205,7 +207,7 @@ export async function adjust(a,b,amount,source=""){
  if(healing?.blocked)return say(a,b.name+" - healing requires one day of rest or Heal.");
  if(healing)amount=healing.amount;
  let absorbed=0;
- for(const sourceName of ["Tenser's Transformation","Vampiric Touch","Emotion","Emotion Control","Aid"]){
+ for(const sourceName of ["Tenser's Transformation","Vampiric Touch","Emotion","Emotion Control","Aid","Life Draining"]){
   const aid=active(b,sourceName);
   const spent=Math.min(Math.max(0,-amount),aid?.getFlag(ns,"temporary")||0);
   if(spent){
@@ -253,7 +255,7 @@ export async function adjust(a,b,amount,source=""){
  if(delta<0)recordDamage(a,b,previous,b.system.resources.hitPoints.value);
  if(delta)await reconcileHP(b,previous,grant,markDeath,game.combat,game.combat?.round,healing?.full);
  if(healing?.full)await say(b,"Heal - shock cleared. Lost spells remain unprepared.");
- if(delta<0||absorbed){await interrupt(b);await breakFocus(b,"Concentration broken by damage");await remove(b,"sleep");for(const trance of ["Hypnotic Pattern","Rainbow Pattern","Enthrall","Leomund's Lamentable Belaborment","Belaborment - lament"])if(active(b,trance))await clear(b,trance)}
+ if(delta<0||absorbed){await interrupt(b);await disrupt(b);await breakFocus(b,"Concentration broken by damage");await remove(b,"sleep");for(const trance of ["Hypnotic Pattern","Rainbow Pattern","Enthrall","Leomund's Lamentable Belaborment","Belaborment - lament"])if(active(b,trance))await clear(b,trance)}
  await say(a,b.name+" · HP "+(delta>=0?"+":"")+delta);
 }
 const cures={"Cure Light Wounds":"1d8","Cure Serious Wounds":"2d8+1","Cure Critical Wounds":"3d8+3","Heal":null};
@@ -385,7 +387,8 @@ export async function actionLocal(a,cmd,arg,root,saving){
  if(cmd==="week"&&game.user.isGM)return a.update({"system.training.weekly":0});
  if(cmd==="recover"){
   const hrs=Number(get("hours")),rate=Number(get("rate"));
-  requireThat(data.psion&&Number.isInteger(hrs)&&hrs>0&&[3,6,12].includes(rate),"Select recovery rate and hours.");
+  requireThat(isPsionic(a)&&Number.isInteger(hrs)&&hrs>0&&[3,6,12].includes(rate),"Select recovery rate and hours.");
+  requireThat(!restIssue(a),restIssue(a));
   const recovered=Math.min(t.spentPSP,hrs*rate);
   await a.update({"system.training.spentPSP":t.spentPSP-recovered});
   return say(a,"Recovered "+recovered+" PSP");
@@ -416,7 +419,7 @@ export async function actionLocal(a,cmd,arg,root,saving){
 const running=new Set();
 let lookup,save,saveStats,trimSpells;
 export const illnessSave=(a,key,mod)=>saveStats(a,key,mod);
-export function connect(getPrepared,saving,stats,trim){trimSpells=trim;lookup=getPrepared;save=saving;saveStats=stats;connectSpellEffects(saving);connectWards(saving)}
+export function connect(getPrepared,saving,stats,trim){trimSpells=trim;lookup=getPrepared;save=saving;saveStats=stats;connectSpellEffects(saving);connectWards(saving);connectPsionics({grant,adjust,say,dice,save:saving,stats,kill:slay})}
 function identify(a,x){
  if(x.scroll)return scrollSpell(a,x);
  if(x.name==="First Aid"&&!x.id&&!x.innate)return {name:x.name};
@@ -488,7 +491,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
   x={...x,condition};
  }
  const personal=ruleFor(x.id)?.scope==="self"||!!(x.id&&summonKind(action.name)&&!ruleFor(x.id))||self.includes(action.name)||x.innate&&["Enlarge","Invisibility","Blur","Change Self","Levitate"].includes(action.name);
- const tokens=personal||action.name==="Other"||x.retreat||x.technique==="parry"?[]:targets;
+ const tokens=personal||action.name==="Other"&&!x.psi||x.retreat||x.technique==="parry"?[]:targets;
  const scene=canvas.scene;
  checkFirst(ruleFor(x.id),tokens.length,action.rank);
  const preset=ruleFor(x.id);
@@ -504,13 +507,14 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  if(tokens.some(t=>!t.actor))throw Error("Select tokens with actors.");
  if(!personal&&fixed.has(action.name)&&!tokens.length)throw Error("Select a target first.");
  if(!personal&&!multi.includes(action.name)&&fixed.has(action.name)&&tokens.length>1)throw Error("Select exactly one target.");
+ if(x.psi)planPower(a,x.psi,tokens);
  x=await prepare(a,x,action.name);
  if(!x)return;
  const needsGM=x.id&&(["Identify","Dispel Magic","Remove Curse","Energy Drain","Restoration",...revivals].includes(action.name)||summonKind(action.name)||Object.hasOwn(areas,action.name)&&!areas[action.name].noSave||["Glitterdust","Hold Monster","Hold Person","Fear","Slow"].includes(action.name));
- const remote=!!x.scroll&&game.user!==game.users.activeGM||!game.user.isGM&&(needsGM||action.name==="Attack"&&wearEnabled()||x.declare||x.turnKey||(game.users.activeGM&&scene&&(x.id||action.name==="Attack"))||action.name==="Holy water"||action.name==="Turn undead"||tokens.some(t=>!t.actor.isOwner)||(!fixed.has(action.name)&&action.name!=="Attack")||["Detect evil intent","Know Alignment"].includes(action.name));
+ const remote=(!!x.scroll||!!x.psi)&&game.user!==game.users.activeGM||!game.user.isGM&&(needsGM||action.name==="Attack"&&wearEnabled()||x.declare||x.turnKey||(game.users.activeGM&&scene&&(x.id||action.name==="Attack"))||action.name==="Holy water"||action.name==="Turn undead"||tokens.some(t=>!t.actor.isOwner)||(!fixed.has(action.name)&&action.name!=="Attack")||["Detect evil intent","Know Alignment"].includes(action.name));
  if(remote){
   requireThat(game.users.activeGM&&scene,"An active GM and scene are required.");
-  return ChatMessage.create({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:scene.id},content:esc("Action · "+action.name+" → "+(tokens.map(t=>t.name).join(", ")||a.name)),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
+  return ChatMessage.create({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:scene.id},content:esc("Action · "+(x.psi?.name??action.name)+" → "+(tokens.map(t=>t.name).join(", ")||a.name)),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
  }
  return route(a,x,tokens,action.name,game.user.id,resolve,warriorText);
 }
@@ -544,6 +548,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  requireThat(!blocked(a),"Unable to act.");
  if(name!=="Other")requireThat(!a.effects.some(e=>e.active&&injuryFlag(e)?.noAttack),"Critical injury prevents combat actions.");
  if(name==="First Aid")return await firstAid(a,tokens,grant);
+ if(name==="Other"&&x.psi)return await resolvePower(a,x.psi,tokens);
  const declared=plan(findMember(a))?.x?.technique;
  if(declared==="parry"&&x.technique!=="parry")throw Error("Parrying this round.");
  if(name==="Attack"&&declared==="dual"&&x.technique!=="dual")x={...x,bonus:x.bonus+dualMods(a)[0]};
@@ -1141,6 +1146,7 @@ export async function applyPlayerSave(a,b,name,row,ok){
   await grant(a,b,"stunned","Motionless with terror (GM clears)");
   return;
  }
+ if(row.psionic)return settleSave(a,b,row.psionic,ok);
  if(row.device&&row.damage!=null)return deviceDamage(a,b,row,ok,adjust);
  if(row.trap)return deal(b,b,ok?(row.half?Math.floor(row.damage/2):0):row.damage,row.damageType,adjust,ok===false);
  if(row.illness){if(!ok)await applyIllness(b,row.illness);return}

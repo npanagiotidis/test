@@ -63,4 +63,19 @@ await click();await click("funds");await click("back");await click();
 assert.match(panel.html,/40 gp/);
 await click();assert.match(panel.html,/Base saves/);assert(eligible(actor));
 await click();assert(!eligible(actor));
+// A psionicist picks powers in the Training step and starts with them; a second class shares the character.
+const mind=blank();for(const [k,v] of Object.entries({constitution:14,intelligence:15,wisdom:16}))mind.system.abilities[k].value=v;
+Object.assign(mind.system,{psionics:{powers:[],disciplines:[],defenses:[],defense:""}});
+const wizard=await openBuilder(mind),field={},box={querySelector:q=>({value:field[/name="?(\w+)/.exec(q)?.[1]]})};
+const press=async(build="next",arg)=>{wizard._replaceHTML(wizard.html,{querySelector:()=>box});await box.onclick({target:{closest:()=>({dataset:{build,arg}})}})};
+await press();for(const [name,value] of [["race","Human"],["className","Psionicist"]])box.onchange({target:{name,value}});
+await press();assert.match(wizard.html,/Primary discipline/);
+field.psiDiscipline="telepathy";await press("psi","discipline");
+for(const n of ["Contact","Mindlink","Ego Whip","ESP","Mind Blank"]){field.psiPower=n;await press("psi","learn")}
+assert.match(wizard.html,/Sciences left 0 &middot; Devotions left 0 &middot; Defense modes left 0/);
+globalThis.psionicStep?.(wizard.html);
+await press();await press("funds");await press();assert.match(wizard.html,/Telepathy, Contact, Mindlink/);await press();
+assert(!eligible(mind));
+assert.deepEqual(mind.system.psionics.powers.map(p=>p.name),["Contact","Mindlink","Ego Whip","ESP"]);
+assert.deepEqual(mind.system.psionics.defenses,["Mind Blank"]);assert.deepEqual(mind.system.psionics.disciplines,["telepathy"]);
 console.log("Character Builder OK");

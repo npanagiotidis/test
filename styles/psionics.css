@@ -1,0 +1,35 @@
+/* Psionics page of the character and creature sheets. Uses the colors of the character record where they exist. */
+.ledger .psi-page{
+ --psi-line:var(--rule,#cdb27f);--psi-paper:var(--vellum,#fbf4e3);--psi-wine:var(--wine,#7a1d2e);--psi-soft:var(--ink-soft,#6a5138);
+
+ .psi-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+ .psi-box,.psi-card,.psi-run{background:var(--psi-paper);border:1px solid var(--psi-line);border-radius:14px}
+ .psi-box{display:grid;align-content:start;gap:8px;padding:12px 14px}
+ .psi-box h3{margin:0;padding:0;border:0}
+ .psi-box :is(input,select,button){min-width:0;max-width:100%;border-radius:10px}
+ .psi-box .line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px}
+ .psi-big{font-size:28px;line-height:1.1;color:var(--psi-wine)}
+ .psi-big small{font-size:14px}
+ meter{width:100%;height:14px}
+ .psi-note{margin:12px 0 0;padding:8px 12px;background:#f3dcc4;border-radius:12px}
+ .psi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+ .psi-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+ .psi-card.lost{opacity:.6}
+ .psi-head{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px}
+ .psi-head i{font-size:19px;text-align:center;color:var(--psi-wine)}
+ .psi-head strong,.psi-head small{display:block;overflow-wrap:anywhere}
+ .psi-score{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--psi-wine);color:#fff3d8;font-size:17px;font-weight:600}
+ .psi-facts{font-size:13px;color:var(--psi-soft)}
+ .psi-card p{flex:1;margin:0;line-height:1.4}
+ .psi-buttons{display:flex;gap:6px}
+ .psi-buttons button{flex:none;width:auto;min-height:32px;margin:0;border-radius:10px}
+ .psi-buttons .primary{flex:1}
+ .psi-active{display:grid;gap:8px}
+ .psi-run{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px}
+ .psi-run small{display:block}
+ .psi-run button{flex:none;width:auto;margin:0;border-radius:10px}
+ .psi-table{overflow-x:auto}
+ .psi-table table{width:100%;border-collapse:collapse}
+ .psi-table :is(th,td){padding:5px 8px;text-align:center;border-bottom:1px solid var(--psi-line)}
+ .psi-table tbody th{text-align:left}
+}

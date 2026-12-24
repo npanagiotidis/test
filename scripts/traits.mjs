@@ -1,3 +1,4 @@
+import {maxPSP as pointsMax,allowance,psionLevel} from "./psionics.mjs";
 import {privateSkill,sheetSkill} from "./searches.mjs";
 import {turnRows,turningRules,commandMode} from "./turning.mjs";
 import {classLevel} from "./core.mjs";
@@ -172,14 +173,12 @@ export function features(a){
   if(l>=16)note("Hierophant · natural poison immunity, longevity and disguise");
  }
  const psion=has("Psionicist");
- const wis=Math.min(18,Math.max(15,stat("wisdom")));
- const potential=20+2*(wis-15)+Math.max(0,Math.min(18,stat("constitution"))-15)+Math.max(0,Math.min(18,stat("intelligence"))-15);
- const maxPSP=potential+(classLevel(a,"Psionicist")-1)*(10+wis-15);
+ const maxPSP=pointsMax(a);
  if(psion){
-  const n=Math.min(20,classLevel(a,"Psionicist"));
+  const may=allowance(psionLevel(a));
   const limit={Elf:7,"Half-Elf":7,Dwarf:8,Gnome:9,Halfling:10}[race];
   note("PSP "+Math.max(0,maxPSP-t.spentPSP)+" / "+maxPSP+" · Mind Blank · +2 vs enchantment and charm",
-   "Disciplines "+(1+Math.ceil((n-1)/4))+" · Sciences "+Math.ceil(n/2)+" · Devotions "+[3,5,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25][n-1]+" · Defense modes "+Math.min(5,Math.ceil(n/2)),
+   "Disciplines "+may.disciplines+" · Sciences "+may.S+" · Devotions "+may.D+" · Defense modes "+may.X+" · all on the Psionics page",
    "Recovery per hour · light activity 3, rest 6, sleep 12 · no PSP expenditure during recovery");
   if(limit)note("Standard psionicist racial limit · "+limit);
  }
@@ -251,15 +250,6 @@ async function report(a,roll,flavor){
 }
 export async function activate(a,cmd,arg){
  const f=features(a),t=a.system.training;
- if(cmd==="psionic"&&f.psion){
-  const [goal,cost]=arg;
-  if(!Number.isInteger(goal)||!Number.isInteger(cost)||cost<0||cost>f.maxPSP-t.spentPSP)throw Error("Check power score and available PSPs.");
-  const roll=await new Roll("1d20").evaluate();
-  const ok=roll.total===1||(roll.total!==20&&roll.total<=goal);
-  const spend=ok?cost:Math.ceil(cost/2);
-  await a.update({"system.training.spentPSP":t.spentPSP+spend});
-  return report(a,roll,"Power check ≤ "+goal+(ok?" · Success":" · Failed")+" · "+spend+" PSP spent");
- }
  if(cmd==="backDamage"||cmd==="specialDamage"){
   if(cmd==="backDamage"?!f.thief:!f.fighter)return;
   const [base,other]=arg,bonus=other+t.damage;
