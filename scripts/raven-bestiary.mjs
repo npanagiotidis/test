@@ -25,6 +25,9 @@ export function enrich(r,t,m){
  if(k==="zomblord")m.bloodless=false;
 }
 // Apply only the fields changed by this revision, preserving GM edits.
+const rowDefaults={shape:"",length:0,width:0,speed:"",criticalKind:"",criticalSize:"",effect:"",allowSave:true,rounds:1,saveMod:0,poisonDamage:"0",drain:1,durationRoll:"",durationTurns:false,durationUnit:"",save:"",delayRoll:"",onSave:"0",damageType:"",chance:100,alternate:false};
+// True when the stored rows still hold the values the catalog gave them.
+const unchanged=(old,rows)=>rows?.length===old.length&&old.every((row,j)=>Object.entries({...rowDefaults,...row}).every(([field,value])=>(rows[j][field]??rowDefaults[field])===value));
 export function patchFor(doc,r,actorData,legacy=true){
  const before=actorData(r,legacy).system,after=actorData(r).system;
  const update={_id:doc.id};
@@ -40,14 +43,11 @@ export function patchFor(doc,r,actorData,legacy=true){
    if(key==="system.monster.attacks"){
     // Foundry fills schema defaults on read. Compare actual combat fields
     // and leave a customized routine intact, even if only one row changed.
-    const defaults={speed:"",criticalKind:"",criticalSize:"",effect:"",allowSave:true,rounds:1,saveMod:0,poisonDamage:"0",drain:1,durationRoll:"",durationTurns:false,durationUnit:"",save:"",delayRoll:"",onSave:"0",damageType:"",chance:100,alternate:false};
-    const original=old[k].map(row=>({...defaults,...row}));
-    const rows=current?.[k];
-    if(rows?.length===original.length&&original.every((row,j)=>Object.entries(row).every(([field,value])=>(rows[j][field]??defaults[field])===value)))update[key]=v;
+    if(unchanged(old[k],current?.[k]))update[key]=v;
     continue;
    }
    if(key==="system.monster.powers"){
-    if(!current?.[k]?.length)update[key]=v;
+    if(!current?.[k]?.length||unchanged(old?.[k]??[],current[k]))update[key]=v;
     continue;
    }
    if(newBreath&&key.startsWith("system.monster.breath")){

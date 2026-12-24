@@ -1,4 +1,5 @@
-import {attacks} from "./monster-attacks.mjs";
+import {catalogAttacks} from "./supplement-attacks.mjs";
+import {thac0For} from "./thac0-table.mjs";
 const ns="adnd2e-native";
 // Source-dependent values are shown on demand, never written on import.
 const guidance=new Map();
@@ -21,9 +22,16 @@ group("paka","Set class and level first. Check HP and class THAC0 before attacki
 group("quicwood","Choose 5 to 10 HD. THAC0 depends on HD. Set XP separately.");
 group("zomfog","Choose 6 to 10 HD. Review THAC0 separately before using the HD-based XP award.");
 
+// Before 1.9.0 some monsters took the first Hit Dice of a THAC0 table as their THAC0.
+function misreadThac0(a){
+ const table=a.flags?.[ns]?.bestiaryId&&/\| THAC0 (.*?) \| MR/.exec(a.system.monster?.combatNotes??"")?.[1];
+ const value=table&&thac0For(table,a.system.training.hd);
+ return value&&/^\d+(?:\+\d+)?[^;(]*?(?:HD|Hit Dice|:)/.test(table)&&a.system.combat.thac0===parseInt(table)&&value!==parseInt(table)?value:undefined;
+}
 export function reviewFor(a){
  const flags=a.flags?.[ns],id=flags?.bestiaryId;
- if(!globalThis.game?.user?.isGM||a.type!=="npc"||(flags?.world!=="ravenloft"&&!Object.hasOwn(attacks,id)))return;
+ const misread=misreadThac0(a);
+ if(!globalThis.game?.user?.isGM||a.type!=="npc"||(flags?.world!=="ravenloft"&&!Object.hasOwn(catalogAttacks,id)&&!misread))return;
  const hd=a.system.training.hd,options=[];
  const add=(label,patch)=>options.push({label,patch});
  const xp=(value,variant)=>add(variant+" / "+value+" XP",{"system.monster.overrideXP":true,"system.monster.xp":value});
@@ -33,12 +41,13 @@ export function reviewFor(a){
   const value=15-2*Math.floor((hd-5)/2);
   add(hd+" HD / THAC0 "+value,{"system.combat.thac0":value});
  }
+ if(misread)add("Correct THAC0 to "+misread,{"system.combat.thac0":misread});
  if(id==="doppplan-0-0"){
   add("Vines / AC 10",{"system.combat.armorClass":10});
   add("Pods / AC 6",{"system.combat.armorClass":6});
  }
  // Monsters imported before their attacks were added can take them from here.
- const entry=attacks[id],m=a.system.monster,patch={};
+ const entry=catalogAttacks[id],m=a.system.monster,patch={};
  if(entry?.rows&&!m.attacks?.length)patch["system.monster.attacks"]=structuredClone(entry.rows);
  if(entry?.powers&&!m.powers?.length)patch["system.monster.powers"]=structuredClone(entry.powers);
  if(Object.keys(patch).length)add("Add attacks: "+Object.values(patch).flat().map(r=>r.name).join(", "),patch);
