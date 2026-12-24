@@ -52,7 +52,7 @@ const tabIcons={Monster:"fa-dragon",Play:"fa-dice-d20",Character:"fa-user",Abili
 const saveNames=["Paralysis • Poison • Death","Rod • Staff • Wand","Petrification • Polymorph","Breath weapon","Spell"];
 import {score,abilityView,constitution,wisdom,defense,reaction,hpMaximum} from "./abilities.mjs";
 import {tracked} from "./history.mjs";
-async function abilityRoll(a,cmd,root){
+export async function abilityRoll(a,cmd,root){
  const view=abilityView(a);
  if(cmd==="exceptional"){
   if(!view.can||a.system.training.exceptional)throw Error("Exceptional Strength unavailable or already set.");
@@ -77,6 +77,10 @@ async function abilityRoll(a,cmd,root){
  if(!target)throw Error("No chance at this score.");
  const roll=await die("1d"+faces);
  await post(a,roll,label+" ≤ "+target+" · "+(roll.total<=target?"Success":"Failure"));
+}
+export async function abilityCheck(a,key){
+ const goal=score(a,key),roll=await die("1d20");
+ await post(a,roll,key+" ≤ "+goal+(roll.total<=goal?" • Success":" • Failure"));
 }
 async function post(a,roll,label){
  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
@@ -428,10 +432,11 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      const adj=defenseType==="mind"?wisdom(score(a,"wisdom")).mind:defenseType==="dodge"?-defense(a):0;
      await saving(a,arg,adj+(root.querySelector("[data-elemental]")?.checked?2:0));
     }
-    if(cmd==="ability"||cmd==="search"){
-     const act=cmd==="search"?a.items.get(a.system.identity.raceItemId).system.actions[arg]:null;
-     const goal=act?Number(act.trait):score(a,arg),roll=await die(act?"1d6":"1d20");
-     await post(a,roll,(act?.label??arg)+" ≤ "+goal+(roll.total<=goal?" • Success":" • Failure"));
+    if(cmd==="ability")await abilityCheck(a,arg);
+    if(cmd==="search"){
+     const act=a.items.get(a.system.identity.raceItemId).system.actions[arg];
+     const goal=Number(act.trait),roll=await die("1d6");
+     await post(a,roll,act.label+" ≤ "+goal+(roll.total<=goal?" • Success":" • Failure"));
     }
     if(cmd==="dismissSpell")return await dismiss(a,arg);
     if(magic){

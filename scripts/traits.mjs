@@ -123,7 +123,7 @@ export function features(a){
    check("New passage",5,"1d6");check("Moving walls",4,"1d6");check("Stone traps and pits",3,"1d6");check("Depth",3,"1d6");
   }
  }
- const raceNotes=notes.splice(0);
+ const raceNotes=notes.splice(0),raceChecks=checks.length;
  const guide=className.split("/").map(c=>levelGuide(profile,c,classLevel(a,c))).filter(Boolean).join(" / ");
  if(guide)note("Standard level limits · "+guide);
 
@@ -228,7 +228,7 @@ export function features(a){
   grant(6,thief?99:95,"Gauntlets of Swimming and Climbing",thief?99:95);
   note("Swimming movement 15 underwater / 18 surface. No water breathing.");
  }
- return {fighter:className==="Fighter",psion,maxPSP,raceNotes,notes,checks,daily,turning,turn,turnRules,mayCommand,skills,budget,spent,ranger,thief,bard,druid:has("Druid"),kinds,
+ return {fighter:className==="Fighter",psion,maxPSP,raceNotes,raceChecks,notes,checks,daily,turning,turn,turnRules,mayCommand,skills,budget,spent,ranger,thief,bard,druid:has("Druid"),kinds,
   armor:Object.keys(armorMods).filter(k=>k!=="Chain (Bard)"||bard).map(k=>({name:k,selected:armor===k})),
   enemy:kinds.map(k=>({name:k,selected:t.enemy===k})),creature:kinds.map(k=>({name:k,selected:t.creature===k}))};
 }

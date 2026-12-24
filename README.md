@@ -1,8 +1,19 @@
-# AD&D 2e Native 1.1.1
+# AD&D 2e Native 1.2.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Ability bar in 1.2.0
+
+Select your character's token and a bar of icons appears above the macro hotbar. Point at an icon to see its name and your chance. Click it to use it.
+
+- The top row holds class abilities: thief, bard and ranger skills, Backstab, Turn undead, Lay on hands, Tracking, Shapechange, bard songs, psionics, attack moves for warriors, and a shortcut to the spell page for casters. A character with several classes sees them all.
+- The bottom row holds characteristics: a check for each of the six scores, plus Open doors, Bend bars / lift gates, Surprise, System shock, Resurrection survival and NPC reaction.
+- A dimmed icon can't be used now. Point at it to see why.
+- Shift+click a skill or Tracking to add a modifier first.
+- Drag the bar by the dots on its left. Double-click the dots to put it back. Each user can turn it off under Configure Settings > Ability bar.
+- The bar shows for one selected character that you own. It is hidden for monsters and for several selected tokens.
 
 ### Rounded boxes in 1.1.1
 

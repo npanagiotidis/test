@@ -1,3 +1,4 @@
+import {registerAbilityBar} from "./ability-bar.mjs";
 import {registerSpellShortcuts} from "./spell-shortcuts.mjs";
 import {registerShortcuts} from "./attack-shortcuts.mjs";
 import {registerArtUpgrade} from "./art-upgrade.mjs";
@@ -284,6 +285,7 @@ Hooks.once("init", () => {
   });
   registerShortcuts(dispatch);
   registerSpellShortcuts();
+  registerAbilityBar();
   registerCompanions();
   registerTurning();
   registerItemSaves(linkSaveCard);
