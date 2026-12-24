@@ -5,6 +5,7 @@ import {applyAbilities} from "./monster-abilities.mjs";
 import {applyAttacks} from "./monster-attacks.mjs";
 import {applySupplements} from "./supplement-attacks.mjs";
 import {thac0For} from "./thac0-table.mjs";
+import {xpFor} from "./xp-table.mjs";
 import {enrich} from "./raven-bestiary.mjs";
 import {progression} from "./core.mjs";
 import {hitDice} from "./monster.mjs";
@@ -186,8 +187,8 @@ function describe(r){
  if(plain(defense))parts.push("Defenses: "+defense+".");
  return parts.join(" ")||r.name+" ("+settings[r.world]+"). See the linked entry for the individual profile.";
 }
-// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081", "096", "110", "180" or "190".
-const imports=[true,"081","096","110","180","190"];
+// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081", "096", "110", "180", "190" or "1110".
+const imports=[true,"081","096","110","180","190","1110","1122"];
 export function actorData(r,legacy=false){
  const since=v=>!legacy||imports.indexOf(legacy)>=imports.indexOf(v);
  const {name,raw,src}=r;
@@ -204,7 +205,7 @@ export function actorData(r,legacy=false){
  if(th==null)review.push("THAC0");
  combat.armorClass=ac??10;combat.thac0=th??combat.thac0;
  if(name==="Beholder")combat.thac0=hp>=70?5:hp>=60?7:hp>=50?9:11;
- const xp=first(number(src?.xp),number(xpText));
+ const xp=first(number(src?.xp),since("1122")?xpFor(xpText,hd,r.id):NaN,number(xpText));
  if(xp==null)review.push("XP");
  const resistance=Number(String(src?.mr||mr).match(/^(\d+)\s*%/)?.[1]??0);
  const routine=attacks(r,review);
@@ -222,7 +223,7 @@ export function actorData(r,legacy=false){
  if(since("110"))applyAbilities(r,monster,combat);
  if(since("180"))applyAttacks(r,monster);
  if(since("190"))applySupplements(r,monster);
- const psionics=!legacy&&monsterRow(name,training,intelligence);
+ const psionics=since("1110")&&monsterRow(name,training,intelligence);
  const icon=!r.portrait&&bestiaryIcons.get(r.id);
  const img=r.portrait?root+r.portrait:icon||"icons/svg/mystery-man.svg";
  const texture=r.texture?root+r.texture:img;

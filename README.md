@@ -1,8 +1,18 @@
-# AD&D 2e Native 1.12.1
+# AD&D 2e Native 1.12.2
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Correct XP in the bestiary in 1.12.2
+
+About 100 monsters gave the wrong XP because the book lists their award by Hit Dice, by kind or as a range. The mimic gave 7 XP instead of 975 and the shambling mound 8 instead of 6,000. All 1,390 entries were checked for this mistake.
+
+- **Compendium:** the Monsters compendium corrects itself when the GM opens the world. XP that you changed yourself stays as you set it.
+- **Monsters already in your world** are not changed. Open the monster's sheet as GM and press **Correct XP** where it appears, or import the monster again.
+- **Which value:** the one for the monster's Hit Dice. Where the book lists kinds, the ordinary or first one. If you raise a monster's Hit Dice, set its XP to match.
+- **Snakes** now have the book's XP for adults.
+- Entries that the book prints only as "Varies" or "See below", such as some dragons, still use the general XP table for Hit Dice.
 
 ### Stopping a psionic power in 1.12.1
 

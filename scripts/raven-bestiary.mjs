@@ -1,3 +1,4 @@
+import {xpFor} from "./xp-table.mjs";
 const turn={aggie:10,akikage:8,arayashk:6,catcrypt:5,catskele:0,crimbone:0,hounskel:0,lichbard:9,radispir:10,remnaqua:10,skelgian:7,straskel:4,straskst:6,valpgeis:5};
 const rates={
  arakalve:{lightning:0},arakbrag:{cold:0},arakfir:{cold:0},arakmury:{lightning:0},arakport:{fire:0},arakpowr:{lightning:0},arakshee:{fire:0},araksith:{fire:0},arakteg:{cold:0},
@@ -35,6 +36,8 @@ export function patchFor(doc,r,actorData,legacy=true){
  const newBreath=after.monster.breathEnabled&&!before.monster.breathEnabled,mine=doc.system.monster;
  const blank={breathEnabled:false,breathType:"",breathDamage:"6d6",breathShape:"cone",breathLength:30,breathWidth:10};
  const customBreath=Object.entries(blank).some(([k,v])=>(mine[k]??v)!==v);
+ // The XP award is one unit too. Any change by the GM keeps the whole award.
+ const ownXP=(mine.xp??0)!==before.monster.xp||(mine.overrideXP??false)!==before.monster.overrideXP||!!mine.xpAdjustment;
  function walk(old,next,current,path){
   for(const [k,v] of Object.entries(next)){
    const key=path+"."+k;
@@ -48,6 +51,10 @@ export function patchFor(doc,r,actorData,legacy=true){
    }
    if(key==="system.monster.powers"){
     if(!current?.[k]?.length||unchanged(old?.[k]??[],current[k]))update[key]=v;
+    continue;
+   }
+   if(key==="system.monster.xp"||key==="system.monster.overrideXP"){
+    if(!ownXP)update[key]=k==="xp"?xpFor(r.raw[20],doc.system.training?.hd??0,r.id)??v:v;
     continue;
    }
    if(newBreath&&key.startsWith("system.monster.breath")){

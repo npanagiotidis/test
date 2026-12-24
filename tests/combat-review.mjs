@@ -11,7 +11,7 @@ globalThis.foundry={applications:{api:{HandlebarsApplicationMixin:x=>class{},Dia
 const {sequence}=await import("../scripts/monster.mjs");
 const actors=data.filter(r=>r.world==="ravenloft").map(r=>({...actorData(r),isOwner:true}));
 const core=actors.filter(a=>a.flags[ns].review.some(x=>["HD / HP","AC","THAC0","XP"].includes(x)));
-assert.equal(core.length,36);
+assert.equal(core.length,34);
 for(const a of core)assert.ok(reviewFor(a).note,a.name);
 const get=id=>actors.find(a=>a.flags[ns].bestiaryId===id+"-0-0");
 // Monsters imported earlier without attacks can take the catalog ones. Those already set up are left alone.
@@ -38,6 +38,15 @@ assert.equal(spider.system.combat.thac0,3);
 assert.deepEqual(fix().patch,{"system.combat.thac0":17});
 spider.system.combat.thac0=16;assert.equal(fix(),undefined);
 for(const r of data)assert.ok(!reviewFor({...actorData(r),isOwner:true})?.options.some(o=>o.label.startsWith("Correct THAC0")),r.id);
+// An XP line per Hit Dice, or one that starts with a word, can be corrected the same way.
+const mimic=old("mimic-0-0"),award=a=>reviewFor(a)?.options.find(o=>o.label.startsWith("Correct XP"));
+assert.equal(mimic.system.monster.xp,7);
+assert.deepEqual(award(mimic).patch,{"system.monster.overrideXP":true,"system.monster.xp":975});
+mimic.system.training.hd=8;assert.equal(award(mimic).label,"Correct XP to 1,400");
+mimic.system.monster.xp=500;assert.equal(award(mimic),undefined);
+const viper=old("snake-0-6");assert.equal(award(viper).patch["system.monster.xp"],420);
+viper.system.monster.xpAdjustment=2;assert.equal(award(viper),undefined);
+for(const r of data)assert.equal(award({...actorData(r),isOwner:true}),undefined,r.id);
 const fog=get("zomfog"),wood=get("quicwood");
 for(const [a,values,start,key] of [[fog,[1400,2000,2000,3000,4000],6,"system.monster.xp"],[wood,[15,15,13,13,11,11],5,"system.combat.thac0"]]){
  a.system.training.hd=start-1;
