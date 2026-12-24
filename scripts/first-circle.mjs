@@ -8,6 +8,7 @@ import {installThird} from "./third-circle.mjs";
 import {installSecond} from "./second-circle.mjs";
 // First-level catalog defaults. An explicit world rule takes precedence.
 import {catalog} from "./catalog.mjs";
+import {tomeRows} from "./tome-data.mjs";
 import data from "./spell-data.mjs";
 const defaults=new Map();
 function preset(level,kind,name,scope,note,base=0,per=0,options={}){
@@ -15,7 +16,7 @@ function preset(level,kind,name,scope,note,base=0,per=0,options={}){
  if(index<0)throw Error("Unknown catalog spell "+name);
  const id=kind+"."+level+"."+name.toLowerCase().replace(/[^a-z0-9]+/g,"-");
  const time=data[kind+"."+level+"."+(index+1)].time;
- defaults.set(id,Object.freeze({[level===1?"first":"second"]:name,scope,mode:"mark",value:"1d6",shared:false,condition:"stunned",
+ defaults.set(id,Object.freeze({[level===1&&!options.tome?"first":"second"]:name,scope,mode:"mark",value:"1d6",shared:false,condition:"stunned",
   category:"spell",save:"",mod:0,cap:0,time:/^\d+$/.test(time)?Number(time):0,casting:time,
   unit:1,base,per,note,...options}));
 }
@@ -82,6 +83,9 @@ p("Pass Without Trace","one","Conceal tracks and scent. GM resolves tracking att
 p("Purify Food & Drink","self","GM records the purified supplies.",0,0,record);
 p("Sanctuary","one","Each attacker saves once or cannot attack the recipient. Attacking ends it. Area effects still work. GM ends it on hostile spells.",2,1);
 p("Shillelagh","self","Equip an ordinary oak club or quarterstaff. +1 to hit, 2d4 damage or 1d4+1 against large targets.",4,1);
+
+for(const {kind,level,name,scope,note,base,per,options:{variants,wild,cooperative,focus,...options}} of tomeRows)
+ preset(level,kind,name,scope,note,base,per,{...options,tome:true});
 
 export function firstRule(id){
  return typeof id==="string"?defaults.get(id.replace(/^ranger\./,"priest.")):undefined;

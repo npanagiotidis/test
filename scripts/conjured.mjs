@@ -7,6 +7,8 @@ const forms={
  "Flame Blade":()=>({img:"icons/svg/fire.svg",element:"fire",strength:true,system:{category:"Melee",size:"M",speed:5,damageRoll:"1d4+4"}}),
  "Produce Flame":rank=>({img:"icons/svg/fire.svg",element:"fire",magical:true,rate:2,uses:rank,system:{category:"Thrown",size:"S",damageRoll:"1d4+1",ranges:"1 4/4/4"}}),
  "Melf's Minute Meteors":rank=>({img:"icons/svg/fire.svg",element:"fire",magical:true,rate:10,uses:rank,system:{category:"Thrown",size:"S",damageRoll:"1d4",attackBonus:2}}),
+ "Fist of Stone":()=>({img:"icons/svg/stone.svg",guided:true,system:{category:"Melee",kind:"B",size:"S",speed:0,damageRoll:"1d2",damageBonus:6,attackBonus:3}}),
+ "Turn Pebble to Boulder":rank=>({img:"icons/svg/stone.svg",magical:true,rate:2,uses:1+Math.max(0,Math.floor((rank-7)/3)),system:{category:"Thrown",kind:"B",size:"S",damageRoll:"3d6+8",ranges:"1 5/5/5"}}),
  "Rainbow":()=>({img:"icons/svg/sun.svg",rate:8,uses:7,system:{category:"Bow",kind:"P",size:"M",speed:6,damageRoll:"1d6",magicBonus:2,ranges:"4 5/10/18"}}),
  "Fire Seeds":()=>({img:"icons/svg/fire.svg",element:"fire",magical:true,rate:2,uses:4,system:{category:"Thrown",size:"S",damageRoll:"2d8",ranges:"1 4/4/4"}}),
  // Swung by thought alone: a fighter of half the caster's level, and 19 or 20 always hits.

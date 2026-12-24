@@ -1,4 +1,4 @@
-# AD&D 2e Native 1.6.1 | Foundry VTT 14
+# AD&D 2e Native 1.7.0 | Foundry VTT 14
 
 [Installation and recovery](#installation-and-recovery) · [Οδηγός στα ελληνικά](#greek)
 
@@ -22,7 +22,7 @@ After the update, compare an existing character's level, XP, equipment and prepa
 | World pack | System entries | Default player access |
 | --- | ---: | --- |
 | Monsters | 1,390 | GM only |
-| Spells | 486 | Observer |
+| Spells | 713 | Observer |
 | Equipment | 137 | Observer |
 | Magic Items | 466 | GM only |
 

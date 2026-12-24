@@ -1,5 +1,6 @@
 import {actsAlone} from "./spell-effects.mjs";
 import spellData from "./spell-data.mjs";
+import {tomeByName,tomeOpen,spheresOf,newSpheres} from "./tome-data.mjs";
 import {summonKind} from "./companions.mjs";
 import {requirements,configureCasting} from "./casting.mjs";
 import {areaShapes,compileRule,configureRule,ruleFor,ruleHint} from "./automation.mjs";
@@ -59,15 +60,23 @@ const entries=Object.entries(catalog).flatMap(([kind,levels])=>levels.flatMap((n
  const name=raw.replace(/^!/,"");
  return {position:index+1,cleric:!raw.startsWith("!"),
    id:kind+"."+ (i+1)+"."+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),
-   kind,level:i+1,name
+   kind,level:i+1,name,...(tomeByName.has(name)?{tome:true}:{})
  }})));
+for(const e of entries)if(e.tome&&e.kind==="priest")for(const name of Object.keys(access))
+ if(tomeOpen(tomeByName.get(e.name),name))(access[name][e.level-1]??=[]).push(e.position);
+const inNewSphere=e=>!!e.tome&&spheresOf(tomeByName.get(e.name)).some(s=>newSpheres.includes(s));
+// Ordinary clerics pray to the new spheres only when the GM opens them.
+export function registerTome(){
+ game.settings.register("adnd2e-native","tomeSpheres",{name:"Tome of Magic spheres for all clerics",hint:"Let ordinary Clerics use Chaos, Law, Numbers, Thought, Time, Travelers, War and Wards. Specialty priests follow their own spheres either way.",scope:"world",config:true,type:Boolean,default:false});
+}
+const clericPrays=e=>e.cleric||inNewSphere(e)&&!!game.settings?.get?.("adnd2e-native","tomeSpheres");
 // Rangers keep their own copies. The extra ones open only through a kit.
 for(const e of [...entries])if(e.kind==="priest"&&e.level<=4){
  entries.push({...e,kind:"ranger",id:e.id.replace("priest.","ranger."),extra:!access.Ranger[e.level-1]?.includes(e.position)});
 }
 export function librarySpells(){
  return entries.filter(e=>e.kind!=="ranger").map(e=>({...e,
-  classes:e.kind==="wizard"?"Mage, Specialist, Bard":[...(e.cleric?["Cleric"]:[]),...Object.keys(access).filter(c=>access[c][e.level-1]?.includes(e.position))].join(", ")
+  classes:e.kind==="wizard"?"Mage, Specialist, Bard":[...(e.cleric?["Cleric"]:[]),...Object.keys(access).filter(c=>access[c][e.level-1]?.includes(e.position)),...(inNewSphere(e)?["Specialty priests"]:[])].join(", ")
  }));
 }
 const byId=new Map(entries.map(e=>[e.id,e]));
@@ -158,7 +167,7 @@ export function magicView(a,showSlots=false){
   const wizard=kind==="wizard";
   const levels=capacity(a,kind).map((max,i)=>{
    const available=entries.filter(e=>e.kind===kind&&e.level===i+1&&
-     (wizard||prays(row,e,kind==="ranger"?!e.extra:priest==="Cleric"?e.cleric:!!access[priest]?.[i]?.includes(e.position))));
+     (wizard||prays(row,e,kind==="ranger"?!e.extra:priest==="Cleric"?clericPrays(e):!!access[priest]?.[i]?.includes(e.position))));
    available.push(...custom(a).filter(e=>e.kind===kind&&e.level===i+1));
    const bonus=wizard&&!!spec;
    const own=e=>bonus&&m.schools.includes(e.id+"="+spec.i);

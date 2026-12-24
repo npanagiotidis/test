@@ -4,6 +4,8 @@ import {innateMR,classLevel} from "./core.mjs";
 import {wisdom,intelligence,score} from "./abilities.mjs";
 import {immune} from "./conditions.mjs";
 import {catalog} from "./catalog.mjs";
+import {tomeMental} from "./tome-data.mjs";
+import {tomeImmunity} from "./tome-effects.mjs";
 const key=s=>String(s).trim().replace(/\s+/g," ").replace(/[’‘]/g,"'").toLowerCase();
 const byName=new Map();
 for(const [kind,levels] of Object.entries(catalog)){
@@ -20,11 +22,13 @@ export function spellLevel(spell){
  const levels=byName.get(key(spell.name));
  return levels?.[spell.kind==="ranger"?"priest":spell.kind]??levels?.wizard??levels?.priest??0;
 }
-const mental=new Set(["weird","charm person","charm person or mammal","charm monster","mass charm","charm plants","suggestion","mass suggestion","command","confusion","chaos","emotion","fear","scare","spook","feeblemind","phantasmal killer","domination","magic jar","trap the soul","demand","geas","quest","esp","know alignment","detect lie","clairaudience","clairvoyance","hypnotism","hypnotic pattern","forget","otto's irresistible dance"]);
+const mental=new Set(["weird","charm person","charm person or mammal","charm monster","mass charm","charm plants","suggestion","mass suggestion","command","confusion","chaos","emotion","fear","scare","spook","feeblemind","phantasmal killer","domination","magic jar","trap the soul","demand","geas","quest","esp","know alignment","detect lie","clairaudience","clairvoyance","hypnotism","hypnotic pattern","forget","otto's irresistible dance",...tomeMental]);
 export function immunityReason(a,b,spell,custom){
  const t=b.system.training??{},name=key(spell.name),level=spellLevel(spell);
  const matches=names=>names.includes(name)||!!spell.alias&&names.includes(key(spell.alias));
  if(fourthEffect(b,"Mind Blank")&&(mental.has(name)||name==="symbol"&&["Discord","Fear","Hopelessness","Insanity","Persuasion"].includes(custom?.variant)))return "Mind Blank";
+ const tome=tomeImmunity(a,b,name);
+ if(tome)return tome;
  if(name==="maze"&&/minotaur/i.test([b.name,b.system.identity.race,t.creature].join(" ")))return "Minotaur";
  const immunity=fourthEffect(b,"Spell Immunity")?.getFlag("adnd2e-native","spellName");
  if(immunity&&level>0&&level<=4&&matches([key(immunity)]))return "Spell Immunity";
@@ -57,17 +61,18 @@ export function immunityReason(a,b,spell,custom){
  }
  return "";
 }
-function chanceFor(a,b){
- return a===b||(a.uuid&&a.uuid===b.uuid)||b.system.training?.lowerMR?0:innateMR(b);
+function chanceFor(a,b,spell){
+ const chance=a===b||(a.uuid&&a.uuid===b.uuid)||b.system.training?.lowerMR?0:innateMR(b);
+ return spell.name==="Lower Resistance"?Math.floor(chance/2):chance;
 }
 export function unaffected(a,b,spell,custom){
- return !!immunityReason(a,b,spell,custom)||chanceFor(a,b)===100;
+ return !!immunityReason(a,b,spell,custom)||chanceFor(a,b,spell)===100;
 }
 export async function resisted(a,b,spell,custom,dice,say){
  const reason=immunityReason(a,b,spell,custom);
  const label=b.name+" - "+spell.name;
  if(reason){await say(b,label+" - immune ("+reason+")");return true}
- const chance=chanceFor(a,b);
+ const chance=chanceFor(a,b,spell);
  if(!chance)return false;
  const n=await dice(b,"1d100",label+" / Magic resistance "+chance+"%");
  const ok=n<=chance;

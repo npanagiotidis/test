@@ -2,6 +2,7 @@ import {conjuredForce,spendConjured} from "./conjured.mjs";
 import {attackBarred,endsOnAttack,wraithImmune,hammerResisted,levitationPenalty,handCover} from "./spell-wards.mjs";
 import {attackFlags} from "./combat-feedback.mjs";
 import {innateMR} from "./core.mjs";
+import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 import {logEvent} from "./combat-log.mjs";
 import {wear} from "./durability.mjs";
@@ -107,7 +108,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const unsteady=await levitationPenalty(a,projectile);
  const shelter=handCover(a,b);
  const extra=boost+unsteady+shelter+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
- const roll=await new Roll("1d20 + ("+(x.bonus+extra)+")").evaluate();
+ const roll=await new Roll(luckDie(a)+" + ("+(x.bonus+extra)+")").evaluate();
  const natural=roll.dice[0].total,needed=(gear?.conjured?.thac0??a.system.combat.thac0)-ac;
  const critical=criticalHit(natural,roll.total,needed);
  chain.again=critical==="extra";
@@ -126,7 +127,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(schedule.combat&&!x.extra)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.used+1});
  for(const e of a.effects.filter(endsOnAttack))await e.delete();
  const speaker=ChatMessage.getSpeaker({actor:a});
- await roll.toMessage({speaker,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML((unsteady?"Levitating "+unsteady+" / ":"")+(shelter?"Magical hand "+shelter+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"")+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
+ await roll.toMessage({speaker,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML(luckLabel(a)+(unsteady?"Levitating "+unsteady+" / ":"")+(shelter?"Magical hand "+shelter+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"")+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
  if(natural===1)await wear(a,gear);
  if(natural===1)await resolveFumble(a,context.item&&!context.item.id?null:gear,!!naturalName||a.system.training.transformed);
  const sourceWeapon=gear?.conjured?conjuredForce(gear,b):resolved?.shillelagh||resolved?.stones?{kind:gear.system.kind,magicBonus:1}:naturalName?{kind:x.criticalKind}:boost?{...gear.system,magicBonus:(gear.system.magicBonus??0)+boost}:gear?.system??{kind:x.damageType};

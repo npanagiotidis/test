@@ -1,4 +1,5 @@
 import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp.mjs";
+import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
 import {tracked,linkSaveCard} from "./history.mjs";
 const ns="adnd2e-native";
@@ -32,8 +33,8 @@ async function submit(id,i,button){
   if(!game.users.activeGM)throw Error("An active GM is required.");
   const actor=await fromUuid(row.uuid);
   if(!allowed(actor,game.user))throw Error("Only the owner or GM can roll.");
-  const roll=await new Roll("1d20").evaluate();
-  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:esc(card.name+" - "+row.name+" - Saving Throw"),
+  const roll=await new Roll(luckDie(actor)).evaluate();
+  await roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
    flags:{[ns]:{areaRoll:{id,i}}}},{messageMode:"public"});
  }catch(e){button.disabled=false;ui.notifications.warn(e.message)}
  finally{submitting.delete(key)}
@@ -64,11 +65,12 @@ export async function receiveSave(msg,userId,apply){
  if(!req||typeof req.id!=="string"||!Number.isInteger(req.i)||req.i<0)return;
  const {id,i}=req,cardMsg=game.messages.get(id),card=get(cardMsg),row=card?.rows[i];
  if(!pending(card,row))return;
- const roll=msg.rolls?.[0],die=roll?.dice?.[0],natural=die?.results?.[0]?.result;
- if(msg.rolls?.length!==1||roll.formula!=="1d20"||roll.dice.length!==1||die.faces!==20||die.results.length!==1||
-    !Number.isInteger(natural)||natural<1||natural>20||roll.total!==natural)return;
  const b=await fromUuid(row.uuid);
  if(!allowed(b,msg.author))return;
+ const wanted=luckDie(b),roll=msg.rolls?.[0],die=roll?.dice?.[0];
+ const thrown=die?.results?.map(d=>d.result)??[],natural=thrown.length<2?thrown[0]:Math[wanted.endsWith("kl")?"min":"max"](...thrown);
+ if(msg.rolls?.length!==1||roll.formula!==wanted||roll.dice.length!==1||die.faces!==20||thrown.length!==(wanted==="1d20"?1:2)||
+    !thrown.every(n=>Number.isInteger(n)&&n>=1&&n<=20)||roll.total!==natural)return;
  await tracked(b,[],card.name+" save",async()=>{
   const current=get(game.messages.get(id));
   if(!pending(current,current?.rows[i])||game.user!==game.users.activeGM||!allowed(b,msg.author))return;

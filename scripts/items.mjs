@@ -135,7 +135,8 @@ export function equipmentAC(a,includeDex=true,opts={}){
  const armorSpell=!item&&a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Armor");
  const bark=!item&&a.effects?.find(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Barkskin");
  const vestment=a.effects?.find(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Magical Vestment");
- const limit=Math.min(vestment?.getFlag("adnd2e-native","baseAC")??Infinity,bark?bark.getFlag("adnd2e-native","baseAC"):armorSpell?6:Infinity);
+ const spirit=!item&&a.effects?.find(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Spirit Armor");
+ const limit=Math.min(spirit?spirit.getFlag("adnd2e-native","baseAC"):Infinity,vestment?.getFlag("adnd2e-native","baseAC")??Infinity,bark?bark.getFlag("adnd2e-native","baseAC"):armorSpell?6:Infinity);
  const armorAdjustment=Number.isFinite(limit)?Math.min(0,limit-(item?.system.armorValue??a.toObject().system.combat.armorClass)):0;
  const light=calling(a).lightAC&&(!item||["None","Leather","Padded / studded"].includes(item.system.category))?calling(a).lightAC:0;
  return dex+base-light+armorAdjustment-bonus+(opts.deferLoad?0:a.system.combat.loadAC??0)+(item?item.system.armorValue-a.toObject().system.combat.armorClass:0);

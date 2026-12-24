@@ -1,6 +1,8 @@
 import {incapacitated} from "./combat-state.mjs";
 import {waterBlock} from "./underwater.mjs";
 import {presets} from "./components.mjs";
+import {tomeByName} from "./tome-data.mjs";
+import {tomeEnds} from "./tome-effects.mjs";
 import {tracked,includeActor} from "./history.mjs";
 import {plan,findMember} from "./tactics.mjs";
 const ns="adnd2e-native",key="castingRequirements";
@@ -15,6 +17,8 @@ const note=(a,s)=>ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),
 const known=new Set(Object.values(presets).flatMap(g=>Object.values(g).flat()));
 export function requirements(name,kind,id){
  const group=presets[kind==="wizard"?"wizard":"priest"];
+ const tome=tomeByName.get(name);
+ if(tome){const own=setting()[id];return {components:own?.components??tome.components,focus:own?.focus??!!tome.options.focus}}
  const code=Object.keys(group).find(k=>group[k].includes(name))??Object.keys(presets.wizard).find(k=>presets.wizard[k].includes(name))??"";
  const saved=setting()[id];
  return {components:saved?.components??code,focus:saved?.focus??["Bigby's Crushing Hand","Emotion","Chant","Detect Magic","Hypnotic Pattern","Rainbow Pattern","Enthrall","Spiritual Hammer","Mordenkainen's Sword","Weird","Phantasmal Force"].includes(name)};
@@ -44,12 +48,13 @@ export function inSilence(a){
 }
 export function castingBlock(a,req,name=""){
  if(incapacitated(a))return "Cannot cast while unconscious or dead.";
- for(const kind of ["Wind Walk","Feeblemind","Insect Plague","Anti-Magic Shell","Tenser's Transformation"]){
+ for(const kind of ["Wind Walk","Feeblemind","Insect Plague","Anti-Magic Shell","Tenser's Transformation","Seclusion"]){
   if(a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")===kind))return kind+" prevents spellcasting.";
  }
  const water=waterBlock(a,name,req.components);
  if(water)return water;
  if(req.components.includes("V")&&inSilence(a))return "Silence prevents verbal components.";
+ if(req.components.includes("S")&&a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")==="Fist of Stone"))return "The stone fist cannot make gestures.";
  if(req.components.includes("S")&&(a.system.magic.bound||a.effects.some(e=>e.active&&e.getFlag(ns,"grip"))))return "Free your hands for somatic components.";
  if(req.components.includes("M")&&a.system.magic.missingMaterials)return "Material components unavailable.";
  return "";
@@ -145,12 +150,17 @@ function expired(data){
  if(data.combat&&game.combat?.started&&data.combat===game.combat.id)return round()>=data.endRound;
  return clock()>=data.endTime;
 }
+async function aftermath(b,e){
+ if(!tomeEnds(e.getFlag(ns,"kind"))||game.user!==game.users.activeGM)return;
+ const {finishTome}=await import("./play.mjs");
+ await finishTome(b,e.getFlag(ns,"kind"));
+}
 async function end(a,id,why){
  if(!id)return;
  const list=owned(a,id);
  const focus=a.system.magic.focus===id;
  if(!focus&&!list.length)return;
- for(const {b,e} of list){includeActor(b);await e.delete()}
+ for(const {b,e} of list){includeActor(b);await e.delete();await aftermath(b,e)}
  if(focus){includeActor(a);await a.update({"system.magic.focus":""})}
  await note(a,(list[0]?.data.name??"Concentration")+" - "+why);
 }
@@ -191,7 +201,7 @@ export async function dispel(a,b,rank,dice,disjunction=false){
   const roll=own||disjunction?null:await dice(a,"1d20","Dispel "+title+" - need "+target+"+");
   const ok=disjunction||own||roll>=target;
   if(ok){
-   for(const e of effects)await e.delete();
+   for(const e of effects){await e.delete();await aftermath(b,e)}
    if(data?.focus&&caster?.system.magic.focus===data.id&&!owned(caster,data.id).length){
     includeActor(caster);await caster.update({"system.magic.focus":""});
    }
@@ -223,6 +233,7 @@ export async function expireSpells(){
      await detonate(b,e,data);
     }
     await e.delete();
+    await aftermath(b,e);
     if(data.focus){
      const caster=await fromUuid(data.caster);
      if(caster?.system.magic.focus===data.id&&!owned(caster,data.id).length){

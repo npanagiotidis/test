@@ -3,6 +3,7 @@ import {seventhChoices} from "./seventh-circle.mjs";
 import {sixthChoices} from "./sixth-circle.mjs";
 import {fifthChoices,fifthTarget} from "./fifth-circle.mjs";
 import {spellOptions} from "./fourth-circle.mjs";
+import {checkTome,tomeTarget} from "./tome-effects.mjs";
 import {classGroup} from "./core.mjs";
 import {score,wisdom} from "./abilities.mjs";
 
@@ -78,6 +79,7 @@ export const choices={
  "Snake Charm":["Angry","Calm","Torpid"]
 };
 export function checkSecond(r,targets,rank,a){
+ checkTome(r,targets,rank,a);
  const n=targets.length,hd=b=>b.system.training.hd||b.system.identity.level;
  if(["Hold Plant","Cloak of Bravery"].includes(r.second)&&n>4)throw Error("Choose up to four recipients.");
  if(r.second==="Rainbow Pattern"&&targets.reduce((sum,b)=>sum+Number(hd(b)),0)>24)throw Error("Choose up to 24 Hit Dice.");
@@ -96,7 +98,8 @@ export function checkSecond(r,targets,rank,a){
 export const talkBonus=int=>int<8?-1:int<11?0:int<15?1:2;
 export function secondTarget(r,b,count){
  const name=r.second,int=score(b,"intelligence"),id=b.system.identity,hd=b.system.training.hd||id.level;
- const rule={...r};
+ const rule=tomeTarget({...r},b);
+ if(!rule||rule.tome)return rule;
  if(name==="Enthrall"&&(hd>=4||score(b,"wisdom")>=16))return null;
  if(name==="Fumble")rule.count=count;
  if(name==="Hold Animal"||name==="Hold Plant")rule.mod+=[0,-4,-2,-1,0][count];

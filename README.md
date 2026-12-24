@@ -1,8 +1,20 @@
-# AD&D 2e Native 1.6.1
+# AD&D 2e Native 1.7.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
-Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Tome of Magic in 1.7.0
+
+All 227 spells of the Tome of Magic with a spell level are in the library: 86 for wizards and 141 for priests. Descriptions are short and in our own words, so keep the book at hand.
+
+- **Existing worlds** receive the new spells in the Spells compendium when the GM first logs in after the update. Spells you edited, deleted or made yourself stay as they are. If the pack is locked, unlock it and reload.
+- **Eight new spheres** now have spells: Chaos, Law, Numbers, Thought, Time, Travelers, War and Wards. Specialty priests pray to them as their faith allows. For ordinary Clerics they are closed until the GM turns on **Tome of Magic spheres for all clerics** in the system settings. New spells of the older spheres are open to every class that already uses those spheres.
+- **Automatic effect**: about 65 spells apply their rules. Examples are Lower Resistance, the Malisons, Unluck and Choose Future (dice rolled twice), Spirit Armor, Minor Spell Turning, Wildshield, Alacrity, Augmentation, Fortify, Elemental Aura, Acid Storm, Suffocate, Thunder Staff, Emotion Control, Defensive Harmony, Chaotic Commands, Unearthly Choir, The Great Circle and Sol's Searing Orb.
+- **Saving throws**: a player rolls with the **Saving Throw** button in the chat. Creatures without a player roll automatically.
+- **Cooperative spells** ask for the number of priests. The GM confirms that they are present.
+- **Wild magic**: the system rolls the d100 where a spell calls for a surge, and the GM reads the surge table in the book.
+- Left to the GM as notes or timers: walls and wards of places, information, illusions, travel and the War spells for whole armies. Quest spells are not included, because they have no level and the GM grants them.
 
 ### Saving throws in 1.6.1
 
@@ -20,7 +32,7 @@ Characters can now take a kit from the Complete Handbooks, and clerics can serve
 - **Granted powers** that work like a spell appear as buttons on the Abilities page and the icon bar. They do not use a prepared spell. A Long Rest restores the daily uses.
 - Notes on the Abilities page list the rest: weekly powers, role-playing duties and special cases stay with the GM. So do armor limits and the races a faith accepts.
 - Kits and priesthoods need a single class. Multiclass and dual-class characters cannot take one yet. Druids and rangers of nature deities use the normal Druid and Ranger.
-- The spheres Chaos, Law, Numbers, Thought, Time, Travelers, War and Wards come from the Tome of Magic. Their spells are not in the system yet, and the sheet says which ones are missing.
+- The spheres Chaos, Law, Numbers, Thought, Time, Travelers, War and Wards come from the Tome of Magic. Their spells arrived in 1.7.0.
 - Skills that exist only in a handbook are not included.
 
 ### Higher level spells in 1.5.0

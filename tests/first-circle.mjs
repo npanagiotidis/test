@@ -34,7 +34,7 @@ foundry.applications.api.DialogV2={confirm:async()=>true};
 a.getActiveTokens=()=>[];
 game.users={activeGM:game.user};
 game.actors=[a,b];
-const rows=librarySpells().filter(s=>s.level===1);
+const rows=librarySpells().filter(s=>s.level===1&&!s.tome);
 assert.equal(rows.length,69);
 for(const s of rows){
  const r=firstRule(s.id);

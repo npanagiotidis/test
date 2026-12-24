@@ -3,6 +3,7 @@ import {registerSpellShortcuts} from "./spell-shortcuts.mjs";
 import {registerShortcuts} from "./attack-shortcuts.mjs";
 import {registerArtUpgrade} from "./art-upgrade.mjs";
 import {registerEquipment} from "./equipment-library.mjs";
+import {registerTome} from "./magic.mjs";
 import {registerSpellLibrary} from "./spell-library.mjs";
 import {registerCombatLog} from "./combat-log.mjs";
 import {registerBattle} from "./battle.mjs";
@@ -301,6 +302,7 @@ Hooks.once("init", () => {
   registerParty({features,blocked,trapHit,illnessSave,publishSaves,isDead,woundView,equipmentAC,setSheetHP});
   registerRules();
   registerCasting();
+  registerTome();
   registerPlayerSaves();
   registerDeathRules();
   registerBleeding();

@@ -77,6 +77,10 @@ export function sightRange(race,stout=0){
  return races[race]?.feet??(race==="Halfling"?Math.max(0,stout):["Elf","Half-Elf","Dwarf","Gnome"].includes(race)?60:0);
 }
 export function innateMR(a){
+ const loss=a.effects?.find?.(e=>e.active&&!e.duration?.expired&&e.getFlag?.("adnd2e-native","mrLoss"))?.getFlag("adnd2e-native","mrLoss")??0;
+ return Math.max(0,fullMR(a)-loss);
+}
+function fullMR(a){
  const configured=a.type==="npc"?a.system.monster?.resistance:a.system.training?.magicResistance;
  if(configured>0)return Math.min(100,configured);
  const {race,level}=a.system.identity;

@@ -82,13 +82,13 @@ export async function changeTarget(c,stamp,token,user=game.user){
   await c.update({["flags."+ns+".plan"]:JSON.stringify(revised)},{turnEvents:false});
  });
 }
-export function spellPicker(list,selected,level){
+export function spellPicker(list,selected,level,a=null){
  const levels=[...new Set(list.map(p=>p.level))].sort((a,b)=>a-b);
  const filter=levels.includes(level)?level:0;
  const options=list.filter(p=>!filter||p.level===filter);
  const current=options.find(p=>p.id===selected)??options[0];
  if(!current)return "";
- const time=castingTime(current.id,current.name);
+ const time=castingTime(current.id,current.name,a);
  const button=(cmd,label,main=false)=>'<button type="button" class="'+(main?"bb-main":"")+'" data-battle-cmd="'+cmd+'">'+label+'</button>';
  const selector=levels.length>1?'<select data-spell-level aria-label="Spell level"><option value="0">All levels</option>'+levels.map(n=>'<option value="'+n+'" '+(n===filter?'selected':'')+'>Level '+n+'</option>').join("")+'</select>':"";
  return '<div class="bb-casting"><div class="bb-spell">'+selector+'<select data-prepared aria-label="Prepared spell">'+options.map(p=>'<option value="'+esc(p.id)+'" '+(p===current?'selected':'')+'>L'+p.level+' / '+esc(p.name)+' ('+p.qty+')'+(p.resolution?' / '+esc(p.resolution):'')+'</option>').join("")+'</select></div>'+

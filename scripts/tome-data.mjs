@@ -1,0 +1,272 @@
+// Tome of Magic spells. Reference fields first, then the rule in our own words.
+// facts: range | components | duration | casting time | saving throw | icon shared with this Player's Handbook spell.
+const rows=[];
+const put=kind=>(level,name,school,spheres,facts,scope,note,base=0,per=0,options={})=>{
+ const [range,components,duration,time,save,art]=facts.split("|");
+ rows.push(Object.freeze({kind,level,name,school,spheres,range,components,duration,time,save,art,scope,note,base,per,options}));
+};
+const wizard=put("wizard"),p=put("priest");
+const w=(level,name,school,...rest)=>wizard(level,name,school,"",...rest);
+const save={save:"negate"},half={save:"half",mode:"damage",value:"1d6",damageType:"magic"},partial={save:"negate",partial:true},record={mode:"record"},turns={unit:10},hours={unit:60},days={unit:1440},focus={focus:true},wild={wild:true};
+const team={cooperative:true};
+
+w(1,"Conjure Spell Component","Conjuration/Summoning","1 mile/level|VS|1 round|1|None|Cantrip","self","Three common natural components per level appear in hand, none worth more than 1 gp. Animal parts are uncertain, roll 1d4.",0,0,record);
+w(1,"Fire Burst","Alteration, Evocation","5 yards/level|VS|Instantaneous|1|Negates|Burning Hands","many","Select everyone within 10 ft of a nonmagical fire. One point per level, up to 10.",0,0,{...save,mode:"damage",value:"@level",cap:10,damageType:"fire"});
+w(1,"Fist of Stone","Alteration","0|VS|1 round/level|1|None|Shocking Grasp","self","Strike with the stone fist at Strength 18/00. No spells with gestures meanwhile.",0,1);
+w(1,"Hornung's Guess","Divination","300 yards|V|Instantaneous|2|None|Identify","self","GM tells the size of a visible group, rounded up to its leading digit.",0,0,{...record,...wild});
+w(1,"Lasting Breath","Alteration","5 yards/level|VS|1d4 rounds + 1 round/level|1|None|Feather Fall","many","Breath can be held this much longer. Do not tell the players the length. A Constitution check follows at the end.",0,1,{durationDie:"1d4",perLevel:1});
+w(1,"Metamorphose Liquids","Alteration","Touch|VSM|Permanent|1 round|Special|Comprehend Languages","self","GM changes one liquid to another, up to one cubic foot per level. Magical liquids save against disintegration at +3.",0,0,record);
+w(1,"Murdock's Feathery Flyer","Alteration","0|VSM|1 round/level|1|None|Jump","self","Glide 5 ft forward per foot of height, movement 12, class E. Too much weight means a fall.",0,1);
+w(1,"Nahal's Reckless Dweomer","Invocation/Evocation","Special|VS|Special|5|Special|Color Spray","self","Name the wanted spell, target and conditions first.",0,0,{...record,...wild});
+w(1,"Patternweave","Divination","10 yards|VSM|1 round|3|Special|Detect Magic","self","GM rolls the caster's spell save in secret. Success shows how the scattered pieces fit, a second save rebuilds them.",1,0,wild);
+
+w(2,"Chaos Shield","Abjuration","0|VS|1d10 rounds + 2 rounds/level|2|Special|Shield","self","Spell save against wild surges of the caster's own magic. Ends after it stops one.",0,2,{durationDie:"1d10",...wild});
+w(2,"Hornung's Baneful Deflector","Evocation","Touch|VSM|2 rounds/level|2|None|Protection From Cantrips","one","Each aimed missile picks a random creature within 15 ft. Ends when the wearer is struck. GM rolls the new target.",0,2,wild);
+w(2,"Insatiable Thirst","Enchantment/Charm","5 yards/level|VS|1 round/level|2|Negates|Tasha's Uncontrollable Hideous Laughter","single","Can do nothing except look for something to drink.",0,1,save);
+w(2,"Maximilian's Earthen Grasp","Alteration","10 yards + 10 yards/level|VSM|3 rounds + 1 round/level|2|Special|Web","single","On open soil. Held in place, AC and attacks 2 worse, no Dexterity bonus.",3,1,save);
+w(2,"Nahal's Nonsensical Nullifier","Abjuration","Touch|VSM|1d6 rounds + 1 round/level|2|None|Misdirection","one","Know Alignment reads at random. GM randomizes other readings of good, evil and lies.",0,1,{durationDie:"1d6",...wild});
+w(2,"Past Life","Divination","Touch|VS|Special|1 round|None|ESP","self","GM shows how the dead creature looked. From level 7 also its last minute.",0,0,record);
+w(2,"Protection From Paralysis","Abjuration","Touch|VSM|1 turn/level|2|None|Protection From Evil","one","Immune to paralysis, Hold spells and Slow.",0,1,turns);
+w(2,"Ride the Wind","Alteration","5 yards/level|VSM|1 turn/level|2|Negates|Levitate","many","Rise or sink at 12, speed and direction follow the wind. GM rolls saves for the unwilling.",0,1,{...turns,perLevel:1});
+w(2,"Sense Shifting","Alteration","0|VSM|3 turns|2|None|Rainbow Pattern","self","Change color, sound or pattern of the caster's spells of levels 1 to 3. Looks only.",30);
+
+w(3,"Alacrity","Alteration","0|VSM|1 turn + 1 round/level|1|None|Haste","self","Own spells up to level 5 cast faster. Times of 2 to 5 drop by 1, times of 6 to 9 by 2. One round becomes 8.",10,1);
+w(3,"Alamir's Fundamental Breakdown","Divination","Touch|VSM|Special|1 round|Special|Identify","self","Intelligence check to grasp the formula. Potions are used up. Lasting magic saves against disintegration or explodes for 4d8.",0,0,record);
+w(3,"Alternate Reality","Alteration","0|VSM|Instantaneous|3|None|Blink","single","Repeat one die roll of the last round. A willing creature keeps the roll it prefers.",0,0,{...record,...wild});
+w(3,"Augmentation I","Invocation/Evocation","0|VSM|Special|2|None|Melf's Minute Meteors","self","The next damaging spell of levels 1 to 3, cast in the following round, deals +1 per die.",2);
+w(3,"Far Reaching I","Alteration","0|V|Special|2|None|Clairvoyance","self","Cast the next spell in the following round. Range +50% at levels 1 and 2, +25% at level 3.",2);
+w(3,"Fireflow","Alteration","30 yards|VSM|1 round/level|3|None|Pyrotechnics","self","Lead an ordinary fire along any surface while you concentrate. GM sets damage by the source.",0,1,{...focus,...wild});
+w(3,"Fool's Speech","Alteration","Touch|VSM|1 hour/level|1 turn|None|Tongues","many","A secret language that only the chosen speakers understand.",0,1,{...hours,...wild});
+w(3,"Lorloveim's Creeping Shadow","Illusion/Phantasm","0|VSM|1 round/level|7|None|Wraithform","self","The shadow stretches 15 yards a round, up to 10 yards per level. See, hear and speak through it.",0,1);
+w(3,"Maximilian's Stony Grasp","Alteration","20 yards + 10 yards/level|VSM|5 rounds + 1 round/level|3|Special|Hold Person","single","On stony ground. Held in place, AC and attacks 2 worse, no Dexterity bonus.",5,1,save);
+w(3,"Minor Malison","Enchantment/Charm","60 feet|V|2 rounds/level|2|None|Slow","many","Saving throws -1. For -2 against one chosen school, the GM adds the extra point.",0,2);
+w(3,"Spirit Armor","Necromancy","0|VS|2 rounds/level|3|Special|Protection From Normal Missiles","self","Base AC 4 and +3 to saves against magic. When it ends, save or lose 2d3 HP that only magic heals.",0,2);
+w(3,"Squaring the Circle","Alteration","0|VSM|1 round/level|2|None|Leomund's Tiny Hut","self","Reshape the area of one spell up to level 5. Its size stays the same.",0,1);
+w(3,"Watery Double","Conjuration/Summoning, Enchantment/Charm","Touch|VS|Up to 10 rounds|3|Negates|Water Breathing","single","Cast when the double touches its original. Damage to the double also harms the victim.",0,1,{...save,cap:10});
+w(3,"Wizard Sight","Divination","0|VS|1 round/level|3|None|Clairvoyance","self","GM describes visible spellcasters, magical items, their kind of magic and rough strength.",0,1);
+
+w(4,"Dilation I","Alteration","0|V|Special|4|None|Rainbow Pattern","self","The next spell of levels 1 to 3, cast in the following round, covers 25% more in each measure.",2);
+w(4,"Divination Enhancement","Invocation/Evocation","0|V|2 turns + 2 rounds/level|4|None|Magic Mirror","self","Own divinations up to level 4 and Wizard Eye gain half again in range and duration. They end with this spell.",20,2);
+w(4,"Far Reaching II","Alteration","0|V|Special|4|None|Dimension Door","self","Cast the next spell in the following round. Range doubled at levels 1 and 2, +50% at level 3, +25% at level 4.",2);
+w(4,"Greater Malison","Enchantment/Charm","60 feet|V|2 rounds/level|4|None|Confusion","many","Saving throws -2. For -3 against one chosen school, the GM adds the extra point.",0,2);
+w(4,"Locate Creature","Divination","50 yards/level|VSM|1 turn/level|5|None|Wizard Eye","self","GM gives direction, distance and movement of a creature seen before. Running water blocks it.",0,1,turns);
+w(4,"Mask of Death","Necromancy","Touch|VSM|1 hour/level|1 round|None|Feign Death","self","A corpse or zombie takes on another person's face.",0,1,hours);
+w(4,"Minor Spell Turning","Abjuration","0|VSM|3 rounds/level|4|None|Minor Globe of Invulnerability","self","Sends back spells aimed at the caster, 1d4 levels in all. Only whole spells are turned.",0,3);
+w(4,"Mordenkainen's Celerity","Alteration, Invocation/Evocation","0|VSM|1 turn|4|None|Fly","self","Movement +25%, +2 to saves against paralysis, Web, Hold and Slow. GM adds 25% to the duration of travel spells up to level 3.",10);
+w(4,"Summon Lycanthrope","Conjuration/Summoning","Special|VSM|Special|1 turn|Negates|Polymorph Other","self","Near the full moon only. GM rolls the creature's save and its chance to break the warding circle.",0,0,record);
+w(4,"There/Not There","Invocation/Evocation","30 yards|VSM|1d6 turns|1 round|None|Vacancy","self","Objects in a 10 ft cube are there or not at 50%, anew for each viewer and look.",0,0,{durationDie:"1d6",durationScale:10,...wild});
+w(4,"Thunder Staff","Invocation/Evocation","0|VSM|Instantaneous|4|1/2|Shout","many","Deafened and hurled back. A failed save also stuns and doubles the distance.",0,0,half);
+w(4,"Turn Pebble to Boulder","Alteration","Touch|VSM|1 round/pebble|4|None|Stoneskin","self","Throw one pebble a round for 3d6+8. One at level 7, one more per three levels.",0,0);
+w(4,"Unluck","Invocation/Evocation","10 yards|VSM|2d10 rounds|4|Negates|Enervation","single","Attacks and saves are rolled twice and the worse counts. GM repeats other rolls. A luckstone cancels it.",0,0,{...save,durationDie:"2d10",...wild});
+
+w(5,"Far Reaching III","Alteration","0|V|Special|5|None|Teleport","self","Cast the next spell in the following round. Range +150% at levels 1 to 3, +50% at levels 4 and 5.",2);
+w(5,"Khazid's Procurement","Divination, Conjuration/Summoning","Special|VSM|1 round/level|1 turn|None|Leomund's Secret Chest","self","Success opens a small window to the wanted substance. GM adds 10 to 30 for familiarity or subtracts 50 for the unknown.",0,1);
+w(5,"Lower Resistance","Abjuration, Alteration","60 yards|VSM|1 turn + 1 round/level|5|None|Dismissal","single","Magic resistance falls by 30% plus 1% per level. It protects at half value against this spell.",10,1);
+w(5,"Magic Staff","Enchantment/Charm","Touch|VSM|Up to 1 hour/level|Special|None|Enchanted Weapon","self","The staff stores one spell level per three caster levels. GM tracks the stored spells.",0,1,hours);
+w(5,"Mind Fog","Enchantment/Charm","80 yards|VS|3 turns|3|Negates|Solid Fog","many","Save at -2. Then -2 against spells on the mind, in the fog and 2d6 rounds after. GM removes it 2d6 rounds after a creature leaves.",30,0,{...save,mod:-2});
+w(5,"Safeguarding","Abjuration","0|VSM|1 turn + 1 turn/level|5|None|Wall of Force","self","Own area spells that spill into 15 ft around the caster do nothing there, up to level 7.",1,1,turns);
+w(5,"Von Gasik's Refusal","Abjuration","10 yards/level|VSM|1 hour/level|5|None|Avoidance","self","Spellcasters who were not named cannot pass the warded openings.",0,1,hours);
+w(5,"Vortex","Invocation/Evocation","30 yards|VSM|1d4 rounds + 1 round/level|5|1/2|Chaos","many","1d4 per level, or 1d6 per level against casters and magical creatures. Each strike has a 5% chance of a wild surge. GM moves it 60 ft a round and rolls for those it reaches later.",0,1,{...half,value:"@leveld4",durationDie:"1d4",...focus,...wild});
+w(5,"Waveform","Alteration","40 yards|SM|1d10 rounds|5|1/2|Airy Water","many","1d4 per level, or 1d6 per level against water creatures. One die less per 10 ft over dry land. GM checks swimmers and ships.",0,0,{...half,value:"@leveld4",durationDie:"1d10",...focus,...wild});
+
+w(6,"Augmentation II","Invocation/Evocation","0|VSM|3 turns|6|None|Chain Lightning","self","The next five damaging spells of levels 1 to 3 deal +1 per die.",30);
+w(6,"Bloodstone's Spectral Steed","Necromancy","10 yards|VSM|1 hour/level|1 round|None|Phantom Steed","self","A flying skeletal mount, AC 2, movement 4 per level up to 48. Carries the caster and one rider per three levels.",0,1,hours);
+w(6,"Claws of the Umber Hulk","Alteration","Touch|VSM|1 turn/level|1 round|None|Stone to Flesh","one","Two claws a round for 2d6 at -2. After two hits in a row enter +2 to cancel the penalty. Digs through stone and soil.",0,1,turns);
+w(6,"Dilation II","Alteration","0|V|Special|6|None|Project Image","self","Cast the next spell in the following round. It covers half again as much, higher levels 25%. GM applies it.",2);
+w(6,"Forest's Fiery Constrictor","Conjuration/Summoning","10 yards/level|VSM|1 round/level|6|Special|Wall of Fire","single","Saved, 1d6 fire. Failed, 3d6 each round until the tendril is destroyed. The tendril has AC 7 and 2 HP per level.",0,1,partial);
+w(6,"Lorloveim's Shadowy Transformation","Illusion/Phantasm","Touch|VS|1d4 rounds + 1 round/level|6|Negates|Shadow Walk","one","Insubstantial shadow. Cannot attack, only magical weapons harm it, most undead ignore it. GM rolls saves for the unwilling.",0,1,{durationDie:"1d4"});
+w(6,"Wildshield","Alteration","0|VSM|Special|1 round|None|Globe of Invulnerability","self","Absorbs spells aimed at the caster, 2d6 levels in all. One level too many and it bursts in a wild surge.",0,0,wild);
+w(6,"Wildstrike","Conjuration/Summoning","30 yards|VSM|2d4 rounds|6|Negates|Eyebite","single","Each spell the victim casts becomes a wild surge.",0,0,{...save,durationDie:"2d4",...wild});
+
+w(7,"Acid Storm","Invocation/Evocation","10 yards/level|VSM|1 round/level|7|1/2|Death Fog","many","1d4 acid in rounds 1 to 3, 1d6 in rounds 4 to 6, then 1d8. A save halves the later rounds. Remove the effect when washed off with wine or vinegar.",0,1,partial);
+w(7,"Bloodstone's Frightful Joining","Necromancy","Touch|VS|1 turn/level|7|Special|Control Undead","single","The caster's spirit rides an undead body. Intelligence check every hour or go mad.",0,1,{...turns,...partial});
+w(7,"Hatch the Stone From the Egg","Alteration, Enchantment, Evocation","Touch|VSM|Special|1d4+4 hours|None|Limited Wish","self","GM checks formula and ingredients. One step in making the philosopher's stone.",0,0,record);
+w(7,"Hornung's Surge Selector","Alteration","0|VSM|12 hours|1 round|None|Prismatic Spray","self","Roll two results for a wild surge and choose. One surge per five levels.",12,0,{...hours,...wild});
+w(7,"Intensify Summoning","Conjuration/Summoning, Necromancy","Special|VSM|1 turn|6|None|Monster Summoning V","self","Creatures from the next two summoning spells up to level 6 gain 2 HP per Hit Die. GM adds them.",10);
+w(7,"Malec-Keth's Flame Fist","Invocation/Evocation","0|VS|1 round/level|1|Special|Delayed Blast Fireball","touch","Failed save, 1d4 fire per level. Saved, 1d4+2 and the flame stays on the hand for another touch.",0,0,partial);
+w(7,"Shadowcat","Illusion/Phantasm","10 yards/level|VSM|1 turn/level|3|None|Mass Invisibility","self","A silent cat of shadow, AC 5, movement 18. The caster senses and speaks through it.",0,1,turns);
+w(7,"Spell Shape","Alteration","0|VSM|1d4+1 rounds|1 round|Special|Spell Turning","self","Save against each spell aimed at the caster. Success absorbs it and may send back a memorized spell of the same level or less. GM resolves.",0,0,{durationDie:"1d4+1",...wild});
+w(7,"Steal Enchantment","Enchantment/Charm","Touch|VSM|Permanent|1 hour|Negates|Drawmij's Instant Summons","self","GM rolls the item's save against disintegration, then the chance of losing the magic.",0,0,record);
+w(7,"Suffocate","Alteration, Necromancy","30 yards|VSM|1 round/level|7|Negates|Finger of Death","many","Constitution check each round, 1d4 damage or 2d4 if failed. Half movement, attacks -4, AC 4 worse. End the spell when the bag is opened.",0,1,save);
+
+w(8,"Abi-Dalzim's Horrid Wilting","Alteration, Necromancy","20 yards/level|VSM|Instantaneous|8|1/2|Trap the Soul","many","1d8 per level to living creatures. Plants and water elementals save at -2.",0,0,{...half,value:"@leveld8",shared:true});
+w(8,"Airboat","Alteration, Enchantment/Charm","1 mile|VS|1 hour/level|1 round|None|Mass Charm","self","A cloud becomes a flying ship for the caster and one passenger per level.",0,1,hours);
+w(8,"Gunther's Kaleidoscopic Strike","Invocation/Evocation","5 yards/level|VS|Instantaneous|8|Negates|Prismatic Wall","single","Wipes memorized spells from the lowest level up. Only wizards and priests are affected.",0,0,save);
+w(8,"Homunculus Shield","Invocation/Evocation, Necromancy","0|VSM|1 round/level|3|None|Clone","self","The homunculus casts memorized protective spells up to level 4 with casting time 1. GM moves 1 HP per two levels to it.",0,1);
+w(8,"Hornung's Random Dispatcher","Abjuration","30 yards|V|Instantaneous|2|Negates|Maze","single","The victim lands on a random plane. GM moves the token.",0,0,{...record,...save,...wild});
+w(8,"Wildzone","Conjuration/Summoning","0|VSM|2d6 turns|1d6 rounds|None|Incendiary Cloud","self","Every spell cast within 300 ft square becomes a wild surge. GM marks the area.",0,0,{durationDie:"2d6",durationScale:10,...wild});
+
+w(9,"Chain Contingency","Invocation/Evocation","0|VSM|1 day/level|2 turns|None|Time Stop","self","Two spells together or three in a row, up to level 8, wait for the stated conditions. GM records the wording.",0,1,days);
+w(9,"Elemental Aura","Abjuration, Invocation/Evocation","0|V|1 hour/level|1 round|None|Prismatic Sphere","self","Choose one element. GM handles breathing, creatures of that plane and the spell the aura grants once.",0,1,{...hours,variants:["Air","Earth","Fire","Water"]});
+w(9,"Estate Transference","Alteration","0|VSM|Permanent|10 turns|None|Gate","self","GM moves the land, 1,000 square feet per level, to an elemental plane.",0,0,record);
+w(9,"Glorious Transmutation","Alteration","Touch|VSM|Permanent|1 turn|None|Crystalbrittle","self","GM rolls 1d10 x 50 lb of iron to silver, or 1d10 x 10 lb of lead to gold. Uses up a philosopher's stone.",0,0,record);
+w(9,"Stabilize","Abjuration","0|VS|1d4+1 turns|1 turn|None|Mordenkainen's Disjunction","self","No wild surges within 30 ft of the caster.",0,0,{durationDie:"1d4+1",durationScale:10,...wild});
+w(9,"Wail of the Banshee","Necromancy","0|VSM|Instantaneous|9|Negates|Power Word, Kill","many","One listener per level within 30 ft saves against death or dies. Leave out the deaf.",0,0,{...save,category:"paralyzation"});
+w(9,"Wildfire","Invocation/Evocation","0|V|Variable|1|Variable|Meteor Swarm","self","Copies any wizard spell up to level 8, saves at -2, or forms a solid object for 1d6+4 hours. GM resolves.",0,0,{...record,...wild});
+w(9,"Wildwind","Conjuration/Summoning","100 yards|VS|1d3 turns|8|None|Weird","many","2d6 damage to all struck by the wall of lights. Casters struck set off a wild surge. GM moves it 60 ft a round.",0,0,{mode:"damage",value:"2d6",damageType:"magic",...wild});
+
+// Priest spells. The spheres follow the school.
+p(1,"Analyze Balance","Divination","Numbers Divination","80 yards|VSM|5 rounds + 1 round/level|1 round|None|Detect Evil","self","GM tells how many steps the subject is from true neutral, and along which axis at 5% per level.",5,1);
+p(1,"Anti-Vermin Barrier","Abjuration","Wards","30 yards|VSM|1 hour/level|1|None|Invisibility to Animals","self","Keeps out ordinary vermin of less than one Hit Die.",0,1,hours);
+p(1,"Call Upon Faith","Invocation/Evocation","Summoning","0|VSM|1 round|1|None|Bless","self","+3 or +15% to one roll of your choice. Remove the effect after that roll.",1,0,{variants:["Saving throw","Attack roll","Another roll"]});
+p(1,"Courage","Enchantment/Charm","War","240 yards|VSM|Until used or sunset|1 turn|None|Remove Fear","self","The chosen unit passes its next morale check.",0,0);
+p(1,"Emotion Read","Divination","Thought","5 yards/level|VSM|Instantaneous|3|Negates|Command","single","GM names the strongest feeling of the moment. A save beaten by 6 or more shows the opposite.",0,0,{...record,...save});
+p(1,"Know Age","Divination","Time","0|VSM|Instantaneous|1|None|Detect Magic","self","GM gives the age of one creature or object.",0,0,record);
+p(1,"Know Direction","Divination","Travelers","0|VSM|Instantaneous|1|None|Locate Animals or Plants","self","GM points north.",0,0,record);
+p(1,"Know Time","Divination","Time","0|VS|Instantaneous|1|None|Detect Snares & Pits","self","GM gives the exact time and date.",0,0,record);
+p(1,"Log of Everburning","Enchantment/Charm","ElFire Plant","Touch|VS|1 hour/level|1|None|Light","self","Lit wood burns with double heat and is not used up, one cubic foot per level.",0,1,hours);
+p(1,"Mistaken Missive","Alteration","Chaos","Touch|VSM|Permanent|1|None|Create Water","self","In six days a written page says the opposite. GM writes the new text.",0,0,record);
+p(1,"Morale","Enchantment/Charm","War","Special|VSM|Special|Special|None|Sanctuary","self","GM raises the morale of one unit of up to 200.",0,0);
+p(1,"Personal Reading","Divination","Numbers","0|VSM|Special|2 turns|None|Detect Poison","self","From true name and birth date the GM gives broad facts about a person.",0,0,record);
+p(1,"Ring of Hands","Abjuration","Protection","0|VS|2d10 rounds|5|None|Protection From Evil","many","Two to ten priests hold hands. Select everyone inside. Evil attacks and saves against them shift by one per priest.",0,0,{durationDie:"2d10",variants:["2 priests","3 priests","4 priests","5 priests","6 priests","7 priests","8 priests","9 priests","10 priests"],...team});
+p(1,"Sacred Guardian","Enchantment/Charm","Guardian","Touch|VSM|1 day/level|1|None|Endure Heat/Endure Cold","one","The priest knows when the recipient is in danger. From level 3 also sees it.",0,1,days);
+p(1,"Speak With Astral Traveler","Alteration","Astral","Touch|VS|1 round/level|1 round|None|Combine","self","Talk in thought with a creature whose spirit is on the Astral Plane.",0,1);
+p(1,"Thought Capture","Divination","Thought","0|VS|Instantaneous|3|None|Invisibility to Undead","self","GM shares one strong thought that was left at this place.",0,0,record);
+p(1,"Weighty Chest","Alteration","Wards","Touch|VSM|1 day/level|1|None|Magical Stone","self","For anyone else the object weighs 1d4+1 times their own weight.",0,1,days);
+
+p(2,"Aura of Comfort","Invocation/Evocation","Travelers","Touch|VS|1 hour/level|2|None|Resist Fire/Resist Cold","one","Comfortable from -20 to 140 F, dry in rain and snow. No help against magic.",0,1,hours);
+p(2,"Calm Chaos","Enchantment/Charm","Law","20 yards|VS|Special|1|Special|Enthrall","many","Save at -4. The crowd holds back while someone keeps its attention. GM ends it with the distraction.",0,0,{...save,mod:-4});
+p(2,"Create Holy Symbol","Conjuration/Summoning","Creation","0|V|Permanent|2|None|Spiritual Hammer","self","A holy symbol of the priest's deity appears. GM adds it to the inventory.",0,0,record);
+p(2,"Dissension's Feast","Enchantment/Charm, Alteration","Chaos","Touch|VS|5 turns + 2 turns/level|2 turns|Negates|Goodberry","many","Select those who ate, five rounds later. Failed saves mean quarrels and perhaps blows.",5,2,{...turns,...save});
+p(2,"Draw Upon Holy Might","Invocation/Evocation","Summoning","0|VSM|1 round/level|2|None|Aid","self","One ability score +1 per three levels, up to +6. Afterwards worn out for 4d6 turns, half with a Constitution check.",0,1,{variants:["Strength","Dexterity","Constitution","Charisma"]});
+p(2,"Emotion Perception","Divination","War","300 yards|VSM|Instantaneous|1 turn|None|Know Alignment","self","GM tells the morale of one visible unit per five levels.",0,0,record);
+p(2,"Frisky Chest","Enchantment/Charm","Wards","Touch|VSM|Permanent|2|None|Wyvern Watch","self","The object grows legs, wings or fins and flees anyone within 3 ft. Holding it 1d4+1 rounds ends the spell.",0,0,record);
+p(2,"Hesitation","Enchantment/Charm","Time","30 yards|VSM|1 round/level|2|Negates|Withdraw","many","Initiative +4. Affects 2d4 Hit Dice, weakest first, with at most one creature of 4 or more.",0,1,save);
+p(2,"Idea","Divination","Thought","0|VSM|Instantaneous|4|None|Augury","self","GM gives one useful reminder. Once in six hours.",0,0,record);
+p(2,"Lighten Load","Alteration","Travelers","30 yards|VSM|1 hour/level|2|None|Goodberry","self","Nonmagical goods in a 10 ft cube weigh half. GM adjusts the load.",0,1,hours);
+p(2,"Mind Read","Divination","Thought","5 yards/level|VS|1 round/level|2|None|Detect Charm","single","GM describes surface thoughts and kind of creature. A wary, intelligent subject saves at -2 when questioned.",0,1);
+p(2,"Moment","Divination","Numbers","0|VSM|1 round/level|1 round|None|Find Traps","single","One ally acts on the priest's word. Change the ally by casting on another in the GM's hands.",0,1,{...focus,variants:["Strike true (+4 to hit, +1 initiative)","Strike first (-2 initiative, -2 to hit)"]});
+p(2,"Music of the Spheres","Enchantment/Charm","Numbers Charm","50 yards|VSM|1 turn + 1 round/level|4|Negates|Snake Charm","many","Cannot attack the priest and saves at -3 against charm. One creature per three levels. A hostile act by the priest ends it.",10,1,{...save,levelsPer:3});
+p(2,"Mystic Transfer","Invocation/Evocation","Charm","0|VS|9 rounds|1 round|None|Messenger","self","Receive spells from priests of the same faith and pass them on. GM resolves the chain.",9,0,team);
+p(2,"Nap","Alteration","Time","Touch|VSM|1 hour|2|None|Silence, 15' Radius","many","One hour of sleep equals a full night. Willing creatures, once in 18 hours.",60,0,{perLevel:1});
+p(2,"Rally","Enchantment/Charm","War","240 yards|VSM|Instantaneous|1 turn|None|Chant","self","One unit may check at once to rally, +1 from level 12.",0,0,record);
+p(2,"Sanctify","Conjuration/Summoning","All","10 yards|VSM|1 round/level|1 turn|None|Obscurement","self","Followers inside save at +2 against fear and charm, foes at -1. Undead are turned as if the priest were one level higher. GM applies it inside the area.",0,1,team);
+p(2,"Zone of Truth","Enchantment/Charm","Wards","30 yards|VSM|1 round/level|2|Negates|Speak With Animals","many","No deliberate lies inside the area. Silence and evasion are allowed.",0,1,save);
+
+p(3,"Accelerate Healing","Alteration","Time","Touch|VS|1d4 days|1 turn|None|Cure Disease","one","Natural healing counts double. GM adds the extra points after rest.",0,0,{durationDie:"1d4",durationScale:1440});
+p(3,"Adaptation","Enchantment/Charm, Alteration","War","Special|VSM|Special|Special|None|Tree","self","One unit fights in the chosen terrain as if at home.",0,0);
+p(3,"Astral Window","Divination","Astral","5 yards|VS|2 rounds/level|3|None|Speak With Dead","self","Look into the Astral Plane. GM rolls 1d4 rounds to find each subject.",0,2);
+p(3,"Caltrops","Invocation/Evocation","War","20 yards/level|VSM|1 turn/level|1 turn|None|Spike Growth","self","GM marks the field and harms units that cross it.",0,1,turns);
+p(3,"Choose Future","Divination","Time","Touch|VSM|1 round|3|None|Prayer","one","Next round the attack rolls and saves are rolled twice and the better counts. GM repeats initiative.",2);
+p(3,"Create Campsite","Conjuration/Summoning","Travelers","0|VSM|Special|3|None|Create Food & Water","self","Unseen servants set up camp for three people per level in 4d4 rounds, or strike it.",0,0,record);
+p(3,"Efficacious Monster Ward","Abjuration","Wards","30 yards|VSM|1 round/level|3|Negates|Glyph of Warding","self","Monsters of up to 2 Hit Dice save or cannot enter. GM rolls at the border.",0,1);
+p(3,"Emotion Control","Alteration, Enchantment/Charm","Thought Charm","10 yards|VSM|1 round/level|5|Special|Remove Curse","many","One creature per five levels, save at -1 per three levels. Shield hides the priest's own feelings.",0,1,{...save,levelsPer:5,variants:["Courage","Fear","Friendship","Happiness","Hope","Hopelessness","Sadness","Shield (self)"]});
+p(3,"Extradimensional Detection","Divination","Numbers Divination","0|VS|1 round/level|3|None|Locate Object","self","GM reveals extradimensional spaces in a path 10 ft wide and 60 ft long.",0,1);
+p(3,"Helping Hand","Invocation/Evocation","Travelers","Special|VSM|1 hour/level|1 round|None|Dispel Magic","self","A ghostly hand seeks a described creature within 5 miles and leads it here.",0,1,hours);
+p(3,"Invisibility Purge","Abjuration","Wards","30 yards|VSM|1 turn/level|1 turn|None|Starshine","many","Select those in the area. Invisibility ends now. GM keeps it from returning inside.",0,1,{...turns,...team});
+p(3,"Know Customs","Divination","Travelers","Special|VS|Special|3|Negates|Water Breathing","single","GM shares laws and customs. +1 to reactions with that community.",0,0,{...record,...save});
+p(3,"Line of Protection","Abjuration","Protection","0|VSM|1 round/level|1 round|Negates|Magical Vestment","many","Select those who cross. Line of Protection sears evil and undead for 1d8, Line of Destruction the good, all others take 1d3.",0,0,{...save,mode:"damage",value:"1d3",damageType:"magic",variants:["Line of Protection","Line of Destruction"],...team});
+p(3,"Memory Read","Divination","Thought","5 yards|VSM|1 round/level|1 round|Negates|Feign Death","single","GM shares one memory. The priest loses 1d3 Constitution until eight hours of rest.",0,0,save);
+p(3,"Miscast Magic","Invocation/Evocation","Chaos","40 yards + 10 yards/level|VS|Until used|2|Negates|Remove Paralysis","single","Wizards only. The next spell is replaced by a random memorized one of the same level or less.",0,0,save);
+p(3,"Moment Reading","Divination","Numbers","0|VSM|Instantaneous|1 round|None|Continual Light","self","GM names the force that rules the moment. Repeats within 12 hours give the same answer.",0,0,record);
+p(3,"Random Causality","Alteration","Chaos","10 yards|VSM|3 rounds + 1 round/level|Special|Negates|Pyrotechnics","single","Damage from the victim's weapon strikes a random member of its own side. GM rolls who.",3,1,save);
+p(3,"Rigid Thinking","Enchantment/Charm","Law","60 yards|VS|1 round/level|1 turn|Negates|Hold Animal","single","Keeps doing what it is doing and cannot change its mind. Needs Intelligence 3.",0,1,save);
+p(3,"Slow Rot","Abjuration","Plant","Touch|VSM|1 week/level|1 round|None|Plant Growth","self","Fruit, vegetables and grain stay fresh, 100 cubic feet per level.",0,7,days);
+p(3,"Squeaking Floors","Invocation/Evocation","Wards","30 yards|VSM|1 hour/level|3|None|Snare","self","Steps are heard 100 ft away, 50 ft when moving silently.",0,1,hours);
+p(3,"Strength of One","Alteration","Law","10 yards|VS|2d6 rounds|3|None|Protection From Fire","many","Lawful creatures. All gain the damage bonus of the strongest. One creature plus one per two levels.",0,0,{durationDie:"2d6"});
+p(3,"Telepathy","Divination, Alteration","Thought","30 yards|VS|1 turn + 2 rounds/level|5|Negates|Negative Plane Protection","single","Speak in thought with one creature of Intelligence 5 or more. GM rolls a save for the unwilling.",10,2);
+p(3,"Telethaumaturgy","Enchantment/Charm","Numbers","0|VSM|Special|2 rounds|None|Call Lightning","self","With the subject's true name, the next spell reaches 2 to 5 times as far. From level 11 the save within normal range is at -2.",2);
+p(3,"Thief's Lament","Alteration","Wards","10 yards/level|VSM|1 hour/level|3|Negates|Meld Into Stone","many","Thief skills -25%, but not below 5%. GM applies it inside the area.",0,1,{...hours,...save});
+p(3,"Unearthly Choir","Invocation/Evocation","Combat","0|V|Instantaneous|5|1/2|Animate Dead","many","Three or more priests sing. Damage and deafness grow with the choir. Undead resist poorly.",0,0,{...half,variants:["3 priests","4 priests","5 priests","6 priests","8 priests","10 priests","11 priests","13 priests","15 priests","20 priests"],...team});
+p(3,"Zone of Sweet Air","Abjuration","Wards","10 yards/level|VSM|1 turn/level|3|None|Cure Blindness or Deafness","many","Select those inside. Poisonous clouds do not reach them. Dragon breath does.",0,1,turns);
+
+p(4,"Addition","Alteration","Numbers Creation","30 yards|VSM|Special|1 round|None|Imbue With Spell Ability","self","GM creates a simple object, from level 16 also a small creature. Size and time grow with level.",0,0,record);
+p(4,"Age Plant","Alteration","Time","30 yards|VSM|Permanent|1 round|None|Hold Plant","self","Plants grow older or younger by up to 10 years per level.",0,0,record);
+p(4,"Blessed Warmth","Alteration","Sun","Touch|VS|1 round/level|4|None|Produce Fire","many","No harm from natural cold and +3 to saves against magical cold. One creature at level 7, one more per level.",0,1);
+p(4,"Body Clock","Alteration","Time","Touch|VSM|1 hour/level|4|None|Free Action","one","One hour of sleep counts as ten. Breath lasts ten times as long.",0,1,hours);
+p(4,"Chaotic Combat","Invocation/Evocation","Chaos","30 yards|VS|1 round/level|3|None|Cloak of Bravery","single","Warriors only. Each round 1d6. On 1 to 4 attacks and AC improve by 2, on 5 or 6 they worsen by 2.",0,1);
+p(4,"Chaotic Sleep","Alteration","Chaos","Touch|VSM|Permanent|1 turn|Negates|Animal Summoning I","touch","From the next sunrise or sunset the GM rolls 1d6 every 12 hours, awake on 1 to 3, asleep on 4 to 6. THAC0 worsens with lost sleep.",0,0,save);
+p(4,"Circle of Privacy","Alteration","Travelers","Special|VSM|1 hour/level|4|None|Hallucinatory Forest","self","Chance of encounters at the camp is halved.",0,1,hours);
+p(4,"Compulsive Order","Enchantment/Charm","Law","10 yards|VSM|Permanent|5|Negates|Speak With Plants","single","Must put everything in order. GM may delay actions by 1d6 rounds.",0,0,save);
+p(4,"Defensive Harmony","Enchantment/Charm","Law","5 yards|VS|1 round + 2d4 rounds|1|None|Protection From Evil, 10' Radius","many","Two or more creatures. AC improves by one for each other member, up to 5. One creature per two levels.",1,0,{durationDie:"2d4",levelsPer:2});
+p(4,"Dimensional Folding","Alteration","Numbers","5 feet|VSM|1 round|1 round|None|Plant Door","self","Opens a gate to a distant place. GM rolls the risk of sudden aging by familiarity.",1);
+p(4,"Fire Purge","Abjuration","Wards","10 yards/level|VSM|1 turn/level|1 turn|None|Protection From Lightning","many","Select those inside. Fire deals half damage and saves against it are at +4. Ordinary fires go out.",0,1,{...turns,...team});
+p(4,"Focus","Invocation/Evocation","All","10 feet|VSM|Special|1 day|None|Reflecting Pool","self","Anchors a lasting spell fed by the faith of many worshipers. GM checks devotion and cost.",0,0,{...record,...team});
+p(4,"Fortify","Necromancy","Healing","0|VSM|Special|6|None|Cure Serious Wounds","one","Cast on the priest who heals. The next Cure Wounds spell this round works at full strength.",1,0,team);
+p(4,"Genius","Divination","Thought","0|VSM|Instantaneous|5|None|Divination","self","GM answers one question about the present situation. Once in 12 hours.",0,0,record);
+p(4,"Inverted Ethics","Enchantment/Charm","Chaos","120 yards|VSM|1 turn|1|Negates|Giant Insect","many","Behaves against its own ethics. One creature per level within 20 ft.",10,0,{...save,perLevel:1});
+p(4,"Join With Astral Traveler","Alteration","Astral","0|VS|Special|1 turn|None|Abjure","self","The priest's spirit follows an astral traveler.",0,0);
+p(4,"Leadership","Enchantment/Charm, Alteration","War","Special|VSM|Special|Special|None|Neutralize Poison","one","A commander's radius grows by half, or doubles after a temple rite. The reverse halves it.",0,0);
+p(4,"Mental Domination","Enchantment/Charm","Thought","50 yards|VSM|3 rounds/level|4|Negates|Detect Lie","single","The priest steers the body. Its attacks are at -2 and it casts nothing.",0,3,{...save,focus:true});
+p(4,"Modify Memory","Enchantment/Charm","Time","30 feet|VS|Permanent|Special|Negates|Tongues","single","GM changes, clears or removes the memory of one event of up to five minutes.",0,0,{...record,...save});
+p(4,"Probability Control","Alteration","Numbers","30 yards|VSM|Special|4|Negates|Spell Immunity","one","One roll of the next round changes by 3, plus 1 per five levels. Only a hindered creature saves.",2,0,{...save,variants:["Attack better","Attack worse","Save better","Save worse"]});
+p(4,"Rapport","Divination, Alteration","Thought","30 yards|VS|1 turn + 1 round/level|1 round|None|Animal Summoning I","one","Two willing minds share senses, plans and feelings.",10,1);
+p(4,"Solipsism","Alteration","Thought","10 yards/level|VSM|Concentration|1 round|Special|Control Temperature, 10' Radius","self","The illusion is real only to those who save to believe in it. GM rolls for each viewer.",0,0,focus);
+p(4,"Tanglefoot","Alteration, Abjuration","War","240 yards|VSM|2 turns/level|2 turns|None|Repel Insects","self","Ground costs enemy units double movement, or friends half.",0,2,turns);
+p(4,"Thought Broadcast","Alteration","Thought","30 yards|VSM|1 turn + 3 rounds/level|5|Negates|Call Woodland Beings","single","Everyone within 30 yards senses the subject's thoughts. It cannot lie or hide.",10,3,save);
+p(4,"Tree Steed","Alteration, Enchantment/Charm","Travelers","10 yards|VSM|1 hour/level|4|None|Sticks to Snakes","self","A log carries 600 lb at movement 12, swims at 6, AC 8, 20 HP.",0,1,hours);
+p(4,"Uplift","Alteration","All","0|VM|1 turn|12 hours|None|Lower Water","one","One priest casts at a higher level for a turn, then loses 2d6 HP. GM adds the spells.",10,0,team);
+p(4,"Weather Stasis","Abjuration","Wards Weather","30 yards|VSM|1 hour/level|1 turn|None|Protection From Lightning","self","Weather inside stays as it is. No rain, snow or hail enters.",0,1,hours);
+
+p(5,"Age Object","Alteration","Time","10 yards|VSM|Permanent|1 round|None|Transmute Rock to Mud","self","Matter ages by up to 20 years per level, or grows young again.",0,0,record);
+p(5,"Barrier of Retention","Abjuration","Wards","Special|VSM|1 turn/level|1 turn|Negates|Anti-Plant Shell","many","One way in. Those who fail the save cannot leave.",0,1,{...turns,...save});
+p(5,"Blessed Abundance","Conjuration/Summoning","Creation","Touch|VSM|Permanent|1 round|None|Animal Growth","self","Copies food or plants, one cubic foot per level.",0,0,record);
+p(5,"Champion's Strength","Alteration","Law","0|VSM|Special|2|None|Dispel Evil","many","Target the champion first, then the helpers, one per two levels. The champion gains their Strength bonuses. GM ends it when helpers stop concentrating.",0,0);
+p(5,"Chaotic Commands","Enchantment/Charm","Chaos","Touch|VSM|1 turn/level|3|Special|Quest","one","Immune to spells that command. The one who tries it must save or obey its own command.",0,1,turns);
+p(5,"Clear Path","Alteration","Travelers","0|VSM|1 hour/level|5|None|Pass Plant","self","Clears the way 10 ft wide, half the movement cost. The reverse hides tracks at 50%.",0,1,hours);
+p(5,"Cloud of Purification","Invocation/Evocation","ElAir ElWater","30 yards|VS|1 round/level|5|None|Air Walk","self","A drifting cloud turns filth and small vermin into water.",0,1);
+p(5,"Consequence","Divination","Numbers Divination","0|VSM|Instantaneous|1 round|None|Commune","self","GM tells how a recent event fits the greater whole. Repeats within 24 hours give the same answer.",0,0,record);
+p(5,"Disguise","Illusion/Phantasm","War","200 yards|VSM|1 turn/3 levels|2 turns|None|Rainbow","self","A unit looks like another until seen within 20 yards.",0,0,{thirds:10});
+p(5,"Easy March","Invocation/Evocation","Travelers","50 feet|VSM|1 day/level|1 turn|None|Plane Shift","many","Force march without the usual checks. Attacks at -1 meanwhile. One creature per level.",0,1,{...days,perLevel:1});
+p(5,"Elemental Forbiddance","Abjuration","Wards ElAir ElEarth ElFire ElWater","Special|VSM|1 turn/level|1 turn|None|Spike Stones","self","Elementals cannot enter or strike into the area.",0,1,turns);
+p(5,"Extradimensional Manipulation","Alteration","Numbers","10 yards|VSM|2d12 rounds + 4 rounds/level|5|Special|True Seeing","self","A magical space grows or shrinks 2 to 4 times by level.",0,4,{durationDie:"2d12"});
+p(5,"Extradimensional Pocket","Alteration","Numbers","Touch|VSM|1d12 rounds + 2 turns/level|1 round|None|Magic Font","self","A bag holds far more. What is left inside at the end is lost.",0,20,{durationDie:"1d12"});
+p(5,"Grounding","Abjuration","Wards","30 yards|VSM|1 turn/level|1 turn|None|Control Winds","many","Select those inside. Normal lightning does no harm. Magical lightning deals half and saves are at +2.",0,1,{...turns,...team});
+p(5,"Illusory Artillery","Enchantment/Charm","War","300 yards|VSM|Instantaneous|1 turn|None|Insect Plague","self","A unit under false fire checks morale.",0,0,record);
+p(5,"Impeding Permission","Enchantment/Charm","Law","150 yards|VS|1 turn/level|3|Negates|Atonement","single","Must ask leave for every action. If refused, it does nothing that round.",0,1,{...turns,...save});
+p(5,"Meld","Enchantment/Charm","Charm","10 yards|VSM|12 hours|1 turn|Special|Commune With Nature","one","One priest acts through another of the same faith. When the host is hurt, the caster saves or takes 1d6. GM resolves.",12,0,{...hours,...team});
+p(5,"Memory Wrack","Alteration, Enchantment/Charm","Thought","10 yards|VSM|2 rounds/level|1 round|Negates|Moonbeam","single","Forgets each moment as it passes. GM checks whether it can still act.",0,2,save);
+p(5,"Mindshatter","Enchantment/Charm","Thought","3 yards/level|VSM|Special|1 round|Negates|Animal Summoning II","single","Lasting madness. A new save follows after a day to a month, by Intelligence plus Wisdom. GM picks the form below level 14.",0,0,{...save,variants:["Schizophrenia","Dementia praecox","Delusional insanity","Paranoia","Hallucinatory insanity"]});
+p(5,"Repeat Action","Enchantment/Charm","Time","30 yards|VS|1 round|5|Negates|Raise Dead","single","Does again what it did in the last round, if it still can.",1,0,save);
+p(5,"Shrieking Walls","Enchantment/Charm","Wards","Touch|VSM|1 day/level|1 turn|None|Wall of Fire","self","Intruders set off screams for 1d4+1 rounds. From the second round weaker creatures go deaf for 1d4 hours. GM applies it.",0,1,days);
+p(5,"Thoughtwave","Divination","Divination","0|VS|Instantaneous|1|Special|Commune","self","A call for help reaches chosen people anywhere on the plane.",0,0,{...record,...team});
+p(5,"Time Pool","Divination","Time","Touch|VSM|1 round/level|1 round|None|Magic Font","self","Success shows the wanted past event. GM adds up to 20 for knowing it, and 20 for an earlier success.",0,1);
+p(5,"Unceasing Vigilance of the Holy Sentinel","Alteration","Guardian","0|VSM|1 hour/level|1 turn|None|Dispel Evil","self","Immune to fear, sleep and charm inside the circle. Sees 60 ft in darkness and invisible things, heals 1 HP per hour. GM ends it on leaving. Rest one turn per hour afterwards.",0,1,hours);
+p(5,"Undead Ward","Abjuration, Necromancy","Wards","Special|VSM|1 turn/level|2 turns|None|Raise Dead","self","GM checks undead at the border as if a priest two levels lower were turning them.",0,1,turns);
+
+p(6,"Age Creature","Alteration","Time","Touch|VSM|Permanent|1 round|Negates|Heal","touch","Ages by one year per level, never to death. The reverse only undoes earlier aging. GM applies the effects of age.",0,0,save);
+p(6,"Crushing Walls","Enchantment/Charm","Wards","Touch|VSM|Until triggered|1 turn|None|Blade Barrier","self","A wall closes in by 3 ft a round, 1d4 rounds after someone enters. Those caught save against death or die, or take 5d10. GM runs it.",0,0);
+p(6,"Disbelief","Enchantment/Charm","Thought","0|VS|1 round/level|5|Special|Find the Path","self","Save against paralysis to deny up to four creatures. They cannot harm the priest until the end, when part of the damage counts. GM tracks it.",0,1);
+p(6,"Dragonbane","Abjuration","Wards","10 yards/level|VSM|1d4 rounds + 1 round/2 levels|1 round|Negates|Anti-Animal Shell","self","Dragons must save to enter. Breath and spells still pass.",0,0,{durationDie:"1d4",halves:1});
+p(6,"Gravity Variation","Alteration","War","10 yards/level|VSM|1 turn/3 levels|2 turns|None|Conjure Fire Elemental","self","GM tilts a field 120 yards square.",0,0,{thirds:10});
+p(6,"The Great Circle","Abjuration","Sun","0|VS|1 round|6 turns|Special|Fire Seeds","many","Four or more priests. The Great Circle harms undead and evil, the Black Circle the good. Undead up to 8 Hit Dice are destroyed.",0,0,{...half,category:"paralyzation",variants:[4,5,6,8,10,12,16,20].flatMap(n=>["Great Circle, "+n+" priests","Black Circle, "+n+" priests"]),...team});
+p(6,"Group Mind","Divination, Enchantment/Charm","Thought","0|VS|1 turn + 1 round/level|1 round|None|Speak With Monsters","many","Willing minds share senses and thoughts, 2 up to level 13, then 4 to 8.",10,1);
+p(6,"Land of Stability","Abjuration","Wards","10 yards/level|VSM|1 day/level|6|None|Forbiddance","self","No harm from natural earthquakes, floods, storms, lava or avalanches.",0,1,days);
+p(6,"Legal Thoughts","Enchantment/Charm","Law","10 yards|VS|Permanent|1 turn|Negates|Stone Tell","single","Can never willingly break one chosen local law.",0,0,save);
+p(6,"Monster Mount","Enchantment/Charm","Travelers","30 yards|VS|1 hour/level|6|Negates|Animal Summoning III","many","Up to 10 Hit Dice of creatures with Intelligence 4 or less serve as mounts.",0,1,{...hours,...save});
+p(6,"Physical Mirror","Alteration","Numbers","30 yards|VSM|1d4+8 rounds|6|None|Part Water","self","A disk of folded space turns missiles, blows and spells back. GM resolves what returns.",0,0,{durationDie:"1d4+8"});
+p(6,"Reverse Time","Alteration","Time","30 yards|VSM|1d4 rounds|6|Negates|Word of Recall","one","The last 1d4 rounds of one creature are undone. GM restores its state. Only the unwilling save.",0,0,record);
+p(6,"Seclusion","Alteration","Numbers","Touch|VSM|3d12 rounds + 4 rounds/level|6|Negates|Transport Via Plants","one","Hidden in a space of its own, size M or smaller. Cannot act on the outside. 1d6 damage if thrown out at the end. GM rolls saves for the unwilling.",0,4,{durationDie:"3d12"});
+p(6,"Skip Day","Invocation/Evocation","Time","0|VS|Instantaneous|1 round|Negates|Heroes' Feast","self","All within 10 ft jump 24 hours ahead. GM rolls saves for the unwilling and moves the clock.",0,0,record);
+p(6,"Sol's Searing Orb","Invocation/Evocation","Sun","30 yards|VSM|Instantaneous|6|Special|Fire Seeds","single","Throw the gem at +3. A hit burns for 6d6, or 12d6 against undead, and blinds. A miss bursts beside the target for half as much.",0,0,{...half,damageType:"fire",variants:["Hit","Burst after a miss"]});
+p(6,"Spiritual Wrath","Invocation/Evocation","Combat","300 yards|VS|Instantaneous|1 turn|1/2|Conjure Animals","many","Six to twelve priests. 10d6 plus 1d6 per priest. The caster takes 3d10, and so does each helper.",0,0,{...half,variants:[6,7,8,9,10,11,12].map(n=>n+" priests"),...team});
+
+p(7,"Age Dragon","Alteration","Time","30 yards|VSM|1 round/level|1 round|Negates|Astral Spell","single","Save at -4. A dragon gains or loses one age level per five caster levels. GM changes its values.",0,1,{...save,mod:-4});
+p(7,"Breath of Life","Necromancy","Necromantic","0|VSM|1 hour/level|1 turn|None|Resurrection","self","A wind cures natural disease in a whole community. The reverse spreads it. GM rolls for those reached.",0,1,hours);
+p(7,"Divine Inspiration","Divination","Thought Divination","0|VSM|Instantaneous|5|None|Holy Word","self","GM answers one question about now or the next five rounds. Once a day.",0,0,record);
+p(7,"Hovering Road","Conjuration/Summoning","Travelers","0|VSM|1 turn/level|1 round|None|Chariot of Sustarre","self","A road in the air forms 10 ft ahead of the priest. 100 HP against magic.",0,1,turns);
+p(7,"Illusory Fortification","Illusion/Phantasm","War","240 yards|VSM|2d12 hours|10 turns|None|Changestaff","self","A false wall up to 30 ft high and 160 yards long. Ends when an enemy unit comes within 10 yards.",0,0,{durationDie:"2d12",durationScale:60});
+p(7,"Mind Tracker","Divination","Divination","Special|VSM|Special|1 turn|Special|Confusion","single","An unseen creature follows the quarry and reports. The longer it stays, the more the victim suffers. GM runs the hours.",0,0);
+p(7,"Shadow Engines","Illusion/Phantasm","War","240 yards|VSM|8 turns|3 turns|None|Earthquake","self","Up to four false siege engines whose hits deal half damage.",80,0,focus);
+p(7,"Spacewarp","Alteration","Numbers","50 yards|VSM|1 round/level|7|None|Earthquake","many","Everything loose within 50 ft falls to the center. Choose the distance, 1d6 per 10 ft. GM moves tokens and checks collisions.",0,1,{mode:"damage",value:"1d6",damageType:"B",variants:["10 ft","20 ft","30 ft","40 ft","50 ft"]});
+p(7,"Spirit of Power","Conjuration/Summoning, Invocation/Evocation","Summoning","0|VSM|1 hour|3 turns|None|Gate","self","Six priests of one faith become an avatar. GM decides the answer and the price.",60,0,team);
+p(7,"Tentacle Walls","Enchantment/Charm","Wards","Touch|VSM|Until triggered|1 round|None|Creeping Doom","self","Tentacles sprout 1d4 rounds after someone enters, AC 0 and 25 HP each. Each has 30% a round to strike for 1d6, save for half. GM runs them.",0,0);
+p(7,"Timelessness","Alteration","Numbers","Touch|VSM|1 day/level|7|Negates|Regenerate","one","Outside of time. Cannot act or be moved or harmed. Only the unwilling save, and must be touched.",0,1,{...days,variants:["Willing","Unwilling"],...save});
+p(7,"Uncontrolled Weather","Conjuration/Summoning","Chaos","0|VS|1 turn/level|1 turn|None|Control Weather","self","Violent weather of the GM's choice over 4d4 square miles.",0,1,turns);
+
+export const tomeRows=Object.freeze(rows);
+export const tomeByName=new Map(rows.map(r=>[r.name,r]));
+const elementNames={ElAir:"Elemental Air",ElEarth:"Elemental Earth",ElFire:"Elemental Fire",ElWater:"Elemental Water"};
+export const spheresOf=row=>row.spheres.split(" ").filter(Boolean).map(s=>elementNames[s]??s);
+export const newSpheres=["Chaos","Law","Numbers","Thought","Time","Travelers","War","Wards"];
+// Which class already prays to these spheres. Specialty priests have their own lists.
+const major={Cleric:["All","Astral","Charm","Combat","Creation","Divination","Guardian","Healing","Necromantic","Protection","Summoning","Sun"],
+ Druid:["All","Animal","Elemental","Healing","Plant","Weather"],Paladin:["Combat","Divination","Healing","Protection"],Ranger:["Animal","Plant"]};
+const minor={Cleric:["Elemental"],Druid:["Divination"]};
+const levels={Paladin:4,Ranger:3};
+export function tomeOpen(row,name){
+ const listed=names=>spheresOf(row).some(s=>names.includes(s)||s.startsWith("Elemental ")&&names.includes("Elemental"));
+ return row.kind==="priest"&&row.level<=(levels[name]??7)&&(listed(major[name])||row.level<=3&&listed(minor[name]??[]));
+}
+// Spells that work on the mind, all in lower case.
+export const tomeMental=["emotion read","insatiable thirst","mind fog","music of the spheres","mind read","emotion control","memory read","rigid thinking","telepathy","inverted ethics","compulsive order","mental domination","modify memory","thought broadcast","impeding permission","memory wrack","mindshatter","repeat action","legal thoughts","calm chaos","dissension's feast","monster mount"];

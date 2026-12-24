@@ -65,7 +65,7 @@ delete actor.pack;
 game.user.isGM=false;await assert.rejects(applyProfile(actor,label),/unavailable/);
 const {magicView,spellResolution,librarySpells}=await import("../scripts/magic.mjs");
 const {spellCards}=await import("../scripts/player-sheet.mjs");
-const spells=librarySpells();
+const spells=librarySpells().filter(e=>!e.tome);
 assert.equal(spells.length,486);
 const records=spells.filter(e=>spellResolution(e)==="GM resolves");
 assert.equal(records.length,90);

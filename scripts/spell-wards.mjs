@@ -4,6 +4,7 @@ import {fourthEffect,enclosed} from "./fourth-circle.mjs";
 import {innateMR} from "./core.mjs";
 import {score} from "./abilities.mjs";
 import {deal} from "./damage.mjs";
+import {tomeBarred,needsMagicWeapon} from "./tome-effects.mjs";
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
 const esc=v=>foundry.utils.escapeHTML(String(v));
@@ -36,6 +37,8 @@ async function resist(a,e){
 // Runs before the attack roll. A returned text means that no attack is made.
 export async function attackBarred(a,b,melee=true){
  if(fourthEffect(a,"Wraithform"))throw Error("Wraithform prevents attacks. End the spell first.");
+ const shade=tomeBarred(a,b);
+ if(shade)return shade;
  if(enclosed(a))throw Error("Nothing passes out of the sphere.");
  if(!b)return "";
  if(enclosed(b))return b.name+" is enclosed in a sphere. Attacks cannot pass.";
@@ -57,7 +60,7 @@ export async function attackBarred(a,b,melee=true){
 // Attacking ends the caster's own concealment.
 export const endsOnAttack=e=>e.active&&["Invisibility","Sanctuary","Invisibility to Animals","Invisibility to Undead"].includes(flag(e,"kind"));
 export function wraithImmune(a,b,weapon,ammo,natural){
- const form=["Wraithform","Wind Walk"].find(k=>fourthEffect(b,k));
+ const form=["Wraithform","Wind Walk"].find(k=>fourthEffect(b,k))??needsMagicWeapon(b);
  if(!form)return "";
  return Math.max(weapon?.magicBonus||0,ammo?.magicBonus||0,natural?a.system.monster?.naturalMagic||0:0)>0?"":form+", magical weapon required";
 }
