@@ -1,3 +1,4 @@
+import {drainWarded,reflectsGaze} from "./spell-wards.mjs";
 import {fireWard} from "./potions.mjs";
 import {drainLevel} from "./energy.mjs";
 import {deal,damageResult,weaponType} from "./damage.mjs";
@@ -117,6 +118,11 @@ export async function effectOn(a,targets,row,api){
  const key=row.effect,cat=saveKey(row),text=labels[key]??key,requests=[];
  for(const b of targets){
   if(gone(b,api))continue;
+  if(reflectsGaze(a,b,row)){
+   await api.say(b,b.name+" reflects the gaze back at "+a.name+".");
+   if(!reflectsGaze(b,a,row))await effectOn(b,[a],row,api);
+   continue;
+  }
   const reason=unaffected(a,b,row);
   if(reason){await api.say(b,b.name+" - immune to "+reason);continue}
   if((row.chance??100)<100&&await api.dice(a,"1d100",row.name+" - "+row.chance+"% chance of "+text)>row.chance)continue;
@@ -180,6 +186,7 @@ export async function applyStrike(a,b,row,ok,api){
  if(key==="energy"){
   if(b.type!=="character")return whisper("GM resolves Hit Dice drain on "+b.name);
   if(b.system.training.creature==="Undead")return api.say(b,"Undead - unaffected.");
+  if(await drainWarded(a,b,api))return;
   return drainLevel(a,b,row.drain,api);
  }
  const half=key==="weaken";
@@ -188,6 +195,7 @@ export async function applyStrike(a,b,row,ok,api){
  check(levels||["strength","dexterity","constitution","intelligence","wisdom","charisma"].includes(key),"Unknown drain.");
  const current=levels?b.system.identity.level:api.score(b,key);
  const amount=Math.max(0,Math.min(current-1,half?Math.floor(current/2):row.drain));
+ if(amount&&levels&&await drainWarded(a,b,api))return;
  if(amount){
   const changes=[{key:levels?"system.identity.level":"system.abilities."+key+".temporary",type:"add",value:String(-amount)}];
   if(levels)changes.push({key:"system.combat.thac0",type:"add",value:String(amount)});

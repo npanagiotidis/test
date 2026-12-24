@@ -1,6 +1,19 @@
-## AD&D 2nd Edition Native 1.3.0
+## AD&D 2nd Edition Native 1.4.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters compendium. Your own changes in it are kept. Back up the world first.
+
+### Spells that do more in 1.4.0
+
+Twenty-nine spells of levels 1 to 4 that only showed a timer, or a note for the GM, now apply their rules. They are labelled **Automatic effect** in the spell lists.
+
+- **Spell weapons**: Flame Blade, Produce Flame, Spiritual Hammer and Melf's Minute Meteors become your weapon. Cast the spell, then use the normal Attack. The weapon you held is put away. Equip it again to stop using the spell weapon, and unequip it to resume.
+- **Flame Arrow** asks for fiery bolts at your targets or flaming missiles for the archers you target. **Enchanted Weapon** gives the target's equipped weapon +1.
+- **Protection from attack**: Sanctuary, Invisibility to Undead, Invisibility to Animals, Wraithform and Otiluke's Resilient Sphere stop the attacks they should. The attacker's save is rolled when needed, once per attacker.
+- **Wards**: Negative Plane Protection, Feign Death, Endure Heat/Endure Cold and Gaze Reflection work when the energy drain, damage or gaze happens.
+- **Detection**: Detect Evil, Detect Undead, Detect Invisibility and Detect Charm send the GM a private list of the creatures in range. The GM decides what the player learns. Non-Detection makes the caster save first.
+- **Other effects**: Blink rolls each round. Levitate makes missile attacks unsteady. Fumble makes targets fall and drop their weapon. Enthrall and Rainbow Pattern hold their targets while you concentrate. Enervation lowers levels. Phantasmal Killer attacks each round and can kill, so check the target before casting.
+- Your own spell rules, items, monsters and compendium changes are kept. A spell you configured yourself keeps your settings.
+- The GM still handles walls, fog, illusions, terrain and information spells, and most timer-only spells from level 5 up.
 
 ### DM Workshop in 1.3.0
 
@@ -121,6 +134,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.3.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.4.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

@@ -1,0 +1,82 @@
+// Protections checked while an attack, gaze or energy drain is resolved.
+import {conjuredEffect,undead} from "./conjured.mjs";
+import {fourthEffect} from "./fourth-circle.mjs";
+import {innateMR} from "./core.mjs";
+import {score} from "./abilities.mjs";
+import {deal} from "./damage.mjs";
+const ns="adnd2e-native";
+const check=(v,m)=>{if(!v)throw Error(m)};
+const esc=v=>foundry.utils.escapeHTML(String(v));
+const hd=b=>b.system.training.hd||b.system.identity.level||0;
+const flag=(e,k)=>e?.getFlag(ns,k);
+const sphere="Otiluke's Resilient Sphere";
+let save;
+export const connectWards=saving=>{save=saving};
+
+const animal=b=>{
+ const text=b.system.monster?.intelligence||"";
+ if(b.type!=="npc"||undead(b))return false;
+ return text?/^(?:animal|semi)/i.test(text):["Bird","Mammal","Reptile"].includes(b.system.training.creature)&&score(b,"intelligence")<6;
+};
+async function resist(a,e){
+ const tested=flag(e,"tested")??[],old=tested.find(row=>row[0]===a.uuid);
+ if(old)return old[1];
+ const ok=await save(a,"spell",0);
+ check(typeof ok==="boolean","Set the attacker's spell save first.");
+ await e.setFlag(ns,"tested",[...tested,[a.uuid,ok]]);
+ return ok;
+}
+// Runs before the attack roll. A returned text means that no attack is made.
+export async function attackBarred(a,b){
+ if(fourthEffect(a,"Wraithform"))throw Error("Wraithform prevents attacks. End the spell first.");
+ if(fourthEffect(a,sphere))throw Error("Nothing passes out of the sphere.");
+ if(!b)return "";
+ if(fourthEffect(b,sphere))return b.name+" is enclosed in a sphere. Attacks cannot pass.";
+ if(undead(a)&&fourthEffect(b,"Wraithform"))return a.name+" ignores the wraithlike form.";
+ if(animal(a)&&fourthEffect(b,"Invisibility to Animals"))return a.name+" cannot perceive "+b.name+".";
+ const veil=undead(a)&&fourthEffect(b,"Invisibility to Undead");
+ if(veil&&(hd(a)<=4||!await resist(a,veil)))return a.name+" cannot perceive "+b.name+".";
+ const ward=fourthEffect(b,"Sanctuary");
+ if(ward&&!await resist(a,ward))return a.name+" ignores "+b.name+" (Sanctuary).";
+ return "";
+}
+// Attacking ends the caster's own concealment.
+export const endsOnAttack=e=>e.active&&["Invisibility","Sanctuary","Invisibility to Animals","Invisibility to Undead"].includes(flag(e,"kind"));
+export function wraithImmune(a,b,weapon,ammo,natural){
+ if(!fourthEffect(b,"Wraithform"))return "";
+ return Math.max(weapon?.magicBonus||0,ammo?.magicBonus||0,natural?a.system.monster?.naturalMagic||0:0)>0?"":"Wraithform, magical weapon required";
+}
+// Magic resistance is checked once, on the hammer's first strike. True when the spell is lost.
+export async function hammerResisted(a,b,weapon){
+ const e=conjuredEffect(a),data=flag(e,"conjured");
+ if(!b||weapon?.name!=="Spiritual Hammer"||!data||data.tested.includes(b.uuid))return false;
+ const mr=b.system.training.lowerMR?0:innateMR(b);
+ await e.setFlag(ns,"conjured",{...data,tested:[...data.tested,b.uuid]});
+ if(!mr)return false;
+ const roll=await new Roll("1d100").evaluate();
+ await roll.toMessage({speaker:ChatMessage.getSpeaker({actor:b}),flavor:esc("Spiritual Hammer - magic resistance "+mr+"%"+(roll.total<=mr?" - spell lost":""))});
+ if(roll.total<=mr)await e.delete();
+ return roll.total<=mr;
+}
+// An unsteady floating archer loses one point per shot, up to five.
+export async function levitationPenalty(a,projectile){
+ const e=projectile&&fourthEffect(a,"Levitate");
+ if(!e)return 0;
+ const shots=Math.min(5,(flag(e,"shots")??0)+1);
+ await e.setFlag(ns,"shots",shots);
+ return -shots;
+}
+// One attempt to drain life energy. True when the ward held and no level is lost.
+export async function drainWarded(a,b,api){
+ if(fourthEffect(b,"Feign Death")){await api.say(b,b.name+" - Feign Death prevents the energy drain.");return true}
+ const ward=fourthEffect(b,"Negative Plane Protection");
+ if(!ward)return false;
+ const ok=await api.save(b,"paralyzation",0);
+ await ward.delete();
+ if(!ok){await api.say(b,"Negative Plane Protection failed. GM doubles the physical damage of this attack.");return false}
+ await api.say(b,"Negative Plane Protection held. No energy drain.");
+ if(undead(a))await deal(b,a,await api.dice(b,"2d6","Negative Plane Protection - backlash"),"magic",api.adjust);
+ return true;
+}
+// Gorgon-like faces work passively and are not turned back.
+export const reflectsGaze=(a,b,row)=>/gaze/i.test(row.name??"")&&a!==b&&!/^medusa/.test(a.flags?.[ns]?.bestiaryId??"")&&!!fourthEffect(b,"Gaze Reflection");

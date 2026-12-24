@@ -663,7 +663,7 @@
 {{#unless magic.open}}{{#if playerSheet}}<label class="record-filter"><input type="search" aria-label="Find prepared spells" placeholder="Find prepared spells…" data-filter-list="prepared"><output aria-live="polite"></output></label>{{/if}}{{/unless}}
 {{#each magic.books}}
 <h2>{{label}}</h2>
-{{#unless @root.magic.open}}<small><b>GM resolves</b> means you cast the spell and the GM handles its effect. <b>Timed marker</b> tracks duration. Check Details for extra steps.</small>{{/unless}}
+{{#unless @root.magic.open}}<small><b>GM resolves</b> means you cast the spell and the GM handles its effect. <b>Automatic effect</b> applies the spell for you. <b>Timed marker</b> tracks duration. Check Details for extra steps.</small>{{/unless}}
 {{#each levels}}
 <article class="spell-level">
 <div class="memory-head"><b>Level {{level}}</b><span>{{used}} / {{max}} slots</span></div>

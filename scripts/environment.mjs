@@ -1,3 +1,4 @@
+import {fourthEffect} from "./fourth-circle.mjs";
 import {fireProtection,fireBonus} from "./third-circle.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {potionActive} from "./potions.mjs";
@@ -41,6 +42,8 @@ async function hit(a,type,formula,api){
  check(a.system.resources.hitPoints.max>0,"Set maximum HP first.");
  check(validElement(formula),"Use 1d6, 2d4+1 or a positive number.");
  const kind=type==="fall"?"":type==="acid"?"acid":type==="cold"?"cold":"fire";
+ const endure=fourthEffect(a,"Endure Heat/Endure Cold")?.getFlag(ns,"element");
+ if(type==="heat"&&endure==="fire"||type==="cold"&&endure==="cold")return api.say(a,a.name+" endures the natural "+type+".");
  const amount=await api.dice(a,formula,type==="fall"?"Falling":fireTypes[type]);
  await deal(a,a,Math.max(0,amount),kind,api.adjust);
 }

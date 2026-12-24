@@ -51,6 +51,13 @@ export async function deal(a,b,amount,kind,adjust,failedSave=false){
    await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - Protection From "+label+" absorbed "+spent+", "+(pool-spent)+" remaining.")});
   }
  }
+ const endure=["fire","cold"].includes(kind)&&points&&fourthEffect(b,"Endure Heat/Endure Cold");
+ if(endure){
+  const spent=Math.min(10,points);
+  points-=spent;
+  await endure.delete();
+  await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(b.name+" - Endure Heat/Endure Cold absorbed "+spent+" and ended.")});
+ }
  if(points)await adjust(a,b,-points,["fire","acid"].includes(kind)?points:0);
  if(failedSave&&points)try{await offerItemSave(b,kind)}catch(err){globalThis.ui?.notifications?.warn(err.message)}
  return points;

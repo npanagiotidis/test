@@ -15,8 +15,8 @@ export function installSecond(add){
  w("Continual Light","one","Permanent 60 ft illumination on a willing bearer. GM handles hostile use.");
  w("Darkness, 15' Radius","one","15 ft darkness on a token. GM checks interactions with magical light.",10,1);
  w("Deeppockets","self","Track the enchanted garment. GM checks pocket capacity.",720,60);
- w("Detect Evil","self","GM reports qualifying emanations along the search path.",0,5);
- w("Detect Invisibility","self","GM reveals invisible creatures and objects within the search area.",0,5);
+ w("Detect Evil","self","Lists undead and strongly evil creatures in range to the GM, who checks the chosen direction.",0,5);
+ w("Detect Invisibility","self","Lists invisible and hidden creatures in range to the GM.",0,5);
  w("ESP","single","GM describes surface thoughts after the scan.",0,1,save);
  w("Flaming Sphere","many","Select creatures struck directly. Save negates 2d4 fire. GM handles nearby heat and later movement.",0,1,{...save,mode:"damage",damageType:"fire",value:"2d4",shared:true});
  w("Fog Cloud","self","GM places the fog and checks visibility and wind.",4,1);
@@ -27,7 +27,7 @@ export function installSecond(add){
  w("Irritation","many","Itching against up to four targets. GM may end the penalties if the target scratches immediately.",3,0,save);
  w("Knock","self","GM opens up to two eligible closures or suppresses a wizard lock.",0,0,record);
  w("Leomund's Trap","self","GM records the false trap on the chosen object.",0,0,record);
- w("Levitate","one","Willing target. GM checks weight, vertical movement and attacks.",0,10);
+ w("Levitate","one","Missile attacks suffer a penalty that grows from -1 to -5. GM checks weight and vertical movement, and ends the penalty after a round of rest.",0,10);
  w("Locate Object","self","Describe the object and direction. GM checks distance and obstructions.",0,1);
  w("Magic Mouth","self","GM records a message and its trigger on an object.",0,0,record);
  w("Melf's Acid Arrow","single","Confirm a hit. 2d4 acid now, plus one extra round per three caster levels. Remove the effect to neutralize.",1,0,{mode:"damage",value:"2d4",damageType:"acid"});
@@ -48,21 +48,21 @@ export function installSecond(add){
  w("Wizard Lock","self","GM records a permanent magical lock on the opening.",0,0,{...record,time:2});
  p("Augury","self","Roll the omen privately. GM gives the answer.",0,0,{...record,casting:"2 rounds"});
  p("Barkskin","one","Unarmored base AC 6, improved every four levels. GM checks other magical protections.",4,1);
- p("Detect Charm","self","GM privately identifies eligible charm effects.",10);
+ p("Detect Charm","self","Lists charmed creatures within 90 ft to the GM.",10);
  p("Dust Devil","self","GM places a whirlwind and resolves attacks and cloud dispersal.",0,2);
- p("Enthrall","many","Select eligible listeners. GM checks language, attitude and end of speech.",0,0,save);
+ p("Enthrall","many","Listeners under 4 HD and with WIS below 16 cannot act while you concentrate. Damage frees them. GM checks language, attitude and the 1d3 rounds after the speech.",60,0,save);
  p("Find Traps","self","GM reveals eligible traps along the search path.",30);
  p("Fire Trap","self","GM records the ward. Discharge deals 1d4 + level fire, save for half.",0,0,record);
- p("Flame Blade","self","GM resolves melee hits for 1d4+4 fire, +2 against undead.",4);
+ p("Flame Blade","self","Attack with the blade for 1d4+4 fire, +2 against undead. It is not a magical weapon except against undead.",4);
  p("Goodberry","self","Roll enchanted berries. GM tracks consumption and the daily healing limit.",1,1,{unit:1440});
  p("Heat Metal","many","Select exposed metal wearers after item saves. GM checks injuries in round five.",7);
  p("Messenger","single","Choose a suitable animal. GM handles the route and delivery.",0,1,{...save,unit:1440});
  p("Obscurement","self","GM places mist around the priest and adjusts visibility.",0,4);
- p("Produce Flame","self","GM resolves thrown flames for 1d4+1 fire and ignition.",0,1);
+ p("Produce Flame","self","Throw one flame per round, up to one per level, for 1d4+1 fire. GM handles ignition.",0,1);
  p("Resist Fire/Resist Cold","one","Choose one element. Half damage and +3 against matching spell attacks.",0,1);
  p("Snake Charm","many","Select snakes within the caster HP limit. Choose their disposition.",0,0,{time:5});
  p("Speak With Animals","self","GM voices eligible animals and determines their reactions.",0,2);
- p("Spiritual Hammer","self","GM resolves attacks using the summoned hammer bonus.",3,1);
+ p("Spiritual Hammer","self","Attack once per round with the hammer. Magical, +1 per six levels up to +3, 1d4+1 damage or 1d4 against large targets. Needs concentration.",3,1);
  p("Trip","many","Initial save or fall prone. GM checks surface, size, later crossings and stun.",0,10,save);
  p("Warp Wood","self","GM checks affected wood volume and item saves.",0,0,record);
  p("Withdraw","self","GM adjudicates the priest's additional mental actions.",1);
@@ -95,6 +95,8 @@ export function checkSecond(r,targets,rank,a){
 export function secondTarget(r,b,count){
  const name=r.second,int=score(b,"intelligence"),id=b.system.identity,hd=b.system.training.hd||id.level;
  const rule={...r};
+ if(name==="Enthrall"&&(hd>=4||score(b,"wisdom")>=16))return null;
+ if(name==="Fumble")rule.count=count;
  if(name==="Hold Animal"||name==="Hold Plant")rule.mod+=[0,-4,-2,-1,0][count];
  if(name==="Control Undead"&&hd<=3)rule.save="";
  if(name==="Hold Undead"&&/\b(skeletons?|zombies?|ghouls?)\b/i.test(b.name))rule.save="";
