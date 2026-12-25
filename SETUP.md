@@ -1,4 +1,4 @@
-# AD&D 2e Native 1.16.0 | Foundry VTT 14
+# AD&D 2e Native 1.17.0 | Foundry VTT 14
 
 [Installation and recovery](#installation-and-recovery) · [Οδηγός στα ελληνικά](#greek)
 
@@ -75,5 +75,7 @@ Use Shift+P > Release Checks > check installation > Save and run as active GM. S
 **Έλεγχος εγκατάστασης.** Ως ενεργός GM πάτησε Shift+P → Release Checks → check installation → Save and run. Κατέβασε την αναφορά πριν κλείσεις το παράθυρο. Έλεγξε χωριστά τις δύο συνεδρίες με παίκτες.
 
 **Πλήκτρα.** Με P ανοίγει το Party, με Shift+P το GM Screen, με Shift+B το Battle Tracker και με Shift+C η διαχείριση καταστάσεων του επιλεγμένου token. Οι παίκτες έχουν πρόσβαση στο Shift+B.
+
+**Ταξίδι της ομάδας.** Άνοιξε έναν χάρτη ταξιδιού και πάτησε Party travel (εικονίδιο δρόμου) στα εργαλεία των tokens. Ο χάρτης καλύπτεται. Σύρε το token Party στην αρχή της διαδρομής, πάτησε ξανά Party travel και μετά Start here. Οι παίκτες βλέπουν μόνο όσα πέρασε το token.
 
 **Μπάρα ικανοτήτων.** Επίλεξε το token του χαρακτήρα σου και εμφανίζεται μια μπάρα με εικονίδια. Πάνω είναι οι ικανότητες της κλάσης και κάτω τα χαρακτηριστικά. Πέρασε τον κέρσορα από ένα εικονίδιο για να δεις το όνομα και την πιθανότητα, και κάνε κλικ για τη ζαριά.

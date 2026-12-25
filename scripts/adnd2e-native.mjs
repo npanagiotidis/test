@@ -4,6 +4,7 @@ import {registerSpellShortcuts} from "./spell-shortcuts.mjs";
 import {registerShortcuts} from "./attack-shortcuts.mjs";
 import {registerArtUpgrade} from "./art-upgrade.mjs";
 import {registerCharacterTokens} from "./character-tokens.mjs";
+import {registerTravelParty} from "./travel-party.mjs";
 import {registerEquipment} from "./equipment-library.mjs";
 import {registerTome} from "./magic.mjs";
 import {registerSpellLibrary} from "./spell-library.mjs";
@@ -338,6 +339,7 @@ Hooks.once("init", () => {
   registerMagicLibrary();
   registerArtUpgrade();
   registerCharacterTokens();
+  registerTravelParty();
   registerSpellLibrary();
   registerEquipment();
   registerBestiary();

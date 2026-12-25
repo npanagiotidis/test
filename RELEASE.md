@@ -1,6 +1,14 @@
-## AD&D 2nd Edition Native 1.16.0
+## AD&D 2nd Edition Native 1.17.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Party token for travel maps in 1.17.0
+
+- **One token for the whole party.** Players see only the part of a travel map that the token has passed. What they have seen stays open, also after a reload and for players who join later.
+- **How to start:** open the map, choose the Token controls on the left and press **Party travel** (the road icon). The map is covered and a Party token appears that only the GM sees. Drag it to the start, press **Party travel** again and choose **Start here**.
+- **While traveling:** drag the token along the road. Select it to see what the players see. Hide it with the eye button to move it without opening the map.
+- **The same window** sets how far the party sees, takes the last move back, forgets the journey, or shows the whole map again as it was. The journey is kept if you use that map again.
+- It works on any map, from an adventure or your own. Only the GM moves the token, unless you make a player the owner of the Party actor. To change its picture, edit the prototype token of the Party actor.
 
 ### Characters that can see in 1.16.0
 
@@ -323,6 +331,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.16.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.17.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.
