@@ -323,6 +323,7 @@
 .ledger [data-quick-strike] .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .ledger [data-quick-strike] button{min-height:36px;height:auto;white-space:normal;flex:1 1 145px}
 .ledger [data-quick-strike] [data-cmd=attack]{background:#64202d;color:#fff4d8;font-weight:bold}
+.ledger [data-quick-strike] [data-natural]{width:100%;margin:4px 0 8px;font-weight:bold}
 .ledger [data-quick-strike] [data-favorite]{cursor:grab;background:#ead4a6;color:#432910}
 .ledger [data-strike-info]{margin-top:5px;font-weight:bold;overflow-wrap:anywhere}
 

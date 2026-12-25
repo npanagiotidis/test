@@ -1,6 +1,16 @@
-## AD&D 2nd Edition Native 1.12.2
+## AD&D 2nd Edition Native 1.12.3
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Attack button for monsters in 1.12.3
+
+Roll Attack on a monster's Combat page answered "Equip a weapon or enter damage dice" even when the monster had claws, bites or other attacks of its own. It only looked at equipped weapons.
+
+- **Attack with:** the Combat page of a monster now lists its own attacks: the full attack, or a single one. Roll Attack uses the one you choose. An equipped weapon is in the same list and stays the first choice.
+- **In combat** the same button declares the attack, and rolls it when the monster's turn comes.
+- The attack modifier, approach, ground, shield and DEX settings of the page also count for these attacks.
+- The Attack icon in the icon bar uses natural attacks for warrior NPCs without a weapon.
+- A creature without hit points, or without any attack, now gets a message that says so.
 
 ### Correct XP in the bestiary in 1.12.2
 
@@ -273,6 +283,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.2/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.12.3/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

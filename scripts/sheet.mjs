@@ -4,6 +4,7 @@ import {spellCards,quickKey,bindPlayer} from "./player-sheet.mjs";
 import {endTurn} from "./declarations.mjs";
 import {findMember} from "./tactics.mjs";
 import {readAttack,bindAttack} from "./attack-shortcuts.mjs";
+import {naturalChoices,attackWith} from "./natural-attacks.mjs";
 import {eligible as canBuildCharacter} from "./character-builder.mjs";
 import {encounter} from "./raven-encounters.mjs";
 import {bindMagicDrop} from "./magic-library.mjs";
@@ -225,7 +226,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    bodies:bodies.map(name=>({name,selected:name===s.training.criticalBody})),
    sizes:["T","S","M","L","H","G"].map(name=>({name,selected:name===s.training.size})),
    creation:creation&&a.type==="character"&&!a.isToken,research:researchView(a),scribe:scribe&&a.type==="character"&&!a.isToken,brew:brew&&a.type==="character"&&!a.isToken,itemSaves:itemSavesEnabled(),shopGM:game.user.isGM&&!a.isToken&&!a.hasPlayerOwner&&!a.getFlag?.("adnd2e-native","partyVault"),load:rules(a),npc:a.type==="npc",catalog:catalog.map(({name,type,system:v},index)=>({index,label:name+(v.quantity?" × "+v.quantity:"")+" · "+v.price*(v.quantity??1)/100+" gp"+(v.damageRoll?" · "+v.damageRoll+" / "+v.damageLarge:type==="armor"?" · "+(v.shield?"shield +":"AC ")+v.armorValue:"")})).filter(row=>equipmentAllowed(catalog[row.index])).sort((a,b)=>a.label.localeCompare(b.label)),
-   treasureXP:(a.system.identity.dual?a.system.identity.paths.at(-1)?.name==="Thief":a.system.identity.className.split("/").includes("Thief")),battlefield:battlefieldView(),activeSpells:activeSpells(a),moves:maneuverView(a),prof,ab:abilityView(a),wornAC:equipmentAC(a),weapon:worn(a,"weapon")?.name,armor:worn(a,"armor")?.name,feat:features(a),play:playView(a),summoned:s.training.summoned==="Yes",magic,deck,playerSheet,bookOpen:this.bookOpen,person:a.name,portrait:a.img,editable:this.isEditable,
+   treasureXP:(a.system.identity.dual?a.system.identity.paths.at(-1)?.name==="Thief":a.system.identity.className.split("/").includes("Thief")),battlefield:battlefieldView(),activeSpells:activeSpells(a),moves:maneuverView(a),prof,ab:abilityView(a),wornAC:equipmentAC(a),weapon:worn(a,"weapon")?.name,natural:naturalChoices(a,this.naturalPick),armor:worn(a,"armor")?.name,feat:features(a),play:playView(a),summoned:s.training.summoned==="Yes",magic,deck,playerSheet,bookOpen:this.bookOpen,person:a.name,portrait:a.img,editable:this.isEditable,
    damageTypes:Object.entries(damageTypes).map(([key,label])=>({key,label,selected:key===s.monster?.breathType})),damageRates:monster?rateRows(s.monster):[],
    monster,presets:monster?presetOptions():[],pages:(monster?["Monster",...pageTabs]:a.type==="character"?[...(playerSheet?["Play"]:[]),...pageTabs.slice(0,cut),"Companions",...pageTabs.slice(cut)]:pageTabs).map(name=>({name,icon:tabIcons[name],current:this.page===name})),
    races:Object.keys(races).map(n=>select(n,raceIssue(base.abilities,n))),
@@ -316,6 +317,8 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    }catch(err){warn(err.message);this.render({force:true})}
   };
   bindAttack(root,this.document);
+  const natural=root.querySelector("[data-natural]");
+  if(natural)natural.onchange=()=>{this.naturalPick=natural.value};
   bindStash(root,this);
   if(this.isEditable)bindSpellShortcuts(root,this.document);
   if(ctx.playerSheet)bindPlayer(root,this.document,ctx.deck,this.spellFilters,this.isEditable);
@@ -512,7 +515,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
       await spellAction(a,magic,pick,damage,root.querySelector('[data-school="'+list+'"]')?.value,!!root.querySelector("[data-rear-spell]")?.checked,fast);
      }catch(error){this.page=prior;throw error}
     }
-    if(cmd==="attack")return await dispatch(a,readAttack(root));
+    if(cmd==="attack")return await attackWith(a,readAttack(root),root.querySelector("[data-natural]")?.value);
     if(cmd==="item")a.items.get(arg)?.sheet.render(true);
     if(game.user.isGM&&["healInjury","stopBlood"].includes(cmd))return await tracked(a,[],"Treat injury",async()=>{
      const effect=a.effects.get(arg),injury=effect?.getFlag("adnd2e-native","injury");

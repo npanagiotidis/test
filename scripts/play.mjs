@@ -573,7 +573,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
    for(let i=0;i<limit;i++){
     if(isDead(tokens[0].actor))break;
     const row=strikes[i%strikes.length];
-    const hit={name:"Attack",weapon:"Melee",ac:10,bonus:row.bonus,mode:"",damageRoll:row.damage,criticalKind:row.criticalKind,criticalSize:row.criticalSize};
+    const hit={name:"Attack",weapon:"Melee",ac:10,bonus:row.bonus+(Number(x.bonus)||0),mode:"",side:x.side,height:x.height,rear:!!x.rear,ignoreShield:!!x.ignoreShield,denyDex:!!x.denyDex,damageRoll:row.damage,criticalKind:row.criticalKind,criticalSize:row.criticalSize};
     await attack(a,hit,tokens,{...schedule,maximum:limit,used:i},adjust,row.name,injurySave,async()=>{
     await strikeEffect(a,tokens[0].actor,row,monsterApi());
     });
