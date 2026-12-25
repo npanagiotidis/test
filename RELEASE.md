@@ -1,8 +1,8 @@
-## AD&D 2nd Edition Native 1.14.0
+## AD&D 2nd Edition Native 1.15.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
 
-### Zombie lord and Ravenloft buttons in 1.14.0
+### Zombie lord and Ravenloft buttons in 1.15.0
 
 The Fear, Horror, Madness and Death Odor buttons were missing from Ravenloft creatures until the GM turned on the Ravenloft rules, and nothing said so.
 
@@ -12,6 +12,14 @@ The Fear, Horror, Madness and Death Odor buttons were missing from Ravenloft cre
 - **Fear, Horror and Madness** always show on Ravenloft creatures. With the rules off, the first press offers to turn them on. With the rules on, every creature has them.
 - **New effects for special attacks:** slowed, confused, fumble, irresistible dance, knocked down, -2 to attack, and -2 to attack and damage. They work for monsters you make or edit yourself.
 - Weakness follows Ray of Enfeeblement, because the zombie lord's entry gives no numbers.
+
+### Inspiration rerolls in 1.14.0
+
+- **A failed saving throw can be rolled again.** When the GM presses **Undo action** after it, the result is taken back and a new card in the chat asks the player for the same saving throw, with the same number and modifiers.
+- **Setting:** Configure Settings, AD&D 2e Native, **Inspiration: reroll a failed saving throw**. It is on by default. When it is off, Undo only takes back the result, as before.
+- **Psionic saves** of player characters still roll at once. With the setting on, each has an Undo of its own, so a reroll does not take back the power or its PSP.
+- To cancel a whole spell or power, undo its saving throws first, then the spell or power.
+- The system does not count uses. The GM decides who has inspiration left.
 
 ### Adventures in Game Settings in 1.13.0
 
@@ -302,6 +310,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.14.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.15.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

@@ -46,6 +46,7 @@ import {registerConditions} from "./condition-panel.mjs";
 import {conditions} from "./conditions.mjs";
 import {registerMonsterHP} from "./monster.mjs";
 import {registerPsionics} from "./psionic-use.mjs";
+import {registerInspiration} from "./inspiration.mjs";
 import {registerBleeding,registerPlayerSaves} from "./play.mjs";
 import {registerRules} from "./automation.mjs";
 import {registerParty} from "./party.mjs";
@@ -315,6 +316,7 @@ Hooks.once("init", () => {
   registerCasting();
   registerTome();
   registerPsionics();
+  registerInspiration();
   registerPlayerSaves();
   registerAdventures();
   registerDeathRules();

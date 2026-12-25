@@ -3,6 +3,7 @@ import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp
 import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
 import {tracked,linkSaveCard} from "./history.mjs";
+import {closeAgain} from "./inspiration.mjs";
 const ns="adnd2e-native";
 const path="flags."+ns+".areaSave";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -18,6 +19,7 @@ export async function publishSaves(a,name,rows){
  const msg=await postCard({speaker:a?ChatMessage.getSpeaker({actor:a}):{alias:'Conditions'},
   content:"<strong>"+esc(name)+" &middot; Saving Throws</strong>",flags:{[ns]:{areaSave:data}}});
  linkSaveCard({id:msg.id});
+ return msg;
 }
 function label(row){
  const cost=row.damage==null?"": " | "+row.damage+" full / "+(row.half?Math.floor(row.damage/2):0)+" saved before resistances";
@@ -25,10 +27,11 @@ function label(row){
  if(row.state==="pending")return row.name+" | "+row.category+" "+row.target+"+ | modifier "+(row.bonus>=0?"+":"")+row.bonus+cost+(row.risk?" | On failure: "+row.risk:"");
  return row.name+" | "+row.state;
 }
-async function submit(id,i,button){
+/** Rolls one waiting save. Throws when the user may not roll it. */
+export async function rollSaveCard(id,i){
  const card=get(game.messages.get(id)),row=card?.rows[i],key=id+":"+i;
  if(!pending(card,row)||submitting.has(key))return;
- submitting.add(key);button.disabled=true;
+ submitting.add(key);
  try{
   if(!game.users.activeGM)throw Error("An active GM is required.");
   const actor=await fromUuid(row.uuid);
@@ -36,30 +39,51 @@ async function submit(id,i,button){
   const roll=await new Roll(luckDie(actor)).evaluate();
   await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
    flags:{[ns]:{areaRoll:{id,i}}}},{messageMode:"public"});
- }catch(e){button.disabled=false;ui.notifications.warn(e.message)}
- finally{submitting.delete(key)}
+ }finally{submitting.delete(key)}
+}
+function describeRow(row){
+ const line=document.createElement("div");
+ if(row.state==="done"){
+  const text=(tag,cls,s)=>{const e=document.createElement(tag);e.className=cls;e.textContent=s;return e};
+  line.append(text("strong","card-title",row.name),text("b","card-verdict "+(row.ok?"good":"bad"),row.ok?"Saving throw succeeded":"Saving throw failed"),
+   text("span","","Rolled "+row.natural+", total "+row.total+", needed "+row.target+(row.amount==null?"":" · "+row.amount+" damage")));
+ }else line.textContent=label(row);
+ return line;
+}
+function rollButton(id,i,card){
+ const row=card?.rows[i];
+ if(!pending(card,row)||!allowed(foundry.utils.fromUuidSync(row.uuid),game.user))return null;
+ const btn=document.createElement("button");
+ btn.type="button";btn.textContent=row.raven?row.category+" Check":"Saving Throw";
+ btn.onclick=async()=>{
+  btn.disabled=true;
+  try{await rollSaveCard(id,i)}
+  catch(e){btn.disabled=false;ui.notifications.warn(e.message)}
+ };
+ return btn;
+}
+/** The card that Undo posts to ask for a failed save again. */
+function renderAgain(msg,html){
+ const again=msg.author?.isGM?msg.getFlag(ns,"saveAgain"):null;
+ if(!again)return;
+ const card=get(game.messages.get(again.id)),row=again.row??card?.rows[again.i];
+ if(!row)return;
+ const box=document.createElement("section"),line=describeRow(row),btn=again.row?null:rollButton(again.id,again.i,card);
+ box.className="native-area-saves";
+ if(btn)line.append(btn);
+ box.append(line);
+ (html.querySelector(".message-content")??html).append(box);
 }
 export function renderSaves(msg,html){
  const card=get(msg);
- if(!card)return;
+ if(!card)return renderAgain(msg,html);
  const box=document.createElement("section");
  box.className="native-area-saves";
  if(card.cancelled)box.textContent="Cast undone";
  else card.rows.forEach((row,i)=>{
-  const line=document.createElement("div");
-  if(row.state==="done"){
-   const text=(tag,cls,s)=>{const e=document.createElement(tag);e.className=cls;e.textContent=s;return e};
-   line.append(text("strong","card-title",row.name),text("b","card-verdict "+(row.ok?"good":"bad"),row.ok?"Saving throw succeeded":"Saving throw failed"),
-    text("span","","Rolled "+row.natural+", total "+row.total+", needed "+row.target+(row.amount==null?"":" · "+row.amount+" damage")));
-  }else line.textContent=label(row);
+  const line=describeRow(row),btn=rollButton(msg.id,i,card);
+  if(btn)line.append(btn);
   box.append(line);
-  if(!pending(card,row))return;
-  const actor=foundry.utils.fromUuidSync(row.uuid);
-  if(!allowed(actor,game.user))return;
-  const btn=document.createElement("button");
-  btn.type="button";btn.textContent=row.raven?row.category+" Check":"Saving Throw";
-  btn.onclick=()=>submit(msg.id,i,btn);
-  line.append(btn);
  });
  (html.querySelector(".message-content")??html).append(box);
 }
@@ -97,7 +121,11 @@ export async function receiveSave(msg,userId,apply){
    }
    result.state="done";
   }catch(e){result.state="Check with GM";throw e}
-  finally{await update()}
+  finally{
+   await update();
+   const {name,state,natural,total,target,ok,amount=null}=result;
+   await closeAgain(id,i,{name,state,natural,total,target,ok,amount});
+  }
  });
 }
 export function registerSaves(apply){
