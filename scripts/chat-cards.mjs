@@ -6,6 +6,14 @@ export const postCard=(data,options)=>ChatMessage.create(stamp(data),options);
 /** Roll#toMessage for the system's own rolls. */
 export const postRoll=(roll,data,options)=>roll.toMessage(stamp(data),options);
 
+/** The band and the numbers of a saving throw, the same wherever it is rolled. `check` names a roll that is no saving throw. */
+export function saveCard({title,ok,natural,bonus=0,target,check=""}){
+ const sum=natural+bonus,rolled=bonus?natural+(bonus<0?" - ":" + ")+Math.abs(bonus)+" = "+sum:String(natural);
+ const special=natural===20?"Natural 20 always succeeds":natural===1?"Natural 1 always fails":"";
+ return {title,ok,verdict:(check?check+" check":"Saving throw")+(ok?" succeeded":" failed"),
+  lines:["Needed "+target+" or more, rolled "+rolled,special].filter(Boolean)};
+}
+
 const words={
  good:"success|saved?|save passed|passed|pass|hit|critical hit|holds|learned|can learn|avoided|dispelled|interrupted|resisted|trail found|disbelieved",
  bad:"failure|failed|fail|save failed|miss|missed|failed to learn|fails morale|not resisted|trail lost|faulty scroll|remains|continues"

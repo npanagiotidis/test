@@ -33,4 +33,8 @@ const card={title:"Sword → Orc",ok:true,verdict:"Hit"};
 let sent;
 await postRoll({toMessage:async(...args)=>sent=args},{flavor:"f",card},options);
 assert.deepEqual(sent,[{flavor:"f",flags:{"adnd2e-native":{card}}},options]);
+// A saving throw names its result and the number it needed.
+const {saveCard}=await import("../scripts/chat-cards.mjs");
+assert.deepEqual(saveCard({title:"Mira",ok:true,natural:16,bonus:1,target:12}),{title:"Mira",ok:true,verdict:"Saving throw succeeded",lines:["Needed 12 or more, rolled 16 + 1 = 17"]});
+assert.deepEqual(saveCard({title:"Mira",ok:false,natural:1,target:12,check:"Fear"}),{title:"Mira",ok:false,verdict:"Fear check failed",lines:["Needed 12 or more, rolled 1","Natural 1 always fails"]});
 console.log("Chat cards OK");

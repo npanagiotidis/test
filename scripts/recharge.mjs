@@ -1,4 +1,4 @@
-import {postCard,postRoll} from "./chat-cards.mjs";
+import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {classGroup,classLevel} from "./core.mjs";
 import {magicView} from "./magic.mjs";
@@ -133,7 +133,7 @@ export async function recharge(r,user){
    throw err;
   }
   const outcome=ok?"Success":dust?"Failed - reduced to dust":"Failed - no charges gained";
-  await postRoll(roll,{whisper:[game.user.id],flavor:esc(r.name+" / "+die+" with modifier "+bonus+" vs "+target+" / "+outcome)},{rollMode:"selfroll"});
+  await postRoll(roll,{card:saveCard({title:r.name+" · "+outcome,ok,natural:die,bonus,target}),whisper:[game.user.id],flavor:esc(r.name+" / "+die+" with modifier "+bonus+" vs "+target+" / "+outcome)},{rollMode:"selfroll"});
   return a.name+" / "+r.name+" / "+outcome+" / "+(dust?"Destroyed":item.system.charges+"/"+r.max+" charges")+" / spent "+r.cost+" gp and "+r.hours+" h";
  });
 }

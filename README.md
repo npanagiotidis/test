@@ -1,8 +1,14 @@
-# AD&D 2e Native 1.15.0
+# AD&D 2e Native 1.15.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Clear saving throw results in 1.15.1
+
+- **Every saving throw** now shows a green band when it succeeds and a red one when it fails, on the card of the roll itself. Until now a roll from a chat button, such as Death Odor or a spell, showed only the die.
+- **The number needed** stands under the band, with the roll and its modifier: "Needed 12 or more, rolled 16 + 1 = 17".
+- The same card is used for saves against spells, monsters, conditions and psionics, for rerolls, for the sheet, for items and for Ravenloft checks.
 
 ### Zombie lord and Ravenloft buttons in 1.15.0
 

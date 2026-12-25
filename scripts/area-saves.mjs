@@ -1,4 +1,4 @@
-import {postCard,postRoll} from "./chat-cards.mjs";
+import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
@@ -27,6 +27,11 @@ function label(row){
  if(row.state==="pending")return row.name+" | "+row.category+" "+row.target+"+ | modifier "+(row.bonus>=0?"+":"")+row.bonus+cost+(row.risk?" | On failure: "+row.risk:"");
  return row.name+" | "+row.state;
 }
+function outcome(row,natural){
+ const total=natural+row.bonus;
+ return {natural,total,ok:natural===20||(natural!==1&&total>=row.target)};
+}
+const resultCard=(row,before="")=>saveCard({title:before+row.name,ok:row.ok,natural:row.natural,bonus:row.total-row.natural,target:row.target,check:row.raven?row.category:""});
 /** Rolls one waiting save. Throws when the user may not roll it. */
 export async function rollSaveCard(id,i){
  const card=get(game.messages.get(id)),row=card?.rows[i],key=id+":"+i;
@@ -36,8 +41,8 @@ export async function rollSaveCard(id,i){
   if(!game.users.activeGM)throw Error("An active GM is required.");
   const actor=await fromUuid(row.uuid);
   if(!allowed(actor,game.user))throw Error("Only the owner or GM can roll.");
-  const roll=await new Roll(luckDie(actor)).evaluate();
-  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
+  const roll=await new Roll(luckDie(actor)).evaluate(),result=outcome(row,roll.total);
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),card:resultCard({...row,...result},luckLabel(actor)+card.name+" · "),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
    flags:{[ns]:{areaRoll:{id,i}}}},{messageMode:"public"});
  }finally{submitting.delete(key)}
 }
@@ -45,8 +50,9 @@ function describeRow(row){
  const line=document.createElement("div");
  if(row.state==="done"){
   const text=(tag,cls,s)=>{const e=document.createElement(tag);e.className=cls;e.textContent=s;return e};
-  line.append(text("strong","card-title",row.name),text("b","card-verdict "+(row.ok?"good":"bad"),row.ok?"Saving throw succeeded":"Saving throw failed"),
-   text("span","","Rolled "+row.natural+", total "+row.total+", needed "+row.target+(row.amount==null?"":" · "+row.amount+" damage")));
+  const {title,ok,verdict,lines}=resultCard(row);
+  line.append(text("strong","card-title",title),text("b","card-verdict "+(ok?"good":"bad"),verdict),
+   text("span","",lines.join(". ")+(row.amount==null?"":" · "+row.amount+" damage")));
  }else line.textContent=label(row);
  return line;
 }
@@ -104,7 +110,7 @@ export async function receiveSave(msg,userId,apply){
   if(!pending(current,current?.rows[i])||game.user!==game.users.activeGM||!allowed(b,msg.author))return;
   const a=row.deathOdor||row.conditionRequest||row.raven||row.illness||row.trap?b:await fromUuid(card.caster);
   if(!a)throw Error("Caster missing. Resolve manually.");
-  const total=natural+row.bonus,ok=natural===20||(natural!==1&&total>=row.target);
+  const {total,ok}=outcome(row,natural);
   const rows=current.rows.map(v=>({...v}));
   const result=rows[i];
   Object.assign(result,{state:"Applying",natural,total,ok});
@@ -123,8 +129,8 @@ export async function receiveSave(msg,userId,apply){
   }catch(e){result.state="Check with GM";throw e}
   finally{
    await update();
-   const {name,state,natural,total,target,ok,amount=null}=result;
-   await closeAgain(id,i,{name,state,natural,total,target,ok,amount});
+   const {name,state,natural,total,target,ok,category,raven=null,amount=null}=result;
+   await closeAgain(id,i,{name,state,natural,total,target,ok,category,raven,amount});
   }
  });
 }
