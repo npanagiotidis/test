@@ -1,25 +1,26 @@
-import {postRoll} from "./chat-cards.mjs";
-import {ravenEnabled,ravenRow} from "./ravenloft.mjs";
+import {ravenEnabled,ravenRow,offerRaven} from "./ravenloft.mjs";
 import {publishSaves} from "./area-saves.mjs";
+import {planCompanion,createCompanions} from "./companions.mjs";
+import {deathOdor,animateLiving} from "./monster-effects.mjs";
 const ns="adnd2e-native";
-export async function encounter(a,kind,stats){
- if(!ravenEnabled()||!game.user.isGM||a.flags?.[ns]?.world!=="ravenloft")throw Error("Enable Ravenloft as GM.");
- const odor=kind==="Death Odor";
- if(odor&&a.flags[ns].bestiaryId!=="zomblord-0-0")throw Error("Requires Zombie Lord.");
+/** Fear, horror and madness checks for the targeted characters. Offers to turn the Ravenloft rules on when they are off. */
+export async function encounter(a,kind){
+ if(!game.user.isGM)throw Error("GM only.");
+ if(!ravenEnabled()&&!await offerRaven())return;
  const targets=[...new Map([...game.user.targets].map(t=>[t.actor?.uuid,t.actor])).values()];
  if(!targets.length||targets.some(b=>b?.type!=="character"))throw Error("Target the affected player characters first.");
- const rows=targets.map(b=>{
-  if(!odor)return ravenRow(b,kind,0,"manual",1);
-  const {target,bonus}=stats(b,"poison",0);
-  if(!(target>0)||!Number.isFinite(bonus))throw Error("Check poison save for "+b.name);
-  return {state:"pending",uuid:b.uuid,name:b.name,category:"Poison",target,bonus,deathOdor:true,risk:"GM resolves the effect"};
- });
- await publishSaves(null,kind,rows);
+ await publishSaves(null,kind,targets.map(b=>ravenRow(b,kind,0,"manual",1)));
 }
-export async function resolveOdor(b,ok){
- if(ok)return;
- if(!ravenEnabled()||!game.user.isGM)throw Error("Ravenloft checks disabled.");
- const roll=await new Roll("1d6").evaluate();
- const effects=["Weakness","Cause disease","Lose 1 Constitution","Contagion","Nausea prevents action for 1d4 rounds","Death and reanimation under the Zombie Lord"];
- await postRoll(roll,{speaker:{alias:"GM"},flavor:foundry.utils.escapeHTML(b.name+" - Death Odor: "+effects[roll.total-1]+". GM applies manually.")},{messageMode:"gmroll"});
+const toughness=b=>b.type==="character"?b.system.identity.level:b.system.training.hd;
+/** The zombie lord's death odor and animate dead. use resolves a special attack on the targeted tokens. */
+export async function lordPower(a,kind,use){
+ if(!game.user.isGM||a.flags?.[ns]?.bestiaryId!=="zomblord-0-0")throw Error("Requires Zombie Lord.");
+ if(kind==="Death Odor")return use(deathOdor);
+ const targets=[...game.user.targets].map(t=>t.actor).filter(Boolean),living=targets.filter(b=>b.system.resources.hitPoints.value>0),hd=a.system.training.hd;
+ if(living.length){
+  if(targets.length>1)throw Error("Target one living creature, or nobody to raise corpses.");
+  if(toughness(living[0])>=hd)throw Error(living[0].name+" has as many Hit Dice as the zombie lord or more, so this has no effect.");
+  return use(animateLiving);
+ }
+ await createCompanions(a,await planCompanion(a,"undead","Animate Dead",hd));
 }

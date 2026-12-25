@@ -104,7 +104,7 @@ export async function planCompanion(a,kind,title=labels[kind],rank=1,tradition="
  return {...v,kind,base,src,places,combat};
 }
 async function place(pet,scene,where,join,bond){
- const doc=await pet.getTokenDocument({...where,actorLink:true,name:pet.name,hidden:false,disposition:1});
+ const doc=await pet.getTokenDocument({...where,actorLink:true,name:pet.name,hidden:false,disposition:pet.prototypeToken.disposition??1});
  const data=doc.toObject();delete data._id;
  Object.assign(data,{actorId:pet.id,actorLink:true,flags:{...data.flags,[ns]:{bond}}});
  const [t]=await scene.createEmbeddedDocuments("Token",[data]);
@@ -154,7 +154,7 @@ export async function createCompanions(a,p,focus=""){
    for(const k of ["_id","_stats","folder","sort"])delete data[k];
    data.name=(p.name||p.base.name)+(p.count>1?" "+(index+1):"");
    data.ownership=ownership;data.flags={[ns]:{bond}};
-   data.prototypeToken={...data.prototypeToken,name:data.name,actorLink:true,disposition:1};
+   data.prototypeToken={...data.prototypeToken,name:data.name,actorLink:true,disposition:a.type==="npc"?p.src.disposition??-1:1};
    data.system.training.summoned=p.kind==="summon"?"Yes":"No";
    Object.assign(data.system.monster,{overrideXP:true,xp:0,rout:"",tickRound:0,tickCombat:"",wasLow:false});
    const pet=await CONFIG.Actor.documentClass.create(data,{renderSheet:false});

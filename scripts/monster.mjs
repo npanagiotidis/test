@@ -5,6 +5,7 @@ import {ravenEnabled} from "./ravenloft.mjs";
 import {turnOptions} from "./turning.mjs";
 import {conditions} from "./conditions.mjs";
 import {types as damageTypes} from "./gear-wards.mjs";
+import {specialEffects} from "./monster-effects.mjs";
 const ns="adnd2e-native";
 export const isMonster=a=>a?.type==="npc"&&!a.getFlag?.(ns,"partyVault");
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -23,7 +24,7 @@ export function xpValue(hd,bonus=0,adjust=0){
  return [7,15,35,65,120,175,270,420,650,975][Math.ceil(tier)+(Number.isInteger(tier)&&bonus>0?1:0)];
 }
 export const naturalSpeed=a=>({T:0,S:3,M:3,L:6,H:9,G:12})[a.system.training.size]??3;
-const effects={...conditions,damage:["Damage only"],charm:["Charmed"],held:["Held fast"],death:["Death"],weaken:["Strength halved"],disease:["Disease"],level:["Level drain (effect)"],energy:["Energy drain (permanent)"],...Object.fromEntries(["strength","dexterity","constitution","intelligence","wisdom","charisma"].map(k=>[k,[k.toUpperCase()+" drain"]]))};
+const effects={...conditions,damage:["Damage only"],charm:["Charmed"],held:["Held fast"],death:["Death"],weaken:["Strength halved"],disease:["Disease"],level:["Level drain (effect)"],energy:["Energy drain (permanent)"],...specialEffects,...Object.fromEntries(["strength","dexterity","constitution","intelligence","wisdom","charisma"].map(k=>[k,[k.toUpperCase()+" drain"]]))};
 const types=["B","P","S"],sizes=["T","S","M","L","H","G"];
 // Optional effect fields. Rows keep only the values that differ from these.
 const stats=["strength","dexterity","constitution","intelligence","wisdom","charisma"];
@@ -95,9 +96,11 @@ export function monsterView(a){
  const sourceLink=/^https:\/\/www\.completecompendium\.com\/appendix\/[a-z0-9_-]+\/$/i.test(m.reference)?m.reference:null;
  const artNote={symbol:"Foundry category icon (no individual portrait)",page:"Shared illustration from this source page",family:"Related creature artwork",default:"No matched portrait"}[info?.art];
  const scene=info?.world==="ravenloft"?scenes[info.bestiaryId]:null;
- const checks=scene&&ravenEnabled()&&game.user?.isGM?["Fear","Horror","Madness"]:[];
- if(checks.length&&info.bestiaryId==="zomblord-0-0")checks.push("Death Odor");
- return {powers:special,profile:reviewFor(a),effectCount:rows.filter(r=>r.effect).length,scene,checks,odor:checks.includes("Death Odor"),sourceLink,artNote,review:info?.review?.join?.(", "),turnOptions:turnOptions(m),turnImmune:m.turnAs==="immune",routed:!!m.rout&&m.rout===globalThis.game?.combat?.id,shapes:["cone","line","circle","burst"].map(k=>({k,selected:m.breathShape===k})),immunities,formula:hitDice(t.hd,t.hdBonus),xp,award:m.overrideXP?m.xp:xp,speed:naturalSpeed(a),rows,count:rows.reduce((n,r)=>n+(r.alternate?0:r.count),0)||rows[0]?.count||0};
+ const gm=!!globalThis.game?.user?.isGM,ravenOff=!ravenEnabled();
+ // Ravenloft creatures always show their checks. With the rules off, the first click offers to turn them on.
+ const checks=gm&&(scene||!ravenOff)?["Fear","Horror","Madness"]:[];
+ const lord=gm&&info?.bestiaryId==="zomblord-0-0";
+ return {powers:special,profile:reviewFor(a),effectCount:rows.filter(r=>r.effect).length,scene,checks,ravenOff,lord,sourceLink,artNote,review:info?.review?.join?.(", "),turnOptions:turnOptions(m),turnImmune:m.turnAs==="immune",routed:!!m.rout&&m.rout===globalThis.game?.combat?.id,shapes:["cone","line","circle","burst"].map(k=>({k,selected:m.breathShape===k})),immunities,formula:hitDice(t.hd,t.hdBonus),xp,award:m.overrideXP?m.xp:xp,speed:naturalSpeed(a),rows,count:rows.reduce((n,r)=>n+(r.alternate?0:r.count),0)||rows[0]?.count||0};
 }
 export async function rollMonsterHP(a,silent=false){
  check(game.user.isGM&&isMonster(a),"GM only for NPCs.");

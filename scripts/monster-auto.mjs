@@ -10,6 +10,7 @@ import {tracked} from "./history.mjs";
 import {publishSaves} from "./area-saves.mjs";
 import {afflict,conditions,immune} from "./conditions.mjs";
 import {contains} from "./automation.mjs";
+import {specialEffects,specialLabels,applySpecial} from "./monster-effects.mjs";
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
 const hp=a=>a.system.resources.hitPoints;
@@ -102,7 +103,7 @@ export async function breathDamage(a,b,dmg,ok,adjust,kind){
  const n=ok?Math.floor(dmg/2):dmg;
  return deal(a,b,n,kind,adjust,ok===false);
 }
-const labels={charm:"charmed",held:"held fast",death:"death",weaken:"strength halved"};
+const labels={charm:"charmed",held:"held fast",death:"death",weaken:"strength halved",...specialLabels};
 const duration=row=>row.durationRoll?" / "+row.durationRoll+" "+durationLabel(row):"";
 const saveKey=row=>row.save||conditions[row.effect]?.[3]||"paralyzation";
 const gone=(b,api)=>hp(b).value<=0||!!api.isDead?.(b);
@@ -111,7 +112,7 @@ function unaffected(a,b,row){
  const key=row.effect,id=a.flags?.[ns]?.bestiaryId;
  if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")&&!calling(b).without.includes("disease")))return "disease";
  if(key==="paralyzed"&&["ghoul-0-0","ghoul-0-1"].includes(id)&&b.system.identity.race==="Elf")return "ghoul paralysis";
- if(key==="death"&&b.system.training.creature==="Undead")return "death effects";
+ if(["death","rise","odor"].includes(key)&&b.system.training.creature==="Undead")return "death effects";
  if(immune(b,key,"natural"))return key;
  return saveKey(row)==="poison"&&key!=="disease"&&immune(b,"poisoned","natural")?"poison":"";
 }
@@ -194,6 +195,7 @@ export async function applyStrike(a,b,row,ok,api){
   await api.say(b,b.name+(rot?" - mummy rot. Cure Wounds blocked. GM tracks progression.":" - diseased"));
   return;
  }
+ if(Object.hasOwn(specialEffects,key))return applySpecial(a,b,row,api);
  if(key==="charm"||key==="held"){
   await api.grant(a,b,key==="charm"?"charmed":"heldFast",(key==="charm"?"Charmed - ":"Held fast - ")+a.name,[],row.rounds,key==="charm"?"icons/svg/aura.svg":"icons/svg/net.svg",[],key==="held"?{held:true}:{});
   if(key==="held")await api.interrupt(b);

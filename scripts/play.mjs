@@ -13,7 +13,8 @@ import {firstRule,checkFirst,colorResult,needsFirstSave} from "./first-circle.mj
 import {connectSpellEffects,spellVariants,prepareEffects,applyEffect,effectData,pulseEffect,settleTalk,boltCount,turnSpell,transformedTHAC0} from "./spell-effects.mjs";
 import {drainWarded,connectWards} from "./spell-wards.mjs";
 import {logEvent} from "./combat-log.mjs";
-import {resolveOdor} from "./raven-encounters.mjs";
+import {lordPower} from "./raven-encounters.mjs";
+import {deathOdor} from "./monster-effects.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {wearEnabled} from "./durability.mjs";
 import {chooseStudy,prepareStudy,resolveStudy,selectCurse,resolveCurse} from "./magic-items.mjs";
@@ -102,7 +103,21 @@ async function remove(b,id){
 export function blocked(a){
  return a.type==="npc"&&isDead(a)||unable(findMember(a))||a.system.training.bedDays>0||immobile(a)||afraid(a);
 }
-const monsterApi=()=>({armor:b=>equipmentAC(b,false),trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat});
+const monsterApi=()=>({armor:b=>equipmentAC(b,false),trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat,
+ healthy:b=>has(b,"Paladin")&&!calling(b).without.includes("disease")||!!protectedBy(b,"disease"),
+ slow:(a,b,rounds)=>effectTools(b,(kind,changes,n)=>grant(a,b,kind,kind+" - "+a.name,changes,n)).grantSlow(rounds),
+ disarm:async b=>{
+  const weapon=worn(b,"weapon");
+  if(!weapon?.id||weapon.conjured||weapon.system.cursed)return "";
+  await relocate(b,weapon.id,"ground");
+  return weapon.name;
+ },
+ // Tracked like the spell, so that the behavior is rolled again each round.
+ grantConfusion:(a,b,rounds,extra)=>{
+  const combat=game.combat?.started?game.combat:null;
+  const cast={id:foundry.utils.randomID(),name:"Confusion",caster:a.uuid,rank:Math.max(1,Math.floor(a.system.training.hd||1)),time:game.time.worldTime,combat:combat?.id||"",round:combat?.round||0};
+  return managedGrant(grant,rounds?cast:null)(a,b,"Confusion","Confusion - "+a.name,[],rounds,"icons/svg/daze.svg",[],extra);
+ }});
 // A weapon or its ammunition can carry an effect such as poison. A limited coating wears off with use.
 export const weaponHit=a=>async({gear,ammo,target})=>{
  for(const item of [gear,ammo]){
@@ -114,9 +129,9 @@ export const weaponHit=a=>async({gear,ammo,target})=>{
 };
 export const slay=(b,cause)=>markDeath(b,grant,false,cause);
 // Gaze and similar attacks: the GM targets the creatures affected. They do not use up the round's attack.
-export async function monsterPower(a,index){
+export async function monsterPower(a,index,own=null){
  requireThat(a.type==="npc"&&game.user===game.users.activeGM,"Active GM only.");
- const row=power(a,index),source=visibleToken(a);
+ const row=own??power(a,index),source=visibleToken(a);
  requireThat(!row.shape,"Declare area attacks like a breath weapon.");
  requireThat(!blocked(a)&&a.system.resources.hitPoints.value>0,"Unable to act.");
  const tokens=[...new Map(Array.from(game.user.targets).filter(t=>t.actor&&t.actor.uuid!==a.uuid).map(t=>[t.actor.uuid,t])).values()];
@@ -125,6 +140,7 @@ export async function monsterPower(a,index){
  requireThat(!far.length,row.name+" reaches "+row.length+" ft. Out of range: "+far.map(t=>t.name).join(", "));
  return tracked(a,tokens,row.name,()=>effectOn(a,tokens.map(t=>t.actor),row,monsterApi()));
 }
+export const useLordPower=(a,kind)=>lordPower(a,kind,row=>monsterPower(a,null,row));
 export const usePower=(a,index)=>power(a,index).shape?dispatch(a,{name:"Attack",breath:true,power:index}):monsterPower(a,index);
 export async function monsterControl(a,cmd){
  requireThat(a.type==="npc"&&game.user===game.users.activeGM,"Active GM only.");
@@ -1151,7 +1167,7 @@ export async function applyPlayerSave(a,b,name,row,ok){
  if(row.device&&row.damage!=null)return deviceDamage(a,b,row,ok,adjust);
  if(row.trap)return deal(b,b,ok?(row.half?Math.floor(row.damage/2):0):row.damage,row.damageType,adjust,ok===false);
  if(row.illness){if(!ok)await applyIllness(b,row.illness);return}
- if(row.deathOdor)return resolveOdor(b,ok);
+ if(row.deathOdor)return applyStrike(a,b,deathOdor,ok,monsterApi());
  if(row.raven)return resolveRaven(b,row,ok,grant);
  if(row.monsterBreath)return breathDamage(a,b,row.damage,ok,adjust,row.damageType);
  if(row.monsterStrike){await applyStrike(a,b,row.monsterStrike,ok,monsterApi());return}

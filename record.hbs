@@ -110,8 +110,13 @@
 {{#if monster}}
 <section data-page="Monster" class="monster-sheet">
 {{#if monster.scene}}<blockquote><strong>Encounter</strong><br>{{monster.scene}}</blockquote>
-{{#if monster.checks.length}}<small>Target affected characters first. {{#if monster.odor}}For Death Odor select only those entering 30 yards for the first time.{{/if}} The GM applies consequences.</small>
-<div class="row">{{#each monster.checks}}<button type="button" data-cmd="ravenEncounter" data-arg="{{this}}">{{this}}</button>{{/each}}</div>{{/if}}{{/if}}
+{{/if}}
+{{#if monster.lord}}<h2>Zombie lord</h2>
+<div class="row"><button type="button" data-cmd="lordPower" data-arg="Death Odor">Death Odor</button><button type="button" data-cmd="lordPower" data-arg="Animate Dead">Animate Dead</button></div>
+<small>Death Odor: target everyone alive who comes within 30 yards for the first time. A failed save vs. poison rolls on the odor table and applies the result. Animate Dead: target one living creature with fewer Hit Dice, or nobody to raise corpses as zombies. Track daily uses yourself.</small>{{/if}}
+{{#if monster.checks.length}}<h2>Ravenloft checks</h2>
+<div class="row">{{#each monster.checks}}<button type="button" data-cmd="ravenEncounter" data-arg="{{this}}">{{this}}</button>{{/each}}</div>
+<small>Target the affected characters first. The GM applies the consequences.{{#if monster.ravenOff}} The Ravenloft rules are off in this world. Press a button to turn them on.{{/if}}</small>{{/if}}
 {{#if monster.sourceLink}}<div class="row"><img src="{{portrait}}" alt="{{person}}" width="72" height="72" style="object-fit:contain"><div><strong>{{s.monster.variant}}</strong><br><a href="{{monster.sourceLink}}" target="_blank" rel="noopener noreferrer">Full entry on Complete Compendium</a>{{#if monster.artNote}}<br><small>{{monster.artNote}}</small>{{/if}}</div></div>{{/if}}
 <section class="combat-review">
 <strong>{{#if monster.count}}{{monster.count}} configured strikes &middot; {{monster.effectCount}} rows with on-hit effects{{else}}No natural attacks configured{{/if}}</strong>
