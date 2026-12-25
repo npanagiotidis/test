@@ -1,6 +1,7 @@
 import {classLevel} from "./core.mjs";
 import {grantRows,learned} from "./calling.mjs";
 import {worn} from "./items.mjs";
+import {naturalAttacks,attackWith} from "./natural-attacks.mjs";
 import {warrior,score,abilityView} from "./abilities.mjs";
 import {features,activate} from "./traits.mjs";
 import {magicView} from "./magic.mjs";
@@ -31,7 +32,8 @@ export function classActions(a){
  const add=(id,name,icon,hint="",off="")=>rows.push({id,name,icon,hint,off});
  if(warrior(a)){
   const moves=quickActions(a);
-  add("move:Attack","Attack","sword",t.transformed?"Natural attack":worn(a,"weapon")?.name??"",t.transformed||worn(a,"weapon")?"":"Equip a weapon first");
+  const own=t.transformed||!worn(a,"weapon")&&naturalAttacks(a).length>0;
+  add("move:Attack","Attack","sword",own?"Natural attack":worn(a,"weapon")?.name??"",own||worn(a,"weapon")?"":"Equip a weapon first");
   if(moves.includes("Charge"))add("move:Charge","Charge","fa-angles-right","Target one opponent");
   if(p.combat&&moves.includes("Parry"))add("move:Parry","Parry","fa-shield-halved","Uses your attacks this round");
  }
@@ -127,7 +129,7 @@ export async function runAction(a,id,adjust=false){
  if(kind==="grant")return castGrant(a,id);
  if(kind==="power")return dispatch(a,{name:arg});
  if(kind==="move"){
-  if(arg==="Attack")return dispatch(a,{name:"Attack",weapon:"Melee",ac:10,bonus:0,side:"auto",height:"auto",screen:"",mode:"",technique:""});
+  if(arg==="Attack")return attackWith(a,{name:"Attack",weapon:"Melee",ac:10,bonus:0,side:"auto",height:"auto",screen:"",mode:"",technique:""});
   const request=quickRequest(a,arg,game.user.targets),target=[...game.user.targets][0];
   if(arg==="Backstab"){
    if(!await foundry.applications.api.DialogV2.confirm({window:{title:"Backstab"},content:"<p>Confirm the target is unaware and you can strike from behind.</p>",rejectClose:false}))return;

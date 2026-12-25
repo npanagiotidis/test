@@ -72,7 +72,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  let damage=a.system.training.transformed?a.system.training.formDamage:gear?resolved.damage:x.damageRoll;
  const touch=!!naturalName&&damage==="0";
  if(damage&&!touch&&(typeof damage!=="string"||!validDamage(damage)))throw Error("Check damage dice before rolling.");
- if(!damage&&b)throw Error("Equip a weapon or enter damage dice in Combat.");
+ if(!damage&&b)throw Error(a.type==="npc"?"This creature has no attack here. Add one on its Monster page, equip a weapon or enter damage dice in Combat.":"Equip a weapon or enter damage dice in Combat.");
  const category=gear?.system.category==="Melee"&&gear.system.ranges&&x.projectile?"Thrown":gear?.system.category||x.weapon;
  const projectile=["Bow","Crossbow","Thrown","Sling"].includes(category)||x.projectile||x.enchanted||!!gear?.system.ranges&&category==="Other";
  const water=waterAttack(a,category,projectile,gear,weaponType(gear?.system??{kind:x.damageType},resolved?.ammo?.system),naturalName||a.system.training.transformed);

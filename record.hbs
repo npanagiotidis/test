@@ -429,7 +429,8 @@
 </section>
 <section data-page="Combat">
 <div data-quick-strike>
- <div><strong>{{#if play.form}}Natural attack{{else}}{{#if weapon}}{{weapon}}{{else}}Manual attack{{/if}}{{/if}}</strong> &middot; Speed {{s.combat.weaponSpeed}} &middot; THAC0 {{s.combat.thac0}}{{#if play.combat}} &middot; {{play.used}} / {{play.maximum}} attacks used{{/if}}</div>
+ {{#if natural}}<label>Attack with<select data-natural>{{#each natural}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+ <div>{{#unless natural}}<strong>{{#if play.form}}Natural attack{{else}}{{#if weapon}}{{weapon}}{{else}}{{#if monster}}No natural attack{{else}}Manual attack{{/if}}{{/if}}{{/if}}</strong> &middot; Speed {{s.combat.weaponSpeed}} &middot; {{/unless}}THAC0 {{s.combat.thac0}}{{#if play.combat}} &middot; {{play.used}} / {{play.maximum}} attacks used{{/if}}</div>
  <div data-strike-info role="status"></div>
  <div class="row"><button type="button" data-cmd="attack">Attack</button>
  {{#if editable}}{{#unless npc}}{{#if weapon}}{{#unless play.form}}<button type="button" draggable="true" data-favorite title="Drag to a hotbar slot or click to add"><i class="fa-solid fa-star"></i> Add to hotbar</button>{{/unless}}{{/if}}{{/unless}}{{/if}}</div>
