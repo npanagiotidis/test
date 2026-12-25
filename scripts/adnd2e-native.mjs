@@ -32,6 +32,7 @@ import {registerIllness} from "./afflictions.mjs";
 import {publishSaves} from "./area-saves.mjs";
 import {isDead,woundView,registerDeathRules} from "./dying.mjs";
 import {registerLights} from "./lights.mjs";
+import {registerAdventures} from "./adventures.mjs";
 import {registerExploration} from "./exploration.mjs";
 import {registerCompanions} from "./companions.mjs";
 import {registerTurning} from "./turning.mjs";
@@ -315,6 +316,7 @@ Hooks.once("init", () => {
   registerTome();
   registerPsionics();
   registerPlayerSaves();
+  registerAdventures();
   registerDeathRules();
   registerBleeding();
   registerConditions();

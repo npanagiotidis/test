@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const manifest=JSON.parse(read("system.json")),ns=manifest.id;
-const hooks=new Map(),settings=new Map(),keys=new Map(),sheets=[];
+const hooks=new Map(),settings=new Map(),keys=new Map(),menus=new Map(),sheets=[];
 function registerHook(name,fn){if(!hooks.has(name))hooks.set(name,[]);hooks.get(name).push(fn)}
 function registry(map){
  return (id,key,definition)=>{assert.equal(id,ns);assert.ok(!map.has(key),"Duplicate registration "+key);map.set(key,definition)};
@@ -14,7 +14,7 @@ const document=()=>({documentClass:class{},dataModels:{}});
 globalThis.CONFIG={time:{},Actor:document(),Item:document(),Combat:{...document(),initiative:{}},statusEffects:[]};
 globalThis.CONST={KEYBINDING_PRECEDENCE:{PRIORITY:1}};
 globalThis.Hooks={on:registerHook,once:registerHook};
-globalThis.game={system:manifest,user:{isGM:true},settings:{register:registry(settings),get:(_,key)=>settings.get(key)?.default},keybindings:{register:registry(keys)}};
+globalThis.game={system:manifest,user:{isGM:true},settings:{register:registry(settings),registerMenu:registry(menus),get:(_,key)=>settings.get(key)?.default},keybindings:{register:registry(keys)}};
 globalThis.foundry={abstract:{TypeDataModel:class{}},data:{fields},utils:{escapeHTML:String},
  applications:{api:{ApplicationV2:class{},HandlebarsApplicationMixin:base=>class extends base{}},
  sheets:{ActorSheetV2:class{},ItemSheetV2:class{}},apps:{DocumentSheetConfig:{registerSheet:(doc,id,cls,opts)=>sheets.push({doc,id,cls,opts})}}}};
@@ -22,6 +22,7 @@ for(const file of manifest.esmodules)await import("../"+file);
 assert.ok(hooks.has("init"));
 for(const init of hooks.get("init"))await init();
 assert.equal(settings.size,66);
+assert.equal(menus.get("adventures").restricted,true);
 assert.equal(settings.get("abilityBar").scope,"client");
 assert.equal(settings.get("deathRule").default,"legacy");
 assert.equal(settings.get("deathRule").scope,"world");

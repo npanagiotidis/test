@@ -1,8 +1,16 @@
-# AD&D 2e Native 1.12.3
+# AD&D 2e Native 1.13.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Adventures in Game Settings in 1.13.0
+
+- **Adventures** is a new group in the Game Settings tab, for the GM. It lists every installed adventure for this system, even before you enable it.
+- Click an adventure that is not enabled: Foundry asks once, enables it, reloads the world and opens the import window.
+- Click an enabled one to open its import and encounter window.
+- The same list is in Configure Settings, under Adventures.
+- If Foundry keeps an adventure off, for example because it needs a newer system, a message says so.
 
 ### Attack button for monsters in 1.12.3
 
