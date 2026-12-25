@@ -3,6 +3,7 @@ import {beginRewards,finishRewards} from "./action-xp.mjs";
 import {tokenLabel} from "./target-labels.mjs";
 import {beginLog,finishLog,undoLog} from "./combat-log.mjs";
 import {dismissGroup} from "./companions.mjs";
+import {inspired,reopened,askAgain,closeAgain} from "./inspiration.mjs";
 // Serialize GM actions and their undo so simultaneous damage cannot use the same old HP.
 const ns="adnd2e-native";
 import {queue} from "./queue.mjs";
@@ -105,6 +106,7 @@ async function restore(msg){
   if(conflict)throw Error(actor.name+" changed since this action. Undo newer actions first.");
   plans.push({actor,...change,declarations});
  }
+ const again=[];
  for(const {id,i,itemExposure} of undo.cards??[]){
   if(itemExposure){
    const msg=game.messages.get(id),exposure=msg?.getFlag(ns,"itemExposure");
@@ -117,8 +119,13 @@ async function restore(msg){
   if(i==null){
    if(data.rows.some(r=>!["pending","Undone"].includes(r.state)))throw Error("Undo resolved saves first.");
    await card.update({[path+"cancelled"]:true});
+   await closeAgain(id,null,{state:"Cast undone"});
   }else if(data.rows[i]?.xpCredited&&data.rows.some((v,j)=>j!==i&&v.state==="done"&&v.xpEffect))throw Error("Undo the other affected targets before reversing spell XP.");
-  else await card.update({[path+"rows"]:data.rows.map((v,j)=>j===i?{...v,state:"Undone"}:v)});
+  else{
+   const retry=inspired()&&!data.cancelled&&data.rows[i]?.ok===false;
+   if(retry)again.push([id,i,data]);
+   await card.update({[path+"rows"]:data.rows.map((v,j)=>j!==i?v:retry?reopened(v):{...v,state:"Undone"})});
+  }
  }
  for(const ref of undo.groups??[])await dismissGroup(ref.group,ref.owner);
  for(const {actor,edits,effects,ammo=[],durability=[],weapons=[],declarations=[],defeats=[],scrolls=[],bindings=[]} of plans){
@@ -143,6 +150,7 @@ async function restore(msg){
  }
  await msg.update({["flags."+ns+".undo"]:{done:true,changes:[]}});
  await undoLog(undo.logId);
+ for(const args of again)await askAgain(...args);
 }
 Hooks.on("renderChatMessageHTML",(msg,html)=>{
  if(!game.user.isGM||!msg.isAuthor)return;
