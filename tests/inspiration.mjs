@@ -67,6 +67,8 @@ await breath();
 const card=ofKind("areaSave").at(-1),row=()=>flag(card,"areaSave").rows[0],first=structuredClone(row());
 await roll(card,5);
 assert.equal(row().ok,false);assert.equal(hp(),30);
+const rolled=ofKind("areaRoll").at(-1);
+assert.deepEqual(flag(rolled,"card"),{title:"Breath · Mira",ok:false,verdict:"Saving throw failed",lines:["Needed 12 or more, rolled 5 + 1 = 6"]},"the roll itself says how it ended");
 await undo();
 assert.equal(hp(),50);assert.deepEqual(row(),first,"same number, modifier and damage");
 let again=messages.at(-1);

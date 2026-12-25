@@ -1,6 +1,12 @@
-## AD&D 2nd Edition Native 1.15.0
+## AD&D 2nd Edition Native 1.15.1
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Clear saving throw results in 1.15.1
+
+- **Every saving throw** now shows a green band when it succeeds and a red one when it fails, on the card of the roll itself. Until now a roll from a chat button, such as Death Odor or a spell, showed only the die.
+- **The number needed** stands under the band, with the roll and its modifier: "Needed 12 or more, rolled 16 + 1 = 17".
+- The same card is used for saves against spells, monsters, conditions and psionics, for rerolls, for the sheet, for items and for Ravenloft checks.
 
 ### Zombie lord and Ravenloft buttons in 1.15.0
 
@@ -310,6 +316,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.15.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.15.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

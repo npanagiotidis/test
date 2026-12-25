@@ -1,4 +1,4 @@
-import {postCard,postRoll} from "./chat-cards.mjs";
+import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",setting="itemSavingThrows";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -98,7 +98,7 @@ async function run(a,kind,msg){
   const roll=await new Roll("1d20").evaluate();
   const {ok,need}=outcome(r.material,r.kind,r.bonus,roll.total);
   const detail=title+" / "+roll.total+(r.bonus>=0?" + ":" - ")+Math.abs(r.bonus)+" vs "+need+"+ / "+(ok?"Saved":"Failed");
-  await postRoll(roll,{flavor:esc(detail),whisper:[game.user.id]},{rollMode:"selfroll"});
+  await postRoll(roll,{card:saveCard({title,ok,natural:roll.total,bonus:r.bonus,target:need}),flavor:esc(detail),whisper:[game.user.id]},{rollMode:"selfroll"});
   if(!ok)failures.push({...r,failed:true,detail});
  }
  if(!failures.length)return;

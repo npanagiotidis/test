@@ -1,4 +1,4 @@
-import {postCard,postRoll} from "./chat-cards.mjs";
+import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {bindSpellShortcuts} from "./spell-shortcuts.mjs";
 import {spellCards,quickKey,bindPlayer} from "./player-sheet.mjs";
 import {endTurn} from "./declarations.mjs";
@@ -89,8 +89,8 @@ export async function abilityCheck(a,key){
  const goal=score(a,key),roll=await die("1d20");
  await post(a,roll,key+" ≤ "+goal+(roll.total<=goal?" • Success":" • Failure"));
 }
-async function post(a,roll,label){
- await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
+async function post(a,roll,label,card){
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label),...(card?{card}:{})});
 }
 // A monster's token follows its portrait until the GM gives the token its own image.
 function portraitPatch(a,img){
@@ -122,7 +122,9 @@ async function saving(a,k,bonus=0,nonmagical=false){
  const roll=await die(luckDie(a)+" + ("+bonus+")");
  const natural=roll.dice[0].total;
  const ok=natural===20||(!dancing(a)&&natural!==1&&roll.total>=target);
- await post(a,roll,luckLabel(a)+(poison?"Poison":saveNames[saves.indexOf(k)])+" save ≥ "+target+" • "+(ok?"Saved":"Failed"));
+ const kind=luckLabel(a)+(poison?"Poison":saveNames[saves.indexOf(k)]);
+ await post(a,roll,kind+" save ≥ "+target+" • "+(ok?"Saved":"Failed"),
+  saveCard({title:a.name+" · "+kind,ok,natural,...(dancing(a)?{target:20}:{bonus,target})}));
  return ok;
 }
 connect(preparedSpell,saving,(a,k,mod)=>({target:dancing(a)?20:a.system.combat.saves[k==="poison"?"paralyzation":k],bonus:dancing(a)?0:mod+(a.system.training.save??0)+saveBonus(a,k)}),trimDrainedSpells);
