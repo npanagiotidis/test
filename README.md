@@ -1,8 +1,15 @@
-# AD&D 2e Native 1.15.1
+# AD&D 2e Native 1.16.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Characters that can see in 1.16.0
+
+- **New characters have vision.** Foundry creates every actor blind and hostile, so only races with infravision could see on a map that uses token vision. Now every new character sees what is lit, as far as the walls allow. Races with infravision see in the dark as before.
+- **New characters are friendly.** Opportunity attacks and other prompts between characters and monsters depend on it.
+- **Characters you already have** are corrected once, when the GM opens the world, together with their tokens on the maps. Only tokens that still have both of Foundry's own settings change. If you made an enemy as a character instead of a monster, check that its token is still hostile.
+- Vision and disposition remain normal token settings: change them on the character's prototype token at any time.
 
 ### Clear saving throw results in 1.15.1
 

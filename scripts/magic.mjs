@@ -298,12 +298,6 @@ Hooks.on("getSceneControlButtons",controls=>{
  controls.tokens.tools.adndRest={name:"adndRest",title:"Long Rest · Prepare spells",icon:"fa-solid fa-moon",button:true,order:100,onChange:()=>longRest()};
 });
 
-// New PCs share the world actor's spell memory with their tokens.
-Hooks.on("preCreateActor",(actor,data)=>{
- if(actor.type==="character"&&data.prototypeToken?.actorLink===undefined)
-  actor.updateSource({"prototypeToken.actorLink":true});
-});
-
 // Recompute slots from the post-drain class paths before committing the level loss.
 export function trimDrainedSpells(a,patch){
  const before=a.system.identity,id={...before};
