@@ -21,7 +21,7 @@ globalThis.foundry={abstract:{TypeDataModel:class{}},data:{fields},utils:{escape
 for(const file of manifest.esmodules)await import("../"+file);
 assert.ok(hooks.has("init"));
 for(const init of hooks.get("init"))await init();
-assert.equal(settings.size,66);
+assert.equal(settings.size,67);
 assert.equal(menus.get("adventures").restricted,true);
 assert.equal(settings.get("abilityBar").scope,"client");
 assert.equal(settings.get("deathRule").default,"legacy");

@@ -8,6 +8,8 @@ import {equipmentAC} from "./items.mjs";
 import {power,powers,psionicData,psiFlag,psiRules,isPsionic,leftPSP,maxPSP,mindLevel,contactCost,powerScore,knowsPower,knownPowers,attackModes,disciplines} from "./psionics.mjs";
 import {clash,defenseModes,unitRounds,affinities} from "./psionic-data.mjs";
 import {report,special,riskSaves} from "./psionic-rolls.mjs";
+import {publishSaves,rollSaveCard} from "./area-saves.mjs";
+import {inspired} from "./inspiration.mjs";
 // Using psionic powers. The active GM resolves every power; players only ask for it.
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -216,7 +218,7 @@ async function risk(c,b){
  const key=riskSaves[c.die]?.[c.p.name];
  if(!key||!b)return;
  includeActor(b);
- await rollSave(b,c.p.name,key,0);
+ await settle(c,b,key,0,{only:true});
 }
 async function backlash(c){
  const {a,p}=c,out=await twenties[p.name]?.(c);
@@ -225,7 +227,7 @@ async function backlash(c){
 const lose=async(c,formula,label)=>{const v=/^\d+$/.test(String(formula))?Number(formula):await api.dice(c.a,formula,label);await api.adjust(c.a,c.a,-v);return v};
 // What a natural 20 brings, where the rules have a plain result.
 const twenties={
- Disintegrate:async c=>{if(!await rollSave(c.a,"Disintegrate","paralyzation",5))await api.kill(c.a,"Disintegrate turned on its user");return "The power turns on you. Save against death at +5."},
+ Disintegrate:async c=>{await settle(c,c.a,"paralyzation",5,{cause:"Disintegrate turned on its user"});return "The power turns on you. Save against death at +5."},
  "Project Force":async c=>{await deal(c.a,c.a,await force(c,c.a),"magic",api.adjust);return "The blow lands on you."},
  "Ballistic Attack":async c=>{await deal(c.a,c.a,await api.dice(c.a,"1d6","Ballistic Attack - on yourself"),"B",api.adjust);return "The missile hits you."},
  "Death Field":async c=>{await lose(c,c.opts.points,"");return "You lose the hit points for nothing."},
@@ -276,14 +278,27 @@ async function succeed(c){
 async function saves(c,key,mod,data={}){
  for(const b of c.targets){
   includeActor(b);
-  const ok=await rollSave(b,c.p.name,key,mod);
-  await settleSave(c.a,b,{name:c.p.name,id:c.id,exact:c.exact,keep:!!c.p.keep,...data},ok);
+  await settle(c,b,key,mod,{keep:!!c.p.keep,...data});
  }
+}
+/** Rolls one save and applies it. With Inspiration on, a player's save gets a card and an Undo of its own, so it can be rolled again. */
+async function settle(c,b,key,mod,data){
+ const name=c.p.name,row={name,id:c.id??"",exact:!!c.exact,...data};
+ if(inspired()&&game.user.isGM&&b.hasPlayerOwner&&api.stats){
+  const {target,bonus}=api.stats(b,key,mod);
+  if(target>0){
+   const msg=await publishSaves(c.a,name,[{state:"pending",uuid:b.uuid,name:b.name,category:key,target,bonus,damage:row.damage??null,half:!!row.half,risk:row.only?"see the power check":row.risk??null,psionic:row}]);
+   return rollSaveCard(msg.id,0).catch(e=>ui.notifications.warn(e.message));
+  }
+ }
+ await settleSave(c.a,b,row,await rollSave(b,name,key,mod));
 }
 /** Applies a saved or failed psionic save. */
 export async function settleSave(a,b,row,ok){
+ if(row.only)return;
+ includeActor(a);includeActor(b);
  const own=maintained(a).find(v=>v.id===row.id);
- if(row.keep&&!own)return void await api.say(b,row.name+" · the power has already ended");
+ if((row.keep||row.pulse)&&!own)return void await api.say(b,row.name+" · the power has already ended");
  const c={a,id:row.id,name0:row.name,p:power(row.name),exact:row.exact,targets:[b]};
  const result=await outcomes[row.name]?.(c,b,row,ok);
  if(ok&&row.keep)await dropTarget(a,own,b);
@@ -299,7 +314,7 @@ const half=n=>Math.floor(n/2);
 const outcomes={
  Detonate:(c,b,r,ok)=>deal(c.a,b,ok?half(r.damage):r.damage,"magic",api.adjust,!ok),
  "Project Force":(c,b,r,ok)=>deal(c.a,b,ok?half(r.damage):r.damage,"magic",api.adjust,!ok),
- Disintegrate:async(c,b,r,ok)=>{if(!ok)await api.kill(b,"Disintegrate")},
+ Disintegrate:async(c,b,r,ok)=>{if(!ok)await api.kill(b,r.cause??"Disintegrate")},
  "Death Field":(c,b,r,ok)=>ok?0:api.adjust(c.a,b,-r.damage).then(()=>r.damage),
  Domination:async(c,b,r,ok)=>{if(!ok)await put(c,b,"obeys "+c.a.name)},
  "Mass Domination":async(c,b,r,ok)=>{if(!ok)await put(c,b,"obeys "+c.a.name)},
@@ -493,7 +508,7 @@ const pulses={
  "Molecular Agitation":(a,b,v)=>heat(a,b,v.steps+2),
  "Life Draining":(a,b)=>drain(a,b),
  "Control Flames":(a,b)=>hurl({a,p:power("Control Flames")},b,"1d6","fire"),
- Mindwipe:(a,b,v)=>saves({a,p:power("Mindwipe"),id:v.id,targets:[b],exact:false},"spell",0,{keep:false})
+ Mindwipe:(a,b,v)=>saves({a,p:power("Mindwipe"),id:v.id,targets:[b],exact:false},"spell",0,{keep:false,pulse:true})
 };
 
 // Psionic combat
