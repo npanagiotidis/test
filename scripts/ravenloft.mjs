@@ -5,6 +5,17 @@ import {queue} from "./queue.mjs";
 const ns="adnd2e-native",setting="ravenloftChecks";
 const esc=s=>foundry.utils.escapeHTML(String(s));
 export const ravenEnabled=()=>globalThis.game?.settings?.get?.(ns,setting)===true;
+/** Turns the campaign rules on, with the Ravenloft turning table. */
+export async function enableRaven(){
+ await game.settings.set(ns,setting,true);
+ await game.settings.set(ns,"turnWorld","ravenloft");
+}
+export async function offerRaven(){
+ const ok=await foundry.applications.api.DialogV2.confirm({window:{title:"Ravenloft rules"},rejectClose:false,
+  content:"<p>The Ravenloft rules are off in this world. Turn them on now? This adds fear, horror, madness and powers checks and the Ravenloft table for turning undead. You can turn them off in Configure Settings.</p>"});
+ if(ok)await enableRaven();
+ return !!ok;
+}
 function requireGM(){
  if(!ravenEnabled()||!game.user.isGM)throw Error("Ravenloft checks require an enabled world and GM.");
 }

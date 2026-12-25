@@ -8,7 +8,7 @@ const path="flags."+ns+".areaSave";
 const esc=s=>foundry.utils.escapeHTML(String(s));
 const get=msg=>msg?.author?.isGM?msg.getFlag(ns,"areaSave"):null;
 const allowed=(actor,user)=>actor&&(user.isGM||actor.testUserPermission(user,"OWNER"));
-const restricted=row=>row?.deathOdor||row?.raven||row?.illness?.kind==="ravenCurse";
+const restricted=row=>row?.raven||row?.illness?.kind==="ravenCurse";
 const pending=(card,row)=>card&&!card.cancelled&&row?.state==="pending"&&(!restricted(row)||ravenEnabled());
 const submitting=new Set();
 export async function publishSaves(a,name,rows){

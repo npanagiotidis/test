@@ -24,7 +24,7 @@ import {environmentView} from "./environment.mjs";
 import {companionView,companionAction} from "./companions.mjs";
 import {magicAction} from "./magic-items.mjs";
 import {ratePatch,rateRows,types as damageTypes} from "./damage.mjs";
-import {handleMount,handleEnvironment,monsterControl,illnessSave as encounterSave} from "./play.mjs";
+import {handleMount,handleEnvironment,monsterControl,useLordPower} from "./play.mjs";
 import {activeSpells,dismiss} from "./casting.mjs";
 import {battlefieldView} from "./battlefield.mjs";
 import {maneuverView} from "./maneuvers.mjs";
@@ -361,7 +361,8 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      if(arg==="attack")return await dispatch(pet,{name:"Attack",routine:true,bonus:0,ac:10,mode:"",weapon:"Melee"});
      return;
     }
-    if(cmd==="ravenEncounter")return await encounter(a,arg,encounterSave);
+    if(cmd==="ravenEncounter")return await encounter(a,arg);
+    if(cmd==="lordPower")return await useLordPower(a,arg);
     if(["monsterPreset","monsterNumbers"].includes(cmd)&&(!game.user.isGM||a.type!=="npc"))throw Error("GM only.");
     if(cmd==="monsterPreset"){
      const patch=presetPatch(a,root.querySelector("[data-preset]").value);

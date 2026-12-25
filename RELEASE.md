@@ -1,6 +1,17 @@
-## AD&D 2nd Edition Native 1.13.0
+## AD&D 2nd Edition Native 1.14.0
 
 Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+
+### Zombie lord and Ravenloft buttons in 1.14.0
+
+The Fear, Horror, Madness and Death Odor buttons were missing from Ravenloft creatures until the GM turned on the Ravenloft rules, and nothing said so.
+
+- **Zombie lord:** Death Odor and Animate Dead are always on the sheet, on the Monster page, and need no setting.
+- **Death Odor** asks each target for a save vs. poison, rolls the odor table on a failure and applies the result: weakness, disease, 1 point of Constitution, contagion, nausea or death.
+- **Animate Dead** kills one living target with fewer Hit Dice on a failed save. Without a living target it raises corpses as zombies beside the lord.
+- **Fear, Horror and Madness** always show on Ravenloft creatures. With the rules off, the first press offers to turn them on. With the rules on, every creature has them.
+- **New effects for special attacks:** slowed, confused, fumble, irresistible dance, knocked down, -2 to attack, and -2 to attack and damage. They work for monsters you make or edit yourself.
+- Weakness follows Ray of Enfeeblement, because the zombie lord's entry gives no numbers.
 
 ### Adventures in Game Settings in 1.13.0
 
@@ -291,6 +302,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.13.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.14.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.
