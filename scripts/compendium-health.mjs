@@ -2,6 +2,7 @@ import {bestiaryIcons} from "./bestiary-icons.mjs";
 import {setupBestiary} from "./bestiary.mjs";
 import {equipmentCatalog,idFor,setupEquipment} from "./equipment-library.mjs";
 import {library,setupMagicLibrary} from "./magic-library.mjs";
+import {magicaLibrary,setupMagica} from "./magica.mjs";
 import {librarySpells} from "./magic.mjs";
 import {setupSpells} from "./spell-library.mjs";
 
@@ -14,7 +15,9 @@ const specs=[
  ["equipment","Equipment","Item","equipmentLibrary094","complete","equipmentId",setupEquipment,
   ()=>equipmentCatalog.map(r=>[idFor(r),r.name])],
  ["magic-items","Magic Items","Item","magicLibrarySetup","complete","libraryKey",setupMagicLibrary,
-  ()=>library.map(r=>[r.key,r.title])]
+  ()=>library.map(r=>[r.key,r.title])],
+ ["encyclopedia-magica","Encyclopedia Magica","Item","magicaSetup","complete","libraryKey",setupMagica,
+  async()=>(await magicaLibrary()).list.map(r=>[r.key,r.title])]
 ].map(([slug,title,type,key,done,flag,setup,catalog])=>({id:"world.adnd2e-"+slug,title,type,key,done,flag,setup,catalog}));
 const active=()=>game.user?.isGM&&game.user.id===game.users.activeGM?.id;
 function check(){if(!active())throw Error("Only the active GM can maintain world packs.")}
@@ -222,7 +225,7 @@ export async function openHealth(){
   if(icons&&!icons.length){ui.notifications.info("No obsolete world icons found.");return}
   const msg=icons?"Replace "+icons.length+" obsolete core icons on world items, actor items and active effects, including unlinked tokens? Custom paths and unidentified gear are skipped.":
    "Restore "+row.missing.length+" missing entries in "+row.title+"? Missing folders may be created. Existing documents stay unchanged. Restored documents receive new IDs. Old links and custom edits on deleted entries cannot be recovered."+
-   (pick==="world.adnd2e-magic-items"?" Restored magic items are generated anew.":"");
+   (["world.adnd2e-magic-items","world.adnd2e-encyclopedia-magica"].includes(pick)?" Restored magic items are generated anew.":"");
   if(!await dialog.confirm({window:{title:"Confirm maintenance"},content:"<p>"+esc(msg)+"</p>",defaultYes:false,rejectClose:false}))return;
   const count=icons?await migrateIcons(icons):await recoverPack(row);
   ui.notifications.info((icons?"Icons updated: ":"Restored: ")+count);

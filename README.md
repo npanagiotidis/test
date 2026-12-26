@@ -1,8 +1,18 @@
-# AD&D 2e Native 1.17.0
+# AD&D 2e Native 1.18.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
-Foundry VTT 14. When the GM first opens the world after updating, the system updates the Monsters and Spells compendiums. Your own changes in them are kept. Back up the world first.
+Foundry VTT 14. When the GM first opens the world after updating, the system adds the Encyclopedia Magica compendium. Your other compendiums stay as they are. Back up the world first.
+
+### Encyclopedia Magica in 1.18.0
+
+- **5,567 more magic items** from the four volumes of the Encyclopedia Magica: names, categories, page, XP and GP value, the book or magazine each item first appeared in, and the spells, damage, saves and durations its entry mentions.
+- **Weapons and armor work as equipment.** The base weapon or armor, the magic bonus, extra bonuses against a kind of creature, curses and charges are filled in where the book gives them. Items named like a DMG item with an automatic effect, such as a Potion of Healing, act the same way.
+- **Where:** the Magic Item Compendium window now searches both books, with a choice of source. A new compendium, "AD&D 2E - Encyclopedia Magica", is made when the GM first opens the world. It can take a few minutes: keep Foundry open. If it stops, it goes on at the next login. Players cannot see it.
+- **Random treasure** can come from the Encyclopedia Magica too: Game Settings, "Random treasure from the Encyclopedia Magica". It is off at first. Artifacts are never rolled.
+- **The GM still decides** what most powers do. The items were read from scanned pages, so check an unusual number against the book. About 500 weapons and armors have no bonus because none was found in their entry, and their sheet says so.
+- **Not included yet:** pages 972 to 1250 of volume III (rings after "Invisibility Negation", robes, rods, scrolls, shields and part of the spellbooks). The DMG items cover the standard ones.
+- The book's descriptions are not part of this download. Each item points to its volume and page.
 
 ### Party token for travel maps in 1.17.0
 

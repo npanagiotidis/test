@@ -3,6 +3,7 @@ import {groups,rows,buildMagic} from "./magic-tables.mjs";
 import {generatedCopy} from "./magic-items.mjs";
 import {chest} from "./loot.mjs";
 import {queue} from "./queue.mjs";
+import {isMagica,magicaArt,magicaLibrary,makeMagica,searchMagica} from "./magica.mjs";
 
 const mime="application/x-adnd2e-magic";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -39,6 +40,7 @@ export function searchLibrary(query="",group=""){
 }
 export async function makeEntry(key,die=roll){
  gm();
+ if(isMagica(key))return makeMagica(key,die);
  const e=byKey.get(key);
  if(!e)throw Error("Unknown magic entry.");
  const result=await buildMagic(e.id,e.label,e.special?{name:"Special"}:e.row,die,null,e.special?e.row:null);
@@ -204,7 +206,7 @@ export function registerMagicLibrary(){
  game.settings.register(ns,setupKey,{scope:"world",config:false,type:String,default:""});
  Hooks.once("ready",()=>setupMagicLibrary().catch(e=>ui.notifications.warn("Magic Items: "+e.message)));
 }
-let browser;
+let browser,magica;
 export function bindLibrary(panel,content){
  const button=content.querySelector("[data-magic-library]");
  if(!button)return;
@@ -215,26 +217,32 @@ export function bindLibrary(panel,content){
   class Library extends foundry.applications.api.ApplicationV2 {
    static DEFAULT_OPTIONS={id:"adnd2e-magic-library",window:{title:"Magic Item Compendium",resizable:true},position:{width:550,height:590}};
    async _renderHTML(){
-    return '<div style="display:grid;grid-template-rows:auto auto auto auto 1fr;gap:8px;height:100%;min-height:0">'+
-     '<input type="search" aria-label="Search magic items" placeholder="Search by name, category, table or cursed">'+
-     '<select aria-label="Category"><option value="">All categories</option>'+groups.map(([,id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join("")+'</select>'+
+    magica??=(await magicaLibrary()).list;
+    return '<div style="display:grid;grid-template-rows:auto auto auto auto auto 1fr;gap:8px;height:100%;min-height:0">'+
+     '<input type="search" aria-label="Search magic items" placeholder="Search by name, category, source, cursed or artifact">'+
+     '<select aria-label="Source" data-source><option value="">All books</option><option value="em">Encyclopedia Magica</option><option value="dmg">Dungeon Master Guide</option></select>'+
+     '<select aria-label="Category" data-category><option value="">All categories</option>'+groups.map(([,id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join("")+'</select>'+
      '<label><input type="checkbox" checked> Give unidentified &middot; Drag to a sheet or Party Loot. Variants roll on delivery.</label>'+
      '<div style="display:flex;align-items:center;gap:8px"><span role="status" style="flex:1"></span><button type="button" data-art>Apply artwork</button><button type="button" data-pack>Create Foundry pack</button></div>'+
      '<div data-results style="overflow:auto;min-height:0"></div></div>';
    }
    _replaceHTML(html,root){
     root.innerHTML=html;
-    const get=s=>root.querySelector(s),q=get("input[type=search]"),category=get("select"),results=get("[data-results]");
+    const get=s=>root.querySelector(s),q=get("input[type=search]"),category=get("[data-category]"),source=get("[data-source]"),results=get("[data-results]");
     const payload=key=>({key,hidden:get("input[type=checkbox]").checked});
+    const page=200;
+    let shown=page;
     const render=()=>{
-     const entries=searchLibrary(q.value,category.value);
-     get("[role=status]").textContent=entries.length+" / "+library.length+" entries";
-     results.innerHTML=entries.map(e=>'<div draggable="true" data-entry="'+e.key+'" style="display:flex;align-items:center;gap:8px;cursor:grab;padding:7px;border-bottom:1px solid #8885">'+
-      '<img draggable="false" loading="lazy" alt="" width="42" height="42" style="object-fit:contain;flex:none" src="'+previewArt(e.key)+'"><div style="flex:1"><strong>'+esc(e.title)+'</strong><br><small>'+esc(e.label)+' / '+e.row.key+(e.row.cursed?" / Cursed":"")+'</small></div>'+
-      '<button type="button" style="width:auto">+ Party</button></div>').join("")||"<p>No matches. Try another category or name.</p>";
-     results.scrollTop=0;
+     const entries=[...(source.value==="em"?[]:searchLibrary(q.value,category.value)),...(source.value==="dmg"?[]:searchMagica(magica,q.value,category.value))]
+      .sort((a,b)=>a.title.localeCompare(b.title,"en"));
+     get("[role=status]").textContent=entries.length+" / "+(library.length+magica.length)+" entries";
+     results.innerHTML=entries.slice(0,shown).map(e=>'<div draggable="true" data-entry="'+e.key+'" style="display:flex;align-items:center;gap:8px;cursor:grab;padding:7px;border-bottom:1px solid #8885">'+
+      '<img draggable="false" loading="lazy" alt="" width="42" height="42" style="object-fit:contain;flex:none" src="'+(e.row?previewArt(e.key):magicaArt(e))+'"><div style="flex:1"><strong>'+esc(e.title)+'</strong><br><small>'+esc(e.row?e.label+" / DMG "+e.row.key+(e.row.cursed?" / Cursed":""):
+       [e.label,e.category,"Vol. "+e.volume+" p. "+e.page,e.o.a?"Artifact":"",e.cursed?"Cursed":""].filter(Boolean).join(" / "))+'</small></div>'+
+      '<button type="button" style="width:auto">+ Party</button></div>').join("")+
+      (entries.length>shown?'<button type="button" data-more>Show '+Math.min(page,entries.length-shown)+' more</button>':"")||"<p>No matches. Try another category or name.</p>";
     };
-    q.oninput=category.onchange=render;
+    q.oninput=category.onchange=source.onchange=()=>{shown=page;render();results.scrollTop=0};
     results.ondragstart=event=>{
      const row=event.target.closest("[data-entry]");
      if(!row||!active())return event.preventDefault();
@@ -242,6 +250,7 @@ export function bindLibrary(panel,content){
      event.dataTransfer.setData(mime,JSON.stringify(payload(row.dataset.entry)));
     };
     results.onclick=event=>{
+     if(event.target.closest("[data-more]")){const top=results.scrollTop;shown+=page;render();results.scrollTop=top;return}
      const row=event.target.closest("button")?.closest("[data-entry]");
      if(row)deliver(null,payload(row.dataset.entry),panel);
     };
