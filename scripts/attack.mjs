@@ -112,6 +112,9 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const extra=boost+unsteady+shelter+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
  const roll=await new Roll(luckDie(a)+" + ("+(x.bonus+extra)+")").evaluate();
  const natural=roll.dice[0].total,needed=(gear?.conjured?.thac0??a.system.combat.thac0)-ac;
+ // How much of the armor class comes from a shield that this attack has to pass.
+ const shieldItem=b&&!b.system.training.transformed?worn(b,"shield"):null;
+ const shieldAC=shieldItem?physicalDefense(b,category,equipmentAC(b,false,{...x,deferLoad:true,rear:x.rear||x.mode==="backstab",ignoreShield:true}),x).ac-protection.ac:0;
  const critical=criticalHit(natural,roll.total,needed);
  chain.again=critical==="extra";
  const hit=natural>=(gear?.conjured?.surely??20)||(natural!==1&&roll.total>=needed);
@@ -147,7 +150,10 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   if(charm?.getFlag("adnd2e-native","weaponId")===gear.id)await charm.delete();
  }
  if(intercepted)return;
- if(!hit)return;
+ if(!hit){
+  if(natural!==1&&shieldAC>0&&roll.total>=needed-shieldAC)await wear(b,shieldItem);
+  return;
+ }
  if(!damage)return postCard({speaker,content:"No damage dice supplied."});
  if(touch){chain.again=false;return !!b&&b.system.resources.hitPoints.max>0}
  let injury,damageMode=critical;
@@ -174,6 +180,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(silver)await postCard({speaker,content:foundry.utils.escapeHTML(b.name+" - silver bypasses weapon immunity"+(base!==physicalPoints?" / half damage "+physicalPoints+" to "+base:""))});
  const {physical:applied,total}=await dealWeapon(a,b,base,kind,extras,adjust,bluntMagic);
  if(!total)return;
+ if(!b.system.training.transformed)await wear(b,worn(b,"armor"));
  const shield=!projectile&&fourthEffect(b,"Fire Shield");
  if(shield&&a.system.resources.hitPoints.max>0){
   const tested=shield.getFlag("adnd2e-native","tested")??[];
@@ -192,7 +199,6 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
    await postCard({speaker,content:foundry.utils.escapeHTML("Fire Shield - "+a.name+" takes "+reflected+" "+element+" damage.")});
   }
  }
- if(natural===20&&applied&&!b.system.training.transformed)await wear(b,worn(b,"armor")??(!x.rear&&!x.ignoreShield?worn(b,"shield"):null));
  if(applied&&injury&&injurySave)await injurySave(a,b,{...injury,weapon:naturalName||gear.name,damage:applied});
  return true;
 }

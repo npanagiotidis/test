@@ -212,7 +212,7 @@ class AdndItemData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
       worksLike:text(),versus:text(),versusBonus:integer(0,{min:0,max:10}),onHit:new fields.SchemaField(strikeEffects()),onHitUses:integer(0,{min:0,max:999}),
-      durability:integer(10,{min:0,max:10}),equipBonuses:text(),relicId:text(),mindId:text(),secretId:text(),scribeId:text(),inscription:text(),identifyClues:text(),power:text(),cursed:new fields.BooleanField({initial:false}),
+      durability:integer(10,{min:0,max:10}),damageTaken:integer(0,{min:0}),damagePoints:integer(0,{min:0,max:999}),repairUntil:new fields.NumberField({initial:null,nullable:true,integer:true}),repairBy:text(),equipBonuses:text(),relicId:text(),mindId:text(),secretId:text(),scribeId:text(),inscription:text(),identifyClues:text(),power:text(),cursed:new fields.BooleanField({initial:false}),
       charges:integer(0,{min:0,max:9999}),chargeMax:integer(0,{min:0,max:9999}),chargeCost:integer(1,{min:1,max:9999}),
       elements:new fields.SchemaField(Object.fromEntries(elements.map(k=>[k,text()]))),
       elementsActive:new fields.BooleanField({initial:true}),

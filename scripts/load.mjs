@@ -1,5 +1,5 @@
 import {gearArt} from "./core-art.mjs";
-import {wearView} from "./durability.mjs";
+import {wearView,inRepair} from "./durability.mjs";
 import {canActivate} from "./devices.mjs";
 import {lightKind,lampInUse,fuelMinutes} from "./lights.mjs";
 import {removable} from "./magic-items.mjs";
@@ -53,6 +53,7 @@ export async function relocate(a,id,target){
  const item=a.items.get(id);
  if(!item||!gear(item))throw Error("Item unavailable.");
  removable(item);
+ if(inRepair(item))throw Error(item.name+" is being repaired.");
  if(lampInUse(item))throw Error("Extinguish the lantern first.");
  const bag=target? a.items.get(target):null;
  if(target&&target!=="ground"){
@@ -89,7 +90,7 @@ export function inventory(a,coinsPerLb=50){
  const clothes=a.type!=="npc"&&a.system.resources.clothed!==false?5:0;
  let carried=0,ignored=0,price=0;
  for(const i of a.items){
-  if(!gear(i)||onGround(a,i))continue;
+  if(!gear(i)||onGround(a,i)||inRepair(i))continue;
   const s=i.system;
   carried+=pounds(s);
   price+=(s.price||0)*(s.quantity??1);

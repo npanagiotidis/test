@@ -5,7 +5,7 @@ import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
 import {weaponBoost} from "./weapon-powers.mjs";
 import {relicView,relicAction} from "./relics.mjs";
 import {mindView,mindAction} from "./intelligent.mjs";
-import {wearView,broken,readyGear} from "./durability.mjs";
+import {wearView,broken,readyGear,conditionPatch,finishRepair,bookPoints} from "./durability.mjs";
 import {curseOnEquip,requestEquip,magicAction,magicView,removable,concealed} from "./magic-items.mjs";
 import {elements,types,validElement,elementalDice,rollElements} from "./damage.mjs";
 import {plan,findMember} from "./tactics.mjs";
@@ -48,14 +48,21 @@ export class GearSheet extends api.HandlebarsApplicationMixin(sheets.ItemSheetV2
    const action=e.target.closest("[data-artifact]")?.dataset.artifact;
    if(!action||!this.isEditable||this.usingMagic)return;
    this.usingMagic=true;
-   try{if(action.startsWith("relic-"))await relicAction(this.document,action);else if(action.startsWith("mind-"))await mindAction(this.document,action);else await magicAction(this.document,action)}
+   try{if(action==="repair-done")await finishRepair(this.document);else if(action.startsWith("relic-"))await relicAction(this.document,action);else if(action.startsWith("mind-"))await mindAction(this.document,action);else await magicAction(this.document,action)}
    catch(err){ui.notifications.warn(err.message)}
    finally{this.usingMagic=false}
   };
   this.element.querySelector(".gear-form").onchange=async e=>{
-   const el=e.target,k=el.dataset.key;
-   if(!this.isEditable||!k||['kind','silvered'].includes(k)&&!game.user.isGM)return;
+   const el=e.target,k=el.dataset.key,points="condition" in el.dataset;
+   if(!this.isEditable||!k&&!points||['kind','silvered'].includes(k)&&!game.user.isGM)return;
    if(!el.reportValidity()||concealed(this.document)&&(!game.user.isGM||["name","notes"].includes(k)))return;
+   if(points||k==="damagePoints"){
+    if(!game.user.isGM)return;
+    const n=el.valueAsNumber;
+    try{await this.document.update(points?conditionPatch(this.document,n):{"system.damagePoints":n===bookPoints(this.document)?0:n})}
+    catch(err){ui.notifications.warn(err.message);this.render({force:true})}
+    return;
+   }
    if(k.startsWith("elements.")){
     if(!game.user.isGM||!elements.includes(k.slice(9)))return;
     el.value=el.value.toLowerCase().replace(/\s/g,"");

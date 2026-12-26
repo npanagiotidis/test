@@ -13,7 +13,9 @@
 <label>Notes<textarea rows="5" data-key="notes">{{s.notes}}</textarea></label>
 </article>
 {{else}}
-{{#if wear}}<label>Durability {{#if artifact.gm}}<input type="number" min="0" max="10" step="1" data-key="durability" value="{{wear.value}}">{{else}}{{wear.value}}{{/if}} / 10 {{#if wear.broken}}&middot; Broken{{/if}}</label>{{/if}}
+{{#if wear.label}}<label>{{wear.label}} {{#if artifact.gm}}<input type="number" min="0" max="{{wear.max}}" step="1" data-condition value="{{wear.value}}">{{else}}{{wear.value}}{{/if}} / {{wear.max}} {{#if wear.broken}}&middot; {{wear.state}}{{/if}}</label>
+{{#if wear.armor}}{{#if artifact.gm}}<label>Full damage points<input type="number" min="1" max="999" step="1" data-key="damagePoints" value="{{wear.max}}"></label>{{/if}}{{/if}}{{/if}}
+{{#if wear.away}}<p>{{wear.away}}</p>{{#if artifact.gm}}<button type="button" data-artifact="repair-done">Finish repair now</button>{{/if}}{{/if}}
 {{#if relic}}
 <h2>Artifacts &amp; Relics</h2>
 {{#if relic.record}}
