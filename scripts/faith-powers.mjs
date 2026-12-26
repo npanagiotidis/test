@@ -10,6 +10,7 @@ import {deal} from "./damage.mjs";
 import {undead} from "./conjured.mjs";
 import {kitEffect,encounterMark,metNow,signed} from "./kit-rules.mjs";
 import {godOf,serves,rival} from "./faith-rules.mjs";
+import {elementalHelp} from "./companions.mjs";
 const ns="adnd2e-native",day=1440,hour=60;
 const flag=(e,k)=>e?.getFlag?.(ns,k);
 const slug=name=>"god-"+name.toLowerCase().replace(/[^a-z]+/g,"-");
@@ -88,13 +89,13 @@ export function faithPowers({api,need,add,hd,hp,fighting,round,drop,give,secret,
   off:a=>fighting()&&metNow(a,"touch"+round())?"One try each round":"",run:ctx=>reachOut(ctx,held(ctx.a))};
 
  // Help from other planes. The GM picks the creature before anything is spent.
- const calls=(name,icon,hint,title,rank)=>P(name,icon,hint,async({a,ready})=>{
+ const calls=(name,icon,hint,title,rank,help=()=>undefined)=>P(name,icon,hint,async({a,ready})=>{
   await api().summon(a,ready);
   return say(a,a.name+" calls for help: "+title+".");
- },{prepare:({a})=>api().plan(a,"summon",title,rank)});
+ },{prepare:({a,l})=>api().plan(a,"summon",title,rank,"priest",help(l))});
  const elementals=(kind,sizes=["Conjure Elemental","Conjure Greater Elemental","Conjure Elder Elemental"])=>sizes.map((name,i)=>
-  calls(name,"fa-hurricane","A "+kind+" elemental of "+[8,12,16][i]+" Hit Dice serves for an hour. The GM picks it.","Conjure Elemental",6));
- const servant=calls("Aerial Servant","fa-wind","An aerial servant fights for you. The GM picks it from the bestiary.","Aerial Servant",1);
+  calls(name,"fa-hurricane","A "+kind+" elemental of "+[8,12,16][i]+" Hit Dice serves for an hour. The GM picks it.","Conjure Elemental",6,()=>elementalHelp(kind[0].toUpperCase()+kind.slice(1),[8,12,16][i])));
+ const servant=calls("Aerial Servant","fa-wind","An aerial servant fights for you. The GM picks it from the bestiary.","Aerial Servant",1,l=>({find:name=>name.endsWith("Aerial Servant"),rounds:day*l}));
  const reaper={...calls("Minor Death","fa-skull","A minor death fights for you for 10 rounds. Its scythe hardly ever misses.","Minor Death",1),prepare:async({a})=>{
   if(!Array.from(game.actors).some(b=>b.type==="npc"&&b.name==="Minor Death")){
    const {newMonster}=await import("./workshop.mjs");
@@ -105,7 +106,7 @@ export function faithPowers({api,need,add,hd,hp,fighting,round,drop,give,secret,
    Object.assign(data.system.monster,{turnAs:"immune",rollOnDrop:false,overrideXP:true,xp:5000,damageRates:{fire:0,cold:0,lightning:0,poison:0}});
    await CONFIG.Actor.documentClass.create(data,{renderSheet:false});
   }
-  return api().plan(a,"summon","Minor Death",1);
+  return api().plan(a,"summon","Minor Death",1,"priest",{find:name=>name==="Minor Death",rounds:10});
  }};
  const fearAura=(feet,text)=>P("Aura of Fear","fa-ghost","Target the foes within "+text+". Save vs spell or flee, one round per level.",async({a,l,targets})=>{
   for(const b of targets)await dread(a,b,l,"Fear");
@@ -131,6 +132,7 @@ export function faithPowers({api,need,add,hd,hp,fighting,round,drop,give,secret,
   if(!ok&&step===2)await give(a,b,"unconscious",[],10,"unconscious");
  };
  const glare=async(a,b)=>{
+  await drops(b,"Blacklit");
   if(!await resist(a,b,"spell",{mod:-3}))await give(a,b,"Blacklit",weak(4),1,"blind");
  };
  const lucks=[["1d10",20,20],["1d8",6,4],["1d6",3,2],["1d4",2,1]];
@@ -254,14 +256,13 @@ export function faithPowers({api,need,add,hd,hp,fighting,round,drop,give,secret,
    },{...many,reach:10}),
    W("Frost Whip","fa-snowflake","A whip of cold, one round per level: 4d4 cold, save vs spell for half",l=>l,()=>({touch:true,element:"cold",system:{damageRoll:"4d4",speed:4}})),
    W("Ice Blade","fa-icicles","A blade of ice, one round per level: strikes with THAC0 6 as a +2 weapon, 3d4 and 1d6 cold",l=>l,()=>({thac0:6,system:{kind:"S",speed:5,damageRoll:"3d4",magicBonus:2,elements:{cold:"1d6"}}})),
-   calls("Conjure Ice Elemental","fa-icicles","An ice para-elemental serves for an hour. The GM picks it.","Conjure Elemental",6)],
+   calls("Conjure Ice Elemental","fa-icicles","An ice para-elemental serves for an hour. The GM picks it.","Conjure Elemental",6,()=>({find:name=>/^Elemental\b.*\bIce\b/.test(name)}))],
   Azuth:[tells("Study an Item","fa-magnifying-glass","Learn what one magic item does. Once per item at each level, free of cost and curse.","studies a magic item. The GM tells what it does and marks it as identified.")],
   Bane:[fearAura(l=>10*l,"10 ft per level"),
    P("Dispel Good","fa-hand","Target a good creature from another plane. Save vs spell or it is driven home.",async({a,b})=>{
-    need(side(b,"G"),b.name+" is not good.");
     if(!await reaches(a,b,"Dispel Good"))return;
     return say(a,await resist(a,b)?b.name+" stands firm.":b.name+" is driven back to its own plane. The GM removes it.");
-   },one),
+   },{...one,check:({b})=>need(side(b,"G"),b.name+" is not good.")}),
    W("Mystic Lash","fa-bolt","A lash of lightning, one round per level: +3 to hit, 2d8, save vs spell for half or suffer what you chose",l=>l,()=>({touch:true,element:"lightning",system:{speed:4,damageRoll:"2d8",attackBonus:3}}),{options:["Stun","Forget a spell","Sear the hands","Paralyze","Destroy metal","Hurl back"]})],
   Beshaba:[
    P("Ill Luck","fa-face-frown","Target a foe before the roll: 1 worse on one attack this round or on the next save",async({a,b,x})=>{
@@ -317,7 +318,7 @@ export function faithPowers({api,need,add,hd,hp,fighting,round,drop,give,secret,
     return say(a,b.name+(n?" is free again and stands ready.":" stands ready. There was nothing to lift."));
    },{...one,reach:10}),
    W("Seeking Sword","fa-khanda","A flying sword, 2 rounds per level: 4 attacks a round within 30 yards, 2d4. No spells meanwhile.",l=>2*l,()=>({guided:true,rate:8,force:4,system:{category:"Thrown",kind:"S",damageRoll:"2d4",ranges:"1 3/3/3"}}),{extra:{noCasting:true}}),
-   calls("Summon Spectator","fa-eye","A spectator comes to guard. The GM picks it from the bestiary.","Spectator",1)],
+   calls("Summon Spectator","fa-eye","A spectator comes to guard. The GM picks it from the bestiary.","Spectator",1,()=>({find:name=>name==="Spectator"}))],
   Ibrandul:[tells("Dark Path","fa-road","A path of darkness hides you as you walk","walks a dark path. The GM shows what the darkness hides."),gloom,
    P("Blacklight","fa-lightbulb","Target who is in the 20-ft globe: each round save vs spell at -3 or 4 worse on attacks, saves and AC",async({a,l,targets})=>{
     for(const b of targets)if(await reaches(a,b,"Blacklight")){await lasts(a,b,"Blacklight",l,[],"blind");await glare(a,b)}
