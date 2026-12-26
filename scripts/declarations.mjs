@@ -1,6 +1,7 @@
 import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {grantedSpell,spendUse} from "./calling.mjs";
+import {hasten} from "./faith-rules.mjs";
 import {initiativeMod,oneHanded,quickSpell} from "./kit-rules.mjs";
 import {librarySpells} from "./magic.mjs";
 import spellData from "./spell-data.mjs";
@@ -33,11 +34,13 @@ const check=(v,msg)=>{if(!v)throw Error(msg)};
 const warn=e=>ui.notifications.warn(e.message);
 const times={"Dispel Magic":3,"Silence, 15' Radius":5,"Power Word, Stun":1,"Glitterdust":2,"Hold Monster":5,"Ice Storm":4,"Burning Hands":1,"Cone of Cold":5,"Flame Strike":8,"Fear":4,"Magic Missile":1,"Shield":1,"Sleep":1,"Charm Person":1,"Invisibility":2,"Mirror Image":2,"Blur":2,"Haste":3,"Slow":3,"Fireball":3,"Lightning Bolt":3,"Cure Light Wounds":5,"Cure Serious Wounds":7,"Cure Critical Wounds":8,"Heal":9};
 let catalogTimes;
+const timeTexts=new Map();
 function catalogTime(id){
  if(!catalogTimes){
   catalogTimes=new Map();
   for(const {id,kind,level,position} of librarySpells()){
    const time=spellData[[kind,level,position].join(".")]?.time;
+   timeTexts.set(id,time??"");
    if(/^\d+$/.test(time))catalogTimes.set(id,Number(time));
   }
  }
@@ -47,9 +50,9 @@ export function castingNote(id){
  return id==="priest.7.fire-storm"?"Fire Storm takes 1 round. Agree on a modifier with the GM to place the spell at the end of the round.":"";
 }
 export function castingTime(id,name,a=null){
- const r=ruleFor(id);
- const value=(name==="Remove Curse"?(id.startsWith("wizard.")?4:6):name==="Dispel Magic"&&!id.startsWith("wizard.")?6:times[name])??((r?.first||r?.second)&&!r.time?undefined:r?.time)??catalogTime(id);
- const slow=a?hastenedTime(a,id,value,r?.casting??""):value;
+ const r=ruleFor(id),known=catalogTime(id);
+ const value=(name==="Remove Curse"?(id.startsWith("wizard.")?4:6):name==="Dispel Magic"&&!id.startsWith("wizard.")?6:times[name])??((r?.first||r?.second)&&!r.time?undefined:r?.time)??known;
+ const slow=a?hasten(a,id,hastenedTime(a,id,value,r?.casting??""),timeTexts.get(plainId(id))):value;
  const time=a&&Number.isInteger(slow)&&slow<=99?Math.max(0,slow-quickSpell(a,name)+oneHanded(a,id)):slow;
  return Number.isInteger(time)&&time>=0&&time<=99?time:undefined;
 }

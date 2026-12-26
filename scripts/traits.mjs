@@ -1,4 +1,5 @@
 import {onLead} from "./station.mjs";
+import {godSkills,serves} from "./faith-rules.mjs";
 import {skillPercent,kitSight,shadowSkill} from "./kit-rules.mjs";
 import {postRoll} from "./chat-cards.mjs";
 import {maxPSP as pointsMax,allowance,psionLevel} from "./psionics.mjs";
@@ -213,21 +214,23 @@ export function features(a){
  const mayCommand=isFaith(row)?!!(row.turn&&row.command):turnRules.raven&&has("Cleric")&&!/[GE]$/.test(a.system.identity.alignment);
  const thief=has("Thief"),bard=has("Bard"),ranger=has("Ranger");
  const skillLevel=classLevel(a,thief||bard?"rogue":"Ranger"),skillKit=callingOf(a,thief?"Thief":bard?"Bard":"Ranger");
- const budget=thief?(skillKit.points?.[0]??60)+(skillKit.points?.[1]??30)*(skillLevel-1):bard?20+15*(skillLevel-1):0;
+ // Priests of Mask have the skills of a thief, with fewer points and without the backstab.
+ const sly=!thief&&!bard&&!ranger&&serves(a,"Mask"),slyLevel=sly?classLevel(a,"Cleric"):0;
+ const budget=sly?20*(slyLevel-1):thief?(skillKit.points?.[0]??60)+(skillKit.points?.[1]??30)*(skillLevel-1):bard?20+15*(skillLevel-1):0;
  const skills=[];
  let spent=0;
- if(thief||bard||ranger){
-  const base=thief?[15,10,5,10,5,15,60,0]:bard?[10,null,null,null,null,20,50,5]:
+ if(thief||bard||ranger||sly){
+  const base=thief||sly?[15,10,5,10,5,15,60,0]:bard?[10,null,null,null,null,20,50,5]:
    [null,null,null,[15,21,27,33,40,47,55,62,70,78,86,94,99][Math.min(12,skillLevel-1)],[10,15,20,25,31,37,43,49,56,63,70,77,85,93,99][Math.min(14,skillLevel-1)]];
   base.forEach((v,i)=>{
    if(v==null)return;
    const points=budget?(t["p"+i]??0):0;spent+=points;
    const raceMod=racial[race]?.[i]??0,dexMod=dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0,armorMod=armorMods[armor]?.[i]??0,step=(skillKit.steps?.[i]??0)+(skillKit.name?skillPercent(a,i):0);
    const value=v+points+raceMod+dexMod+armorMod+step;
-   const blocked=skillKit.without.includes("stealth")||i===7&&skillKit.without.includes("languages")?"Not part of this kit":thief&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":thief&&i===7&&skillLevel<4?"Requires Thief level 4":"";
+   const blocked=skillKit.without.includes("stealth")||i===7&&skillKit.without.includes("languages")?"Not part of this kit":(thief||sly)&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":(thief||sly)&&i===7&&(sly?slyLevel:skillLevel)<4?"Requires Thief level 4":"";
    const detail="Base "+v+" / Points "+points+" / "+race+" "+raceMod+" / DEX "+dexMod+" / "+armor+" "+armorMod+(step?" / Kit "+step:"");
    const goal=blocked?0:Math.min(ranger?99:95,Math.max(0,value));
-   skills.push({i,detail,blocked,trap:i===2,privateRoll:privateSkill(i),name:skillNames[i],points,goal,alloc:!!budget,max:thief?30+15*(skillLevel-1):budget});
+   skills.push({i,detail,blocked,trap:i===2,privateRoll:privateSkill(i),name:skillNames[i],points,goal,alloc:!!budget,max:sly?15*(slyLevel-1):thief?30+15*(skillLevel-1):budget});
   });
  }
  const equipped=key=>!t.transformed&&a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","gearKey")===key);
@@ -241,6 +244,10 @@ export function features(a){
  if(quiet){
   const mods=(racial[race]?.[3]??0)+(dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[3]??0)+(armorMods[armor]?.[3]??0);
   if(armor!=="Heavier"&&armor!=="Chain (Bard)")grant(3,Math.min(99,Math.max(0,quiet+mods)),"Quiet ways",99);
+ }
+ for(const [i,value] of godSkills(a)){
+  const mods=(racial[race]?.[i]??0)+(dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0)+(armorMods[armor]?.[i]??0);
+  if(armor!=="Heavier"&&armor!=="Chain (Bard)")grant(i,Math.min(99,Math.max(0,value+mods)),"Priesthood of "+row.name,99);
  }
  if(equipped("dexterity")){
   if(thief){

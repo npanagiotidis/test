@@ -130,8 +130,9 @@ const costOf=(b,name)=>b.learned.cheap?1:extraCost(name);
 const mayMaster=(b,name,selected)=>specialist(b)&&(b.learned.trains?.includes(name)??true)&&!(b.row.lone&&selected.length);
 const detailed=/^(Languages,|Riding,|Animal Training|Animal Lore|Artistic Ability|Ancient History|Local History|Musical Instrument|Religion|Survival|Reading\/Writing)/;
 // Skills that cost no slot: tracking for rangers and whatever a kit or priesthood teaches.
-function freeSkills(b){
- return [...new Set([...(b.classes.includes("Ranger")?["Tracking"]:[]),...b.learned.skills])].map((text,i)=>{
+function freeSkills(b,a){
+ const later=Object.entries(b.learned.later??{}).filter(([from])=>callingLevel(a)>=from).flatMap(([,names])=>names);
+ return [...new Set([...(b.classes.includes("Ranger")?["Tracking"]:[]),...b.learned.skills,...later])].map((text,i)=>{
   const [name,detail=""]=text.split(":");
   return {name,detail,index:-1-i};
  });
@@ -142,7 +143,7 @@ const specialist=b=>(b.classes.length===1||!!b.row.mixed)&&(b.classes[0]==="Figh
 const gifted=(b,name)=>b.learned.specialize==="free"&&(b.learned.free?.includes(name)??true);
 const specialties=p=>[...new Set([p.specialty,...(p.additionalSpecialties??[])].filter(Boolean))];
 function entries(a,data){
- const b=limits(a),ranger=b.classes.includes("Ranger"),given=freeSkills(b);
+ const b=limits(a),ranger=b.classes.includes("Ranger"),given=freeSkills(b,a);
  // Psionic skills need a psionic mind. Hypnosis is open to everyone.
  const options=skills.filter(s=>s.groups!=="X"||s.name==="Hypnosis"||b.groups.includes("X")||data.nonweapon.some(v=>v.name===s.name)).map(s=>{
   const cross=![...s.groups].some(g=>b.groups.includes(g))&&!b.learned.oneSlot?.includes(s.name);

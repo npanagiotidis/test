@@ -56,7 +56,7 @@ export async function drainLevel(source,a,count,api){
   const p=rows.find(v=>v.name===target.name),level=p.level,group=classGroup(p.name);
   const v=advancement({system:{identity:{...id,className:p.name,level:level-1,experience:0}}});
   const die=v.dice?await api.dice(a,v.dice,"Energy drain - "+p.name+" Hit Die"):0;
-  const con=constitution(score(a,"constitution"),rows.some(r=>classGroup(r.name)==="warrior"));
+  const con=constitution(score(a,"constitution"),rows.some(r=>classGroup(r.name)==="warrior")||!!callingOf(a,"Cleric").hardy);
   const share=id.dual?1:rows.length,kitHP=callingOf(a,p.name).hp??0;
   const amount=Math.max(1,Math.floor((v.dice?Math.max(con.minimum,die)+con.hp:v.flat)/share))+kitHP;
   const loss=Math.min(amount,hp(a).max-1);

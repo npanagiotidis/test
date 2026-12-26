@@ -50,7 +50,7 @@ export function levelPatch(a,view,die){
  if(!current.ready||view.level!==current.level||view.group!==current.group||view.threshold!==current.threshold)throw Error("Level eligibility changed. Reopen the sheet.");
  const {next,dice,flat,faces,group}=current;
  const raw=t.hitDiceLog.trim();
- const con=constitution(score(a,"constitution"),group==="warrior");
+ const con=constitution(score(a,"constitution"),group==="warrior"||!!calling(a).hardy);
  if(dice&&(!Number.isInteger(die)||die<1||die>faces))throw Error("Invalid Hit Die.");
  const gain=(dice?Math.max(1,Math.max(die,con.minimum)+con.hp):flat)+(calling(a).hp??0);
  const stats=progression(s.identity.className,next);

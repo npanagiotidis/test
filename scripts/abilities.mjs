@@ -6,6 +6,8 @@ import {allClasses,calling} from "./calling.mjs";
 const clamp=n=>Math.min(25,Math.max(1,n));
 export {score};
 export const warrior=a=>a.system.identity.className.split("/").some(c=>["Fighter","Ranger","Paladin"].includes(c));
+/** Constitution counts as for a warrior. Some priests of war are that hardy. */
+export const hardy=a=>warrior(a)||!!calling(a).hardy;
 export const exceptional=a=>warrior(a)&&family(a.system.identity.race)!=="Halfling"&&score(a,"strength")===18;
 const strengthRows=[
  [1,-5,-4,1,3,1,0],[2,-3,-2,1,5,1,0],[3,-3,-1,5,10,2,0],[5,-2,-1,10,25,3,0],
@@ -78,11 +80,11 @@ export function hpMaximum(s,loss=0){
  if(!raw)return null;
  const rolls=raw.split(/[ ,]+/).map(Number);
  if(rolls.length>10||rolls.some(v=>!Number.isInteger(v)||v<1||v>12))throw Error("Enter 1–10 raw Hit Dice, separated by spaces or commas.");
- const c=constitution(s.abilities.constitution.value+s.abilities.constitution.temporary-loss,warrior({system:s}));
+ const c=constitution(s.abilities.constitution.value+s.abilities.constitution.temporary-loss,hardy({system:s}));
  return Math.max(1,rolls.reduce((sum,v)=>sum+Math.max(1,Math.max(c.minimum,v)+c.hp),(s.training.fixedHP||0)+kitHP(s)*(s.identity.level??1)));
 }
 export function regenerate(a,turns,excluded){
- const rate=constitution(score(a,"constitution"),warrior(a)).regen;
+ const rate=constitution(score(a,"constitution"),hardy(a)).regen;
  const hp=a.system.resources.hitPoints;
  if(!rate||!Number.isSafeInteger(turns)||turns<rate||!Number.isSafeInteger(excluded)||excluded<0)throw Error("Check elapsed turns and damage excluded from regeneration.");
  return Math.max(0,Math.min(Math.floor(turns/rate),hp.max-hp.value-excluded));
@@ -90,7 +92,7 @@ export function regenerate(a,turns,excluded){
 export function abilityView(a){
  const get=k=>score(a,k),can=exceptional(a),t=a.system.training;
  const str=mighty(a)?strength(18,100):strength(get("strength"),can?t.exceptional:0),int=intelligence(get("intelligence")),wis=wisdom(get("wisdom"));
- return {can,str,dex:dexterity(get("dexterity")),con:constitution(get("constitution"),warrior(a)),
+ return {can,str,dex:dexterity(get("dexterity")),con:constitution(get("constitution"),hardy(a)),
  int:{...int,known:int.limit??"All"},wis:{...wis,extra:wis.bonus.join(", ")||"—",immuneList:wis.immune.join(", ")},cha:charisma(get("charisma"))};
 }
 // DMG table 59. A favorable reaction adjustment lowers this roll.

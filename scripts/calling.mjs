@@ -93,26 +93,29 @@ export function weaponRule(row,name){
 }
 
 // Granted powers. "5x2+3<6 p.Name|w.Other": from level 5, twice a day, once more per 3 levels, at most 6. x0 is at will.
-// "5x2w p.Name" counts by the week and "5x1m" by the month.
+// "5x2w p.Name" counts by the week, "5x1m" by the month, "5x1t" by the tenday and "5x1h" by three days.
+// "x.Name" is a power of a priesthood that is no spell of the book. Its button is in faith-powers.mjs and shares the uses.
 const slug=name=>name.toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const ids=new Map(Object.entries(catalog).flatMap(([kind,levels])=>levels.flatMap((names,i)=>names.map(raw=>{
  const name=raw.replace(/^!/,"");
  return [kind[0]+"."+name,{id:kind+"."+(i+1)+"."+slug(name),name,kind,level:i+1}];
 }))));
 export function parsePower(text){
- const m=/^(\d+)(?:x(\d+)([wm])?)?(?:\+(\d+))?(?:<(\d+))? (.+)$/.exec(text);
+ const m=/^(\d+)(?:x(\d+)([wmth])?)?(?:\+(\d+))?(?:<(\d+))? (.+)$/.exec(text);
  if(!m)throw Error("Unknown power: "+text);
- return {start:+m[1],uses:m[2]===undefined?1:+m[2],term:m[3]??"",every:+(m[4]??0),cap:+(m[5]??Infinity),spells:m[6].split("|").map(k=>ids.get(k))};
+ const list=m[6].split("|");
+ return {start:+m[1],uses:m[2]===undefined?1:+m[2],term:m[3]??"",every:+(m[4]??0),cap:+(m[5]??Infinity),
+  spells:list.filter(k=>!k.startsWith("x.")).map(k=>ids.get(k)),own:list.filter(k=>k.startsWith("x.")).map(k=>k.slice(2))};
 }
 // Uses that come back after days of world time are kept as "key@time". The GM may also start a new week by hand.
-const terms={w:7,m:30},termNames={w:"week",m:"month"};
+const terms={w:7,m:30,t:10,h:3},termNames={w:"this week",m:"this month",t:"this tenday",h:"these three days"};
 const clock=()=>globalThis.game?.time?.worldTime??0;
 export const longUses=a=>(a.system.training?.usedLong??[]).filter(v=>{
  const [key,at]=v.split("@"),days=terms[key.split(":")[1]]??7;
  return Number(at)>clock()-days*86400;
 });
 export const usedLong=(a,key)=>longUses(a).filter(v=>v.startsWith(key+"@")).length;
-/** The change that spends one use. Daily keys begin anew after a rest, "long:w:" and "long:m:" keys after a week or month. */
+/** The change that spends one use. Daily keys begin anew after a rest, "long:w:" and the like after a week, month, tenday or three days. */
 export function spendUse(a,key){
  return key.startsWith("long:")?{"system.training.usedLong":[...longUses(a),key+"@"+clock()]}:{"system.training.used":[...a.system.training.used,key]};
 }
@@ -128,16 +131,18 @@ export function grants(a){
  return [...calling(a).powers,...chosen(a)].flatMap(text=>{
   const p=parsePower(text),l=callingLevel(a);
   if(l<p.start)return [];
-  const key="grant:"+p.start+":"+p.spells.map(s=>s.id).join("|");
+  const key="grant:"+p.start+":"+[...p.spells.map(s=>s.id),...p.own].join("|");
   const max=p.uses?Math.min(p.cap,p.uses+(p.every?Math.floor((l-p.start)/p.every):0)):Infinity;
   const long=p.term&&"long:"+p.term+":"+key;
   const used=long?usedLong(a,long):(a.system.training?.used??[]).filter(k=>k.startsWith(key+"#")).length;
-  return [{key,max,left:Math.max(0,max-used),cost:max===Infinity?null:long||key+"#"+used,when:p.term?"this "+termNames[p.term]:"today",spells:p.spells}];
+  return [{key,max,left:Math.max(0,max-used),cost:max===Infinity?null:long||key+"#"+used,when:p.term?termNames[p.term]:"today",spells:p.spells,own:p.own}];
  });
 }
 /** One row per spell a power offers, ready for a button. */
 export const grantRows=a=>grants(a).flatMap(g=>g.spells.map(s=>({
  id:g.key+"@"+s.id,name:s.name,hint:g.max===Infinity?"At will":g.left+" of "+g.max+" left "+g.when,spent:!g.left,gone:"Used "+g.when})));
+/** The uses behind a power of a priesthood that has its own button. */
+export const ownGrant=(a,name)=>grants(a).find(g=>g.own.includes(name));
 /** The power behind a request such as {id,grant}. */
 export function grantedSpell(a,x){
  const g=grants(a).find(v=>v.key===x.grant),spell=g?.spells.find(s=>s.id===x.id);
@@ -153,7 +158,7 @@ export function casterLevel(a,standard){
 }
 /** Does the calling open this priest spell? `standard` is the answer of the class alone. */
 export function prays(row,spell,standard){
- if(isFaith(row))return inSpheres(row,spell.name,spell.level);
+ if(isFaith(row))return !row.bans?.includes(spell.name)&&!(row.shuns&&inSpheres({major:[row.shuns]},spell.name,1))&&inSpheres(row,spell.name,spell.level);
  if(row.only)return inSpheres({major:row.only},spell.name,spell.level);
  return standard||!!row.spheres&&inSpheres(row.spheres,spell.name,spell.level);
 }

@@ -31,9 +31,9 @@ export function conjuredWeapon(a){
   system:{quantity:1,equipped:true,weight:0,kind:"",damageBonus:0,attackBonus:0,magicBonus:0,...data.system}};
 }
 // The flaming sword burns undead for two more points.
-export const conjuredDamage=(weapon,target,large)=>weapon.name==="Flame Blade"&&undead(target)?"1d4+6":large&&weapon.system.damageLarge||weapon.system.damageRoll;
-// Weapon immunity: hurled magic always counts, the flaming sword only against undead.
-export const conjuredForce=(weapon,target)=>weapon.conjured.magical||undead(target)?{...weapon.system,magicBonus:5}:weapon.system;
+export const conjuredDamage=(weapon,target,large)=>weapon.conjured?.undead&&undead(target)?weapon.conjured.undead:weapon.name==="Flame Blade"&&undead(target)?"1d4+6":large&&weapon.system.damageLarge||weapon.system.damageRoll;
+// Weapon immunity: hurled magic always counts, the flaming sword only against undead. Some weapons only strike like a better one.
+export const conjuredForce=(weapon,target)=>weapon.conjured.magical||undead(target)?{...weapon.system,magicBonus:5}:weapon.conjured.force?{...weapon.system,magicBonus:weapon.conjured.force}:weapon.system;
 export async function spendConjured(a){
  const e=conjuredEffect(a),data=e?.getFlag(ns,"conjured");
  if(!Number.isInteger(data?.uses))return Infinity;

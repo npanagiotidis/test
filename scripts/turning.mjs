@@ -1,5 +1,6 @@
 import {ravenEnabled} from "./ravenloft.mjs";
-import {calling,isFaith} from "./calling.mjs";
+import {calling,callingLevel,isFaith} from "./calling.mjs";
+import {secondTurn,turnShift,turnsMany} from "./faith-rules.mjs";
 const turnNames=["Skeleton / 1 HD","Zombie","Ghoul / 2 HD","Shadow / 3-4 HD","Wight / 5 HD","Ghast","Wraith / 6 HD","Mummy / 7 HD","Spectre / 8 HD","Vampire / 9 HD","Ghost / 10 HD","Lich / 11+ HD","Special"];
 const turnTable=[
  "10 7 4 T T D D D* D* D* D* D*","13 10 7 4 T T D D D* D* D* D*","16 13 10 7 4 T T D D D* D* D*",
@@ -52,29 +53,42 @@ export async function resolveTurning(a,targets,x,rows,{dice,say,grant,isDead,int
  requireThat(rows.length&&targets.length&&targets.every(b=>b!==a&&b.system.training.creature==="Undead"&&!isDead(b)),"Choose active undead targets only.");
  const rules=rows[0],command=commandMode(a,x.command,rules);
  const title=rules.world+" - "+(command?"Command":"Turn undead");
- const candidates=[];
+ const candidates=[],own=calling(a).turnLevel?.(callingLevel(a))??callingLevel(a);
+ const at=(b,shift)=>shift?turnRows(own+shift,{raven:rules.raven,penalty:rules.penalty,world:rules.world})[category(b,x.row)]:rows[category(b,x.row)];
  for(const b of targets){
-  const row=rows[category(b,x.row)];
+  const row=at(b,turnShift(a,b));
   if(!row||row.need==="-"){await say(a,b.name+" - cannot be turned");continue}
   candidates.push({b,row,hd:b.system.training.hd||b.system.identity.level||1});
  }
  if(!candidates.length)return;
  candidates.sort((v,w)=>v.hd-w.hd||v.row.index-w.row.index);
  const roll=candidates.some(v=>parseInt(v.row.need,10))?await dice(a,"1d20",title+(rules.penalty?" - penalty "+rules.penalty:"")):0;
- const passed=[];
+ const passed=[],lower=secondTurn(a);
+ let failed=[];
  for(const v of candidates){
   const need=parseInt(v.row.need,10);
-  if(need&&roll-rules.penalty<need)await say(a,v.b.name+" - "+(roll-rules.penalty)+" vs "+need+" - failed");
-  else passed.push(v);
+  if(need&&roll-rules.penalty<need){
+   failed.push(v);
+   await say(a,v.b.name+" - "+(roll-rules.penalty)+" vs "+need+" - failed");
+  }else passed.push(v);
+ }
+ // Doomguides of Kelemvor try once more, at a lower level.
+ failed=lower&&own>lower?failed.map(v=>({...v,row:at(v.b,-lower)})).filter(v=>v.row&&v.row.need!=="-"):[];
+ if(failed.length){
+  const again=await dice(a,"1d20",title+" - second try")-rules.penalty;
+  for(const v of failed)if(again>=(parseInt(v.row.need,10)||0))passed.push(v);
  }
  if(!passed.length)return;
  const count=await dice(a,"2d6",title+" - number affected");
  const extra=!command&&passed.some(v=>v.row.need==="D*")?await dice(a,"2d4","Additional undead turned"):0;
- let more=extra;
+ let more=extra,taken=0;
+ const many=turnsMany(a);
  for(const [index,{b,row}] of passed.entries()){
-  if(index>=count&&(row.need!=="D*"||!more)){await say(a,b.name+" - outside turning limit");continue}
-  if(index>=count)more--;
-  let destroy=!command&&row.need.startsWith("D")&&index<count;
+  const within=many?taken<3*count:index<count;
+  taken+=many&&["0","1"].includes(String(row.index))?1:3;
+  if(!within&&(row.need!=="D*"||!more)){await say(a,b.name+" - outside turning limit");continue}
+  if(!within)more--;
+  let destroy=!command&&row.need.startsWith("D")&&within;
   if(!command&&row.need==="1*"){
    destroy=await foundry.applications.api.DialogV2.confirm({window:{title:"Ravenloft - escape check"},content:"<p>"+esc(b.name)+" must flee at full speed or escape the priest's sight. Confirm destruction only if escape is impossible.</p>",yes:{label:"Destroy"},no:{label:"Turn only"},defaultYes:false,rejectClose:false});
   }

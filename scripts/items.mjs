@@ -167,7 +167,7 @@ export async function weaponDamage(a,mode,fallback,reduce=false,opts={},usedWeap
  const ability=opts.naturalStrike||weapon.conjured?0:physical(a,opts.category||weapon.system.category||opts.weapon,{...opts,strBow:weapon.system.strBow??opts.strBow}).damage;
  const bonus=extra+boost+(weapon.system.magicBonus??0)+(ammo?.system.magicBonus??0)+weapon.system.damageBonus+a.system.training.damage+ability+(opts.kitDamage??0);
  const plan=damagePlan(damage,factor,bonus,opts.critical);
- const roll=await new Roll(plan.formula).evaluate({maximize:plan.maximize});
+ const roll=await new Roll(plan.formula).evaluate({maximize:plan.maximize||!!opts.fullDamage});
  const penalty=reduce?reduction(roll)*plan.multiplier:0;
  const points=Math.max(1,roll.total-penalty);
  const card={title:"Damage"+(weapon.name==="Attack"?"":" · "+weapon.name),

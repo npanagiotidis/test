@@ -1,4 +1,5 @@
-import {strikeBlock,strikeChance,strikeGuard,burning} from "./kit-rules.mjs";
+import {strikeBlock,strikeChance,strikeGuard,burning,breathMod} from "./kit-rules.mjs";
+import {hale} from "./faith-rules.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {calling} from "./calling.mjs";
 import {drainWarded,reflectsGaze} from "./spell-wards.mjs";
@@ -91,7 +92,7 @@ export async function resolveBreath(a,targets,schedule,api,index=null){
  if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":Math.max(1,schedule.maximum)});
  for(const b of targets){
   if(hp(b).value<=0)continue;
-  const burn=burning(b,p.damageType,p.damage),{damage,bonus}=fireWard(b,p.damageType,rolled+burn,p.damage),resist=bonus-(burn?4:0);
+  const burn=burning(b,p.damageType,p.damage),{damage,bonus}=fireWard(b,p.damageType,rolled+burn,p.damage),resist=bonus+breathMod(b,p.damageType);
   if(b.hasPlayerOwner&&api.stats){
    const {target,bonus}=api.stats(b,"breath",p.mod+resist);
    requests.push({state:"pending",uuid:b.uuid,name:b.name,category:"Breath",target,bonus,damage,half:true,damageType:p.damageType,monsterBreath:true});
@@ -111,7 +112,7 @@ const gone=(b,api)=>hp(b).value<=0||!!api.isDead?.(b);
 // Reasons a creature ignores an attack before any saving throw.
 function unaffected(a,b,row){
  const key=row.effect,id=a.flags?.[ns]?.bestiaryId;
- if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")&&!calling(b).without.includes("disease")))return "disease";
+ if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")&&!calling(b).without.includes("disease")||hale(b,row.source)))return "disease";
  if(key==="paralyzed"&&["ghoul-0-0","ghoul-0-1"].includes(id)&&b.system.identity.race==="Elf")return "ghoul paralysis";
  if(["death","rise","odor"].includes(key)&&b.system.training.creature==="Undead")return "death effects";
  if(immune(b,key,"natural"))return key;

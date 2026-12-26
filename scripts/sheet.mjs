@@ -49,6 +49,7 @@ import {magicView,spellAction,preparedSpell,trimDrainedSpells} from "./magic.mjs
 import {allClasses,calling,kitChoices,faithChoices,learned,totals} from "./calling.mjs";
 import {bladeReady,bladeDefense,castingOnly,pickRows,pickPatch,placeRow,checkMod,checkPercent,kitSave,reactionBonus,reactionShift,reactionGroups,surpriseMods,signed} from "./kit-rules.mjs";
 import {kitActions} from "./kit-powers.mjs";
+import {saveMade,sureSave} from "./faith-rules.mjs";
 import {stats,saves,alignments,races,raceIssue,options,progression,ancestry} from "./core.mjs";
 const {api,sheets}=foundry.applications;
 const warn=msg=>ui.notifications.warn(msg);
@@ -104,7 +105,7 @@ function portraitPatch(a,img){
 async function die(formula){return new Roll(formula).evaluate()}
 export function saveBonus(a,k){
  const row=calling(a);
- return raceSave(a,k)+kitSave(a,k)+(row.save??0)+(k==="spell"?row.magicSave??0:k==="poison"?row.poison??0:0);
+ return raceSave(a,k)+kitSave(a,k)+(row.save??0)+(["spell","rod"].includes(k)?row.magicSave??0:k==="poison"?row.poison??0:0);
 }
 function raceSave(a,k){
  const {race:profile,className}=a.system.identity;
@@ -125,8 +126,9 @@ async function saving(a,k,bonus=0,nonmagical=false){
  if(!target){warn("Set the target's saving throw in Combat.");return null}
  const roll=await die(luckDie(a)+" + ("+bonus+")");
  const natural=roll.dice[0].total;
- const ok=natural===20||(!dancing(a)&&natural!==1&&roll.total>=target);
+ const ok=sureSave(a)||natural===20||(!dancing(a)&&natural!==1&&roll.total>=target);
  const kind=luckLabel(a)+(poison?"Poison":saveNames[saves.indexOf(k)]);
+ await saveMade(a);
  await post(a,roll,kind+" save ≥ "+target+" • "+(ok?"Saved":"Failed"),
   saveCard({title:a.name+" · "+kind,ok,natural,...(dancing(a)?{target:20}:{bonus,target})}));
  return ok;

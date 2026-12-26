@@ -4,8 +4,8 @@ import {conjuredForce,spendConjured} from "./conjured.mjs";
 import {attackBarred,endsOnAttack,wraithImmune,hammerResisted,levitationPenalty,handCover} from "./spell-wards.mjs";
 import {attackFlags} from "./combat-feedback.mjs";
 import {innateMR} from "./core.mjs";
-import {kitBarred,kitEvade,kitAfterRoll,kitAfterHit} from "./kit-powers.mjs";
-import {strikeMods} from "./kit-rules.mjs";
+import {kitBarred,kitEvade,kitAfterRoll,kitAfterHit,kitTouch} from "./kit-powers.mjs";
+import {strikeMods,fullForce} from "./kit-rules.mjs";
 import {styleHit} from "./elven-style.mjs";
 import {shotPatch} from "./archery.mjs";
 import {mountId} from "./mounts.mjs";
@@ -171,6 +171,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   return;
  }
  if(x.harmless){chain.again=false;return true}
+ if(gear?.conjured?.touch&&b){chain.again=false;await kitTouch(a,b,gear);return true}
  if(!damage)return postCard({speaker,content:"No damage dice supplied."});
  if(touch){chain.again=false;return !!b&&b.system.resources.hitPoints.max>0}
  let injury,damageMode=critical;
@@ -188,7 +189,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
    if(!injury)await postCard({speaker,content:"Unknown damage type. GM resolves the injury."});
   }
  }
- const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,kitDamage:kit.damage+(x.trickDamage??0),critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
+ const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,fullDamage:fullForce(a),kitDamage:kit.damage+(x.trickDamage??0),critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
  if(!b||b.system.resources.hitPoints.max<=0)return postCard({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
  const bluntMagic=kind.split("/").includes("B")&&Math.max(sourceWeapon?.magicBonus||0,resolved?.ammo?.system?.magicBonus||0)>0&&b.flags?.["adnd2e-native"]?.bestiaryId==="straskel-0-0"&&b.system.monster?.damageRates?.B===50;
  const silver=silverHit(b,sourceWeapon,resolved?.ammo?.system);
@@ -197,7 +198,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(silver)await postCard({speaker,content:foundry.utils.escapeHTML(b.name+" - silver bypasses weapon immunity"+(base!==physicalPoints?" / half damage "+physicalPoints+" to "+base:""))});
  const {physical:applied,total}=await dealWeapon(a,b,base,kind,extras,adjust,bluntMagic);
  if(!total)return;
- await kitAfterHit(a,b,total);
+ await kitAfterHit(a,b,total,naturalName?null:gear);
  if(!b.system.training.transformed)await wear(b,worn(b,"armor"));
  const shield=!projectile&&fourthEffect(b,"Fire Shield");
  if(shield&&a.system.resources.hitPoints.max>0){

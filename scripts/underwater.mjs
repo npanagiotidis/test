@@ -3,6 +3,7 @@ import {protectedBy} from "./gear-wards.mjs";
 import {potionActive} from "./potions.mjs";
 import {sightRange} from "./core.mjs";
 import {kitSight} from "./kit-rules.mjs";
+import {gilled,swimsFree} from "./faith-rules.mjs";
 const ns="adnd2e-native";
 const flag=(a,kind)=>a?.effects?.find(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")===kind);
 export function waterProfile(v={}){
@@ -11,12 +12,12 @@ export function waterProfile(v={}){
  return {depth,waterLight:light,salt:!!v.salt,dim:!!v.dim,night:!!v.night,murk:!!v.murk,
   aquatic:!!v.aquatic,free:!!v.free,breathing:!!v.breathing};
 }
-export const breathesWater=a=>!!flag(a,"Airy Water")||!!flag(a,"Water Breathing")||potionActive(a,"Water Breathing")||protectedBy(a,"water");
+export const breathesWater=a=>!!flag(a,"Airy Water")||!!flag(a,"Water Breathing")||potionActive(a,"Water Breathing")||protectedBy(a,"water")||gilled(a);
 export function submerged(a){
  const data=flag(a,"hazard-water")?.getFlag(ns,"water")??
   (flag(a,"hazard-air")?.getFlag(ns,"exposure")?.label==="Underwater"?waterProfile():null);
  if(!data)return null;
- return {...data,breathing:!!(data.breathing||breathesWater(a)),free:!!(data.free||protectedBy(a,"free"))};
+ return {...data,breathing:!!(data.breathing||breathesWater(a)),free:!!(data.free||protectedBy(a,"free")||swimsFree(a))};
 }
 export function visibility(w,infra=0){
  if(w.murk)return 0;

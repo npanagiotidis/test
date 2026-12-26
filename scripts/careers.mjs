@@ -92,7 +92,7 @@ export function correctPath(a,index,level,xp,approve=false){
  return sync(rows,!!id.dual,carry);
 }
 function hpStats(a,rows){
- return constitution(score(a,"constitution"),rows.some(p=>classGroup(p.name)==="warrior"));
+ return constitution(score(a,"constitution"),rows.some(p=>classGroup(p.name)==="warrior")||!!calling(a).hardy);
 }
 export function pathPatch(a,index,die){
  const id=a.system.identity,rows=paths(id),p=rows[index];

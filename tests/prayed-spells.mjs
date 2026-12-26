@@ -50,8 +50,8 @@ const levels=a=>magicView(a,true).books.find(b=>/Prayers/.test(b.label)).levels;
 const prayed=a=>levels(a).map(l=>l.known.filter(e=>e.prayed).map(e=>e.name));
 const id=(level,slug)=>prayedId("wizard."+level+"."+slug);
 
-// Only the six priesthoods of the book, and only for the priest.
-assert.deepEqual(Object.values(faiths).filter(f=>f.wizardry).map(f=>f.name).sort(),["Akadi","Azuth","Grumbar","Istishia","Kossuth","Leira"]);
+// Only the priesthoods of the book, and only for the priest.
+assert.deepEqual(Object.values(faiths).filter(f=>f.wizardry).map(f=>f.name).sort(),["Akadi","Azuth","Grumbar","Istishia","Kossuth","Leira","Mystra"]);
 for(const f of [...Object.keys(faiths).filter(n=>!faiths[n].wizardry),""])assert.equal(magicView(make("Cleric",20,{faith:f},18)).prayed,null);
 assert.ok(librarySpells().every(e=>!e.prayed));
 
@@ -138,6 +138,14 @@ const drained=make("Cleric",5,{faith:"Kossuth"},18);
 drained.system.magic.prepared=[ball,id(1,"burning-hands"),"priest.1.bless"];
 assert.deepEqual(trimDrainedSpells(drained,{"system.identity.level":4})["system.magic.prepared"],[id(1,"burning-hands"),"priest.1.bless"]);
 assert.equal(spellById(drained,ball).name,"Fireball");assert.equal(plainId(ball),"wizard.3.fireball");
+
+// Mystra: any wizard spell of levels 1 to 5 takes the place of a prayer of the 4th level, at full level.
+const mystra=make("Cleric",9,{faith:"Mystra"},18),spells=prayed(mystra);
+assert.ok(spells[3].includes("Fireball")&&spells[3].includes("Sleep")&&spells[3].includes("Cone of Cold")&&!spells[3].includes("Disintegrate")&&!spells[3].some(wild));
+assert.ok(spells.every((l,i)=>i===3||!l.length));
+await spellAction(mystra,"memorize",id(3,"fireball"));
+assert.deepEqual(mystra.system.magic.prepared,[id(3,"fireball")]);
+assert.equal(play.spellRank(mystra,preparedSpell(mystra,id(3,"fireball"))??{prayed:true}),9);
 
 // Scrolls: the element, any wizard scroll for Azuth, pure illusions for Leira.
 const scroll=(name,minimum=5)=>({kind:"wizard",name,minimum});
