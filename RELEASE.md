@@ -1,6 +1,20 @@
-## AD&D 2nd Edition Native 1.21.0
+## AD&D 2nd Edition Native 1.22.0
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Kits of dwarves, elves, gnomes and halflings in 1.22.0
+
+63 kits from the race handbooks join the 115 kits of the class handbooks: 24 for dwarves, 11 for elves, 10 for gnomes and 18 for halflings. Their benefits and hindrances work in play like those of the others.
+
+- **Choose** them in the Character Builder or on the Character page, in the same list as the other kits. Each shows its race, such as "Highborn · Dwarf", and only characters of that race, subraces included, see it. Half-elves do not take elven kits.
+- **Requirements.** Scores that must be high enough, scores that may not be too high, "one of" several scores and class combinations are checked. As before, the GM may overrule the scores on the sheet.
+- **Multiclass kits.** Some kits need a combination: Champion, Temple Guard and Vindicator for Fighter/Cleric, Bladesinger and War Wizard for Fighter/Mage, Spellfilcher, Buffoon, Collector, Infiltrator and others. A multiclass character may also take a race kit made for one of the classes, except the Battlerager. Only the Champion may specialize in a weapon while multiclass.
+- **Buttons.** Among others: the killing rage of a Battlerager or Vindicator, a War Wizard's battle plan, a Bladesinger's song, a Buffoon's jibes at a spellcaster, a Tumbler's evasion, a halfling Archer's careful aim, a Bilker's rigged games, a Traveler's inspiring story and a Herbalist's help for fresh wounds.
+- **By themselves.** Bonuses to hit, damage, AC, saves and initiative, rates of fire, thief skills, reactions, infravision of a Tunnelrat, longer and stronger illusions of an Imagemaker or Vanisher, a War Wizard's spells of choice, better cures of a Healer and immunity to woodland charms count without a button.
+- **Choices and places** are on the Abilities page: the chosen weapon, foe, land or spell, and where you are. A Rocktender casts only while touching unhewn rock, so set that first.
+- Duties, equipment limits, gifts of land and handbook-only skills such as Intimidation or Alertness stay with the GM as short notes.
+
+Other characters work as before.
 
 ### Kits with working benefits in 1.21.0
 
@@ -378,6 +392,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.21.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.22.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

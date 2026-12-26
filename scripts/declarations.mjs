@@ -1,6 +1,6 @@
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {grantedSpell,spendUse} from "./calling.mjs";
-import {initiativeMod} from "./kit-rules.mjs";
+import {initiativeMod,quickSpell} from "./kit-rules.mjs";
 import {librarySpells} from "./magic.mjs";
 import spellData from "./spell-data.mjs";
 import {advanceLiving,nextLiving,incapacitated,outOfFight} from "./combat-state.mjs";
@@ -47,7 +47,8 @@ export function castingNote(id){
 export function castingTime(id,name,a=null){
  const r=ruleFor(id);
  const value=(name==="Remove Curse"?(id.startsWith("wizard.")?4:6):name==="Dispel Magic"&&!id.startsWith("wizard.")?6:times[name])??((r?.first||r?.second)&&!r.time?undefined:r?.time)??catalogTime(id);
- const time=a?hastenedTime(a,id,value,r?.casting??""):value;
+ const slow=a?hastenedTime(a,id,value,r?.casting??""):value;
+ const time=a&&Number.isInteger(slow)&&slow<=99?Math.max(0,slow-quickSpell(a,name)):slow;
  return Number.isInteger(time)&&time>=0&&time<=99?time:undefined;
 }
 export function gear(a,x){

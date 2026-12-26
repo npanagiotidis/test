@@ -118,7 +118,7 @@ export async function resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,
   return tell("AC -"+parryBonus(a)+" for the round. No movement, attacks or casting.");
  }
  const normal={...x,projectile:false,enchanted:false,mode:"",weapon:"Melee"};
- if(k==="called")return hit({...x,bonus:x.bonus+calledPenalty(a)},null,label,calledLocation(b,x.region));
+ if(k==="called")return hit({...x,bonus:x.bonus+calledPenalty(a,worn(a,"weapon"))},null,label,calledLocation(b,x.region));
  if(k==="dual"){
   check(!schedule.combat||!schedule.used,"Declare two weapons on your first attack.");
   const off=a.items.get(x.offhand),[main,second]=dualMods(a);

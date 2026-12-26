@@ -1,5 +1,6 @@
 import {manageSearch} from "./searches.mjs";
 import {sightRange} from "./core.mjs";
+import {kitSight} from "./kit-rules.mjs";
 import {lightView,supply,requestLight,fuelMinutes} from "./lights.mjs";
 import {rollSurprise,rollDistance,distanceOptions} from "./tactics.mjs";
 const ns="adnd2e-native";
@@ -28,7 +29,7 @@ export function bindExploration(panel,root,api){
   get("start").textContent=running?"End turn counter":"Start turn counter";
   get("elapsed").textContent=running?Math.floor(elapsed/600)+" turns + "+Math.floor(elapsed%600/60)+" min":"Counter stopped";
   get("lights").innerHTML=panel.members.map(({actor:a},index)=>{
-   const {oil,sources}=supply(a),infra=sightRange(a.system.identity.race,a.system.training.stout);
+   const {oil,sources}=supply(a),infra=Math.max(sightRange(a.system.identity.race,a.system.training.stout),kitSight(a));
    const buttons=sources.map(i=>'<button type="button" data-index="'+index+'" data-light="'+esc(i.id)+'">'+esc(i.name)+' ('+(fuelMinutes(i)?fuelMinutes(i)+" min":i.system.quantity)+')</button>').join("");
    const lit=lightView(a).map(v=>'<button type="button" data-index="'+index+'" data-token="'+esc(v.token)+'" data-scene="'+esc(v.scene)+'">Extinguish '+esc(v.label)+' ('+v.minutes+' min)</button>').join("");
    return '<tr><td>'+esc(a.name)+'</td><td>'+(infra?infra+" ft":"None")+'</td><td>'+oil+'</td><td>'+ (buttons||"-")+'</td><td>'+(lit||"-")+'</td></tr>';

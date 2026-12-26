@@ -1,3 +1,4 @@
+import {raceKits} from "./race-kits.mjs";
 // Character kits from the Complete Handbooks. Notes are short reminders in our own words.
 // Rows: name, minimum scores, alignments, free proficiencies ("Skill:detail"), extra slots and rules the system applies.
 const S="strength",D="dexterity",C="constitution",I="intelligence",W="wisdom",H="charisma";
@@ -138,3 +139,5 @@ kit(M,"Peasant Wizard",{},{also:["Long bow","Short bow","Spear"],notes:["+2 reac
 kit(M,"Savage Wizard",{[S]:11,[C]:13},{bars:["Abjurer","Enchanter"],also:["Spear","Blowgun"],nw:2,notes:["Spend the extra slots on direction sense or weather sense, and endurance or survival","One weekly tribal power for life: talisman, replicant or omen. Choose it on the Abilities page.","-2 reactions from civilized people"]});
 kit(M,"Witch",{[I]:13,[W]:13,[C]:13},{solo:1,weapons:[],skills:["Herbalism","Spellcraft"],notes:["Learns no weapons. Never takes a second class. No bonus XP for high scores.","Starts with detect magic and read magic as well","Once a week each: familiar at level 3, sleeping draught at 5, poison at 7, beguiling at 9, flying ointment at 11, curse at 13","-2 to attacks and saves at full moon. Shunned by common folk."]});
 kit(M,"Wu Jen",{[I]:13},{also:["Blowgun","Short bow"],align:except(...lawful),skills:["Etiquette","Artistic Ability"],notes:["+1 to hit with the first weapon learned","From level 4 one spell a day at full effect, if it is three levels or more below your own level","Keeps a taboo, and one more every five levels"]});
+// The Complete Books of Dwarves, Elves, and Gnomes & Halflings
+Object.assign(kits,raceKits);

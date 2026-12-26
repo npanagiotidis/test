@@ -113,7 +113,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(await hammerResisted(a,b,gear)){chain.again=false;return}
  const unsteady=await levitationPenalty(a,projectile);
  const shelter=handCover(a,b);
- const kit=strikeMods(a,b,{category,projectile,gear:naturalName?null:gear,natural:!!naturalName,mode:x.mode,mounted:!!mountId(a),
+ const kit=strikeMods(a,b,{category,projectile,gear:naturalName?null:gear,natural:!!naturalName,mode:x.mode,mounted:!!mountId(a),ability:ability.hit,training:training.hit,
   fire:elementDice.filter(v=>v.key==="fire").reduce((n,v)=>n+Number(/^(\d+)d/.exec(v.formula)?.[1]??1),0)});
  const extra=boost+kit.hit+unsteady+shelter+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
  const roll=await new Roll(luckDie(a)+" + ("+(x.bonus+extra)+")").evaluate();

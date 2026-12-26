@@ -6,6 +6,7 @@ import {tomeByName} from "./tome-data.mjs";
 import {tomeEnds} from "./tome-effects.mjs";
 import {tracked,includeActor} from "./history.mjs";
 import {plan,findMember} from "./tactics.mjs";
+import {castBar} from "./kit-rules.mjs";
 const ns="adnd2e-native",key="castingRequirements";
 const esc=s=>foundry.utils.escapeHTML(String(s));
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -53,6 +54,8 @@ export function castingBlock(a,req,name=""){
   if(a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")===kind))return kind+" prevents spellcasting.";
  }
  if(a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"noCasting")===true))return "The mind is too clouded to cast.";
+ const hindered=castBar(a);
+ if(hindered)return hindered;
  const water=waterBlock(a,name,req.components);
  if(water)return water;
  if(req.components.includes("V")&&inSilence(a))return "Silence prevents verbal components.";
@@ -139,10 +142,12 @@ export async function planExtension(a,rule){
   return "Check the effect before resolving manually. The cast has already been spent.";
  };
 }
-export function managedGrant(grant,cast){
+/** `factor` lengthens the effects of casters who master a kind of spell. */
+export function managedGrant(base,cast,factor=1){
+ const grant=factor===1?base:(a,b,kind,label,changes,rounds=0,...rest)=>base(a,b,kind,label,changes,rounds*factor,...rest);
  if(!cast)return grant;
  return async(a,b,kind,label,changes=[],rounds=0,img,statuses,extra={})=>{
-  const spellCast={...cast,endRound:cast.combat&&rounds?cast.round+rounds:0,endTime:rounds?cast.time+60*rounds:0};
+  const spellCast={...cast,endRound:cast.combat&&rounds?cast.round+rounds*factor:0,endTime:rounds?cast.time+60*rounds*factor:0};
   if(expired(spellCast))return;
   return grant(a,b,kind,label,changes,rounds,img,statuses,{...extra,spellCast});
  };

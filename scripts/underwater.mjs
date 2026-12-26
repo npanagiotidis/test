@@ -2,6 +2,7 @@ import {kitKey} from "./kit-rules.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {potionActive} from "./potions.mjs";
 import {sightRange} from "./core.mjs";
+import {kitSight} from "./kit-rules.mjs";
 const ns="adnd2e-native";
 const flag=(a,kind)=>a?.effects?.find(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")===kind);
 export function waterProfile(v={}){
@@ -25,7 +26,7 @@ export function visibility(w,infra=0){
 export function waterView(a){
  const w=submerged(a);
  if(!w)return null;
- const infra=sightRange(a.system.identity.race,a.system.training.stout);
+ const infra=Math.max(sightRange(a.system.identity.race,a.system.training.stout),kitSight(a));
  const penalty=!w.aquatic&&!w.free;
  return {...w,vision:visibility(w,infra),penalty,air:w.breathing||w.aquatic};
 }

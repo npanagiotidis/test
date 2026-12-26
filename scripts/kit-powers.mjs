@@ -8,7 +8,8 @@ import {animal} from "./core.mjs";
 import {envenom,applyIllness} from "./afflictions.mjs";
 import {immune} from "./conditions.mjs";
 import {deal} from "./damage.mjs";
-import {kitKey,kitEffect,berserk,nimble,isBug,isGiant,marked,metNow,foeMark,encounterMark,checkMod,checkPercent,pick,placeOf,strikeMarks,signed} from "./kit-rules.mjs";
+import {racePowers} from "./race-powers.mjs";
+import {kitKey,kitEffect,berserk,killing,nimble,isBug,isGiant,marked,metNow,foeMark,encounterMark,checkMod,checkPercent,pick,placeOf,strikeMarks,signed} from "./kit-rules.mjs";
 const ns="adnd2e-native",day=1440;
 const need=(v,m)=>{if(!v)throw Error(m)};
 const flag=(e,k)=>e?.getFlag?.(ns,k);
@@ -82,12 +83,12 @@ const lasted=s=>Math.max(1,fighting()&&s?.combat===game.combat.id?game.combat.ro
 export async function endRage(a){
  const e=berserk(a);
  if(!e)return;
- const rounds=lasted(flag(e,"began")),owed=flag(e,"healed")??0;
+ const rounds=lasted(flag(e,"began")),owed=flag(e,"healed")??0,cost=killing(a)?10:5;
  await drop(a,"Berserk rage");
  if(owed>0)await api.adjust(a,a,owed);
- await api.say(a,"Berserk rage - the rage ends and 5 HP go with it. Exhausted for "+plural(rounds,"round")+".");
- await api.adjust(a,a,-5,"rage");
- if(!api.isDead(a)&&hp(a).value>0)await give(a,a,"Exhausted",[add("abilities.strength.temporary",Math.min(0,5-score(a,"strength")))],rounds,"downgrade");
+ await api.say(a,"Berserk rage - the rage ends and "+cost+" HP go with it. Exhausted for "+plural(rounds,"round")+".");
+ await api.adjust(a,a,-cost,"rage");
+ if(!api.isDead(a)&&hp(a).value>0)await give(a,a,"Exhausted",killing(a)?[add("training.attack",-1),add("training.damage",-3),add("combat.armorClass",1)]:[add("abilities.strength.temporary",Math.min(0,5-score(a,"strength")))],rounds,"downgrade");
 }
 /** Fear only breaks the rage. True when the rage took the blow. */
 export async function snapOut(b,kind,name=""){
@@ -106,14 +107,14 @@ const near=(a,key,feet)=>{
 const chants={"Hit points":l=>[[],{temporary:l}],"Morale":l=>[[add("training.morale",Math.ceil(l/6))]],"Attack rolls":()=>[[add("training.attack",1)]],"Damage":()=>[[add("training.damage",1)]],"Saving throws":()=>[[add("training.save",1)]],"Armor Class":()=>[[add("combat.armorClass",-1)]]};
 export const chantCount=l=>Math.min(6,l<3?1:1+Math.floor(l/3));
 /** The song dies with the singer's first wound. */
-async function hush(a){
+async function hush(a,song="War chant",how="is wounded and the chant ends"){
  const all=new Map([a,...(globalThis.canvas?.ready?canvas.tokens.placeables.map(t=>t.actor):[])].filter(Boolean).map(v=>[v.uuid,v]));
  let found=0;
  for(const b of all.values()){
-  const ids=b.effects.filter(e=>flag(e,"kind")==="War chant"&&flag(e,"singer")===a.uuid).map(e=>e.id);
+  const ids=b.effects.filter(e=>flag(e,"kind")===song&&flag(e,"singer")===a.uuid).map(e=>e.id);
   if(ids.length&&(globalThis.game?.user?.isGM||b.isOwner)){api.include(b);await b.deleteEmbeddedDocuments("ActiveEffect",ids);found++}
  }
- if(found)await api.say(a,"War chant - "+a.name+" is wounded and the chant ends.");
+ if(found)await api.say(a,song+" - "+a.name+" "+how+".");
 }
 // A last stand ends by itself in combat. Outside of it, the player says when.
 const fall={id:"fall",name:"Fall",icon:"fa-person-falling-burst",hint:"End the last stand now",targets:"self",free:true,hide:a=>!a.effects.some(e=>flag(e,"kind")==="Last stand"),run:({a})=>endStand(a)};
@@ -512,6 +513,7 @@ const table={
   return api.say(a,"The next spell of level "+(l-3)+" or lower works at its full effect.");
  }}]
 };
+Object.assign(table,racePowers({api:()=>api,need,add,hd,hp,fighting,early,drop,give,secret,plural,test,percent,stands,influence,start,psychedFor,endRage,hush}));
 const hostile=(a,t)=>{
  const own=a.getActiveTokens?.()[0]?.document?.disposition??1,other=t?.document?.disposition??t?.disposition??(t?.actor?.type==="npc"?-1:1);
  return own!==other;
@@ -645,6 +647,7 @@ const immobileNow=b=>["paralyzed","stunned","sleep","unconscious","held"].some(k
 export async function kitAfterRoll(a,b,hit,x){
  const patch=strikeMarks(a,b,hit,x);
  if(patch)await a.update(patch);
+ if(x.projectile&&kitEffect(a,"Careful aim"))await drop(a,"Careful aim");
  const speech=kitEffect(a,"Rousing speech");
  if(speech&&!flag(speech,"spent"))await speech.setFlag(ns,"spent",true);
  const pair=kitEffect(a,"Coordinated attack");
@@ -729,8 +732,11 @@ export async function endStand(b){
  await api.say(b,b.name+" - the last stand is over.");
  await api.adjust(b,b,real-hp(b).value,"stand");
 }
-/** A Skald's chant ends with the first wound. */
-export const kitWounded=b=>kitKey(b)==="Bard:Skald"&&kitEffect(b,"War chant")?hush(b):undefined;
+/** A wound ends the chant of a Skald and the careful aim of an Archer. */
+export async function kitWounded(b){
+ if(kitKey(b)==="Bard:Skald"&&kitEffect(b,"War chant"))await hush(b);
+ if(kitEffect(b,"Careful aim")){await drop(b,"Careful aim");await api.say(b,b.name+" - the wound spoils the aim.")}
+}
 /** Runs on each new round, on the active GM only. */
 export async function kitRound(combat,change){
  if(!combat?.started||!globalThis.game||game.user!==game.users?.activeGM||!Number.isInteger(change?.round))return;

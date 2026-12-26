@@ -2,7 +2,7 @@ import {fourthEffect,enclosed} from "./fourth-circle.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {innateMR,classLevel} from "./core.mjs";
 import {wisdom,intelligence,score} from "./abilities.mjs";
-import {spellBlock,spellChance} from "./kit-rules.mjs";
+import {spellBlock,spellChance,woodWise} from "./kit-rules.mjs";
 import {immune} from "./conditions.mjs";
 import {catalog} from "./catalog.mjs";
 import {tomeMental} from "./tome-data.mjs";
@@ -55,7 +55,7 @@ export function immunityReason(a,b,spell,custom){
  const id=b.system.identity;
  if(illusion&&id.race==="Duergar")return "racial immunity";
  if(["charm person","charm person or mammal","charm monster","suggestion"].includes(name)&&
-  id.className.split("/").includes("Druid")&&classLevel(b,"Druid")>=7&&a.system.training?.creature==="Woodland")return "druid immunity";
+  (woodWise(b)||id.className.split("/").includes("Druid")&&classLevel(b,"Druid")>=7)&&a.system.training?.creature==="Woodland")return woodWise(b)?"at home in the woods":"druid immunity";
  if(b.system.abilities){
   if(wisdom(score(b,"wisdom")).immune.some(n=>key(n)===name))return "Wisdom immunity";
   if(illusion&&intelligence(score(b,"intelligence")).illusion>=(level||2))return "Intelligence immunity";
