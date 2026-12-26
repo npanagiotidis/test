@@ -351,6 +351,7 @@
 {{#if ab.wis.immuneList}}<p>Immune · {{ab.wis.immuneList}}</p>{{/if}}
 <p><b>CHA</b> · Henchmen {{ab.cha.hench}} · Loyalty {{ab.cha.loyalty}} · Reaction {{ab.cha.reaction}}</p>
 <div class="pair"><label>Party approach<select data-stance><option value="friendly">Friendly</option><option value="indifferent">Indifferent</option><option value="threatening">Threatening</option><option value="hostile">Hostile</option></select></label>
+{{#if kin.length}}<label>Who is met<select data-kin><option value="">Anyone else</option>{{#each kin}}<option value="{{name}}">{{label}}</option>{{/each}}</select></label>{{/if}}
 <label>Other bonus<input type="number" data-social value="0"></label></div>
 <button type="button" data-cmd="abilityRoll" data-arg="reaction">Roll NPC reaction · 2d10</button></div>
 <details><summary>Class requirements</summary>
@@ -365,11 +366,18 @@
 <div class="powers">
 {{#if play.paladin}}<button type="button" data-cmd="classAction" data-arg="Detect evil intent">Detect evil intent</button>{{#if play.cures}}<button type="button" data-cmd="classAction" data-arg="Cure disease (weekly)">Cure disease · {{play.weekly}} left this week</button>{{/if}}{{#if play.gm}}<button type="button" data-cmd="local" data-arg="week">Start new week</button>{{/if}}{{/if}}
 {{#if feat.ranger}}<label>Tracking modifier<input type="number" value="0" data-play="terrain"></label><button type="button" data-cmd="local" data-arg="tracking">Track · WIS</button><button type="button" data-cmd="classAction" data-arg="Animal empathy">Animal empathy</button>{{/if}}
-{{#if feat.bard}}<button type="button" data-cmd="classAction" data-arg="Inspire attacks">Inspire attacks</button><button type="button" data-cmd="classAction" data-arg="Inspire saves">Inspire saves</button><button type="button" data-cmd="classAction" data-arg="Inspire morale">Inspire morale</button><button type="button" data-cmd="classAction" data-arg="Countersong">Countersong</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="encounter">New encounter</button>{{/if}}{{/if}}
+{{#if feat.song}}<button type="button" data-cmd="classAction" data-arg="Inspire attacks">Inspire attacks</button><button type="button" data-cmd="classAction" data-arg="Inspire saves">Inspire saves</button><button type="button" data-cmd="classAction" data-arg="Inspire morale">Inspire morale</button><button type="button" data-cmd="classAction" data-arg="Countersong">Countersong</button>{{#if play.gm}}<button type="button" data-cmd="local" data-arg="encounter">New encounter</button>{{/if}}{{/if}}
 {{#if play.canShape}}<label>Animal form<select data-play="form"><option value="">Select an animal NPC</option>{{#each play.shapeOptions}}<option value="{{id}}">{{group}} · {{name}}</option>{{/each}}</select></label><button type="button" data-cmd="local" data-arg="shape">Shapechange</button>{{/if}}
 {{#if play.form}}<span>{{play.form}} · AC {{s.combat.armorClass}} · MV {{s.resources.movement}} · {{s.training.formAttacks}} attacks</span><button type="button" data-cmd="local" data-arg="formDamage">Roll {{s.training.formDamage}}</button><button type="button" data-cmd="local" data-arg="revert">Return to normal</button>{{/if}}
 {{#if play.quiet}}<label>Approach<select data-play="approach"><option value="0">Normal</option><option value="4">Quiet · eligible group</option><option value="2">Quiet · opening a door</option></select></label><button type="button" data-cmd="local" data-arg="surprise">Opponent surprise</button>{{/if}}
 </div>
+{{#if kitView}}<h2>{{kitView.name}} &middot; Kit</h2>
+{{#if kitView.actions.length}}<div class="powers">
+{{#each kitView.actions}}<button type="button" data-cmd="kit" data-arg="{{id}}" title="{{#if off}}{{off}}{{else}}{{hint}}{{/if}}" {{#if off}}disabled{{/if}}><i class="fa-solid {{icon}}"></i> {{name}}{{#if off}} &middot; {{off}}{{/if}}</button>{{/each}}
+</div>{{/if}}
+<div class="pair">{{#each kitView.picks}}<label>{{label}}<select data-kit-pick="{{key}}" {{#if locked}}disabled{{/if}}><option value="">Choose once</option>{{#each options}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/each}}
+{{#with kitView.place}}<label>{{label}}<select data-kit-place>{{#each options}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/with}}</div>
+{{#if play.gm}}<div class="powers"><button type="button" data-cmd="local" data-arg="kitWeek">New week for the kit</button><button type="button" data-cmd="local" data-arg="kitEncounter">New encounter for the kit</button></div>{{/if}}{{/if}}
 {{#each feat.notes}}<p>{{this}}</p>{{/each}}
 {{#if psionic}}<button type="button" data-nav="Psionics">Open psionic powers</button>{{/if}}
 {{#if wild}}<button type="button" data-cmd="psi" data-arg="wild">Test for a wild psionic talent &middot; {{wild.chance}}%</button>{{/if}}

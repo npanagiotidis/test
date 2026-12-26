@@ -1,3 +1,4 @@
+import {surpriseMods} from "./kit-rules.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {incapacitated} from "./combat-state.mjs";
 import {mountedSpeed} from "./mounts.mjs";
@@ -50,12 +51,20 @@ export function initiatives(b){
  const held=order.filter((u,i)=>u.initiative!=null&&plan(b.turns[i])?.delayed).sort((a,b)=>a.initiative-b.initiative);
  let last=Math.max(...order.filter(u=>u.initiative!=null).map(u=>u.initiative));
  for(const u of held)u.initiative=++last;
+ // Whoever studied the foes opens the first round.
+ if(b.round===1){
+  const first=Math.min(...order.filter(u=>u.initiative!=null).map(u=>u.initiative))-1;
+  order.forEach((u,i)=>{if(u.initiative!=null&&b.turns[i].actor&&surpriseMods(b.turns[i].actor).advantage)u.initiative=first});
+ }
  return order;
 }
 export function surpriseResults(groups,rolls){
+ const kits=new Map(groups.map(({c})=>[c,surpriseMods(c.actor)]));
  const results=groups.map(({c,side,mod})=>{
-  const total=rolls[side]+mod+dexterity(score(c.actor,"dexterity")).reaction;
-  return {c,side,total,surprised:total<=3&&!c.actor?.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","foresight"))};
+  // Stealthy opponents count once, the best of them.
+  const foes=groups.filter(g=>g.side!==side).map(g=>kits.get(g.c)),caught=foes.some(k=>k.advantage)&&!kits.get(c).advantage;
+  const total=rolls[side]+mod+dexterity(score(c.actor,"dexterity")).reaction+kits.get(c).own+Math.min(0,...foes.map(k=>k.foes));
+  return {c,side,total,surprised:(total<=3||caught)&&!kits.get(c).advantage&&!c.actor?.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","foresight"))};
  });
  if(new Set(results.map(r=>r.side)).size>1&&results.every(r=>r.surprised))for(const r of results)r.surprised=false;
  return results;

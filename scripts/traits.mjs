@@ -1,3 +1,4 @@
+import {skillPercent} from "./kit-rules.mjs";
 import {postRoll} from "./chat-cards.mjs";
 import {maxPSP as pointsMax,allowance,psionLevel} from "./psionics.mjs";
 import {privateSkill,sheetSkill} from "./searches.mjs";
@@ -185,12 +186,14 @@ export function features(a){
  }
  const school=specialist(a);
  if(has("Mage")||school)note("Wizard · d4 through level 10 · spellbook and Intelligence limits");
- if(school)note("School / opposition · "+casting[school],"Specialist · one extra school spell per unlocked level. School saves +1 and enemy saves −1. Learn +15% in school, −15% outside.");
+ if(school)note("School / opposition · "+(row.oppose?.[school]?casting[school].split(" / ")[0]+" / "+row.oppose[school].join(", "):casting[school]),"Specialist · one extra school spell per unlocked level. School saves +1 and enemy saves −1. Learn +15% in school, −15% outside.");
  if(has("Thief"))note("Backstab · +4 attack and ×"+backstab(classLevel(a,"Thief"))+" base damage on first qualifying hit","Thieves’ cant · light armor and no shield");
  if(has("Bard")){
   const l=classLevel(a,"Bard");
-  note("Influence reactions · inspire allies for "+l+" rounds within "+l*10+" ft · countersong once per encounter (save vs spell)");
-  check("Bard lore",Math.min(100,l*5));
+  if(!lacks("song")){
+   note("Influence reactions · inspire allies for "+l+" rounds within "+l*10+" ft · countersong once per encounter (save vs spell)");
+   check("Bard lore",Math.min(100,l*5));
+  }
  }
  if((has("Thief")||has("Bard"))&&classLevel(a,"rogue")>=10)check("Read scroll without mishap",has("Bard")?85:75);
  for(const g of grantRows(a))daily.push({key:g.id,label:g.name+" · "+g.hint,used:g.spent,grant:true});
@@ -213,7 +216,7 @@ export function features(a){
   base.forEach((v,i)=>{
    if(v==null)return;
    const points=budget?(t["p"+i]??0):0;spent+=points;
-   const raceMod=racial[race]?.[i]??0,dexMod=dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0,armorMod=armorMods[armor]?.[i]??0,step=skillKit.steps?.[i]??0;
+   const raceMod=racial[race]?.[i]??0,dexMod=dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0,armorMod=armorMods[armor]?.[i]??0,step=(skillKit.steps?.[i]??0)+(skillKit.name?skillPercent(a,i):0);
    const value=v+points+raceMod+dexMod+armorMod+step;
    const blocked=skillKit.without.includes("stealth")?"Not part of this kit":thief&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":thief&&i===7&&skillLevel<4?"Requires Thief level 4":"";
    const detail="Base "+v+" / Points "+points+" / "+race+" "+raceMod+" / DEX "+dexMod+" / "+armor+" "+armorMod+(step?" / Kit "+step:"");
@@ -242,7 +245,7 @@ export function features(a){
   grant(6,thief?99:95,"Gauntlets of Swimming and Climbing",thief?99:95);
   note("Swimming movement 15 underwater / 18 surface. No water breathing.");
  }
- return {fighter:className==="Fighter",psion,maxPSP,raceNotes,raceChecks,notes,checks,daily,turning,turn,turnRules,mayCommand,skills,budget,spent,ranger,thief,bard,druid:has("Druid"),kinds,
+ return {fighter:className==="Fighter",psion,maxPSP,raceNotes,raceChecks,notes,checks,daily,turning,turn,turnRules,mayCommand,skills,budget,spent,ranger,thief,bard,song:bard&&!lacks("song"),druid:has("Druid"),kinds,
   armor:Object.keys(armorMods).filter(k=>k!=="Chain (Bard)"||bard).map(k=>({name:k,selected:armor===k})),
   enemy:kinds.map(k=>({name:k,selected:t.enemy===k})),creature:kinds.map(k=>({name:k,selected:t.creature===k}))};
 }

@@ -1,3 +1,4 @@
+import {animal} from "./core.mjs";
 import {postRoll} from "./chat-cards.mjs";
 // Protections checked while an attack, gaze or energy drain is resolved.
 import {conjuredEffect,undead} from "./conjured.mjs";
@@ -14,11 +15,6 @@ const flag=(e,k)=>e?.getFlag(ns,k);
 let save;
 export const connectWards=saving=>{save=saving};
 
-const animal=b=>{
- const text=b.system.monster?.intelligence||"";
- if(b.type!=="npc"||undead(b))return false;
- return text?/^(?:animal|semi)/i.test(text):["Bird","Mammal","Reptile"].includes(b.system.training.creature)&&score(b,"intelligence")<6;
-};
 const text=b=>[b.name,b.system.identity.race,b.system.training.creature].filter(Boolean).join(" / ");
 export const vegetable=b=>!undead(b)&&/\b(?:plants?|fung(?:us|i)|mold(?:ling|man)?|treant|tree|myconid|shambling mound|quickwood|viper vine|thornslinger|thorny|bloodthorn)\b/i.test(text(b));
 // Living flesh of any kind. Undead, conjured creatures, constructs, elementals and plants are not stopped.
@@ -59,7 +55,7 @@ export async function attackBarred(a,b,melee=true){
  return "";
 }
 // Attacking ends the caster's own concealment.
-export const endsOnAttack=e=>e.active&&["Invisibility","Sanctuary","Invisibility to Animals","Invisibility to Undead"].includes(flag(e,"kind"));
+export const endsOnAttack=e=>e.active&&["Invisibility","Song of Sanction","Sanctuary","Invisibility to Animals","Invisibility to Undead"].includes(flag(e,"kind"));
 export function wraithImmune(a,b,weapon,ammo,natural){
  const form=["Wraithform","Wind Walk"].find(k=>fourthEffect(b,k))??needsMagicWeapon(b);
  if(!form)return "";

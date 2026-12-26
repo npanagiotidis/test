@@ -1,3 +1,4 @@
+import {clearEncounter} from "./kit-rules.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {gearArt} from "./core-art.mjs";
 import {bindLibrary} from "./magic-library.mjs";
@@ -20,7 +21,8 @@ import {onGround} from "./load.mjs";
 export const dayRations={img:gearArt["Day Rations"],name:"Day Rations",type:"equipment",system:{quantity:1,kind:"day-ration",weight:1,price:0}};
 export function restPatch(a){
  const ready=!a.system?.training?.doorRest&&!a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="wounded"&&e.getFlag("adnd2e-native","profile")==="door");
- return {...restRecord(a),"system.training.used":[],"system.training.song":"","system.magic.open":ready,"system.magic.rested":ready};
+ const met=a.system?.training?.kitMarks?.some(v=>v.startsWith("enc:"))?clearEncounter(a):{};
+ return {...restRecord(a),...met,"system.training.used":[],"system.training.song":"","system.magic.open":ready,"system.magic.rested":ready};
 }
 export function roster(actors,users){
  const members=new Map();

@@ -52,6 +52,7 @@ export function castingBlock(a,req,name=""){
  for(const kind of ["Wind Walk","Feeblemind","Insect Plague","Anti-Magic Shell","Tenser's Transformation","Seclusion"]){
   if(a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"kind")===kind))return kind+" prevents spellcasting.";
  }
+ if(a.effects?.some(e=>e.active&&!e.duration?.expired&&e.getFlag?.(ns,"noCasting")===true))return "The mind is too clouded to cast.";
  const water=waterBlock(a,name,req.components);
  if(water)return water;
  if(req.components.includes("V")&&inSilence(a))return "Silence prevents verbal components.";

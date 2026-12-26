@@ -1,3 +1,4 @@
+import {strikeBlock,strikeChance,strikeGuard,burning} from "./kit-rules.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {calling} from "./calling.mjs";
 import {drainWarded,reflectsGaze} from "./spell-wards.mjs";
@@ -90,7 +91,7 @@ export async function resolveBreath(a,targets,schedule,api,index=null){
  if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":Math.max(1,schedule.maximum)});
  for(const b of targets){
   if(hp(b).value<=0)continue;
-  const {damage,bonus:resist}=fireWard(b,p.damageType,rolled,p.damage);
+  const burn=burning(b,p.damageType,p.damage),{damage,bonus}=fireWard(b,p.damageType,rolled+burn,p.damage),resist=bonus-(burn?4:0);
   if(b.hasPlayerOwner&&api.stats){
    const {target,bonus}=api.stats(b,"breath",p.mod+resist);
    requests.push({state:"pending",uuid:b.uuid,name:b.name,category:"Breath",target,bonus,damage,half:true,damageType:p.damageType,monsterBreath:true});
@@ -128,8 +129,11 @@ export async function effectOn(a,targets,row,api){
    if(!reflectsGaze(b,a,row))await effectOn(b,[a],row,api);
    continue;
   }
-  const reason=unaffected(a,b,row);
+  const reason=unaffected(a,b,row)||strikeBlock(a,b,row);
   if(reason){await api.say(b,b.name+" - immune to "+reason);continue}
+  const [kitChance,why]=strikeChance(a,b,row);
+  if(kitChance&&await api.dice(b,"1d100",why+" "+kitChance+"%")<=kitChance){await api.say(b,b.name+" - "+why.toLowerCase());continue}
+  const guard=strikeGuard(a,b,row,cat),saveMod=guard?(row.saveMod??0)+guard:row.saveMod;
   if((row.chance??100)<100&&await api.dice(a,"1d100",row.name+" - "+row.chance+"% chance of "+text)>row.chance)continue;
   if(key==="damage"){
    const armor=byArmor.exec(row.poisonDamage);
@@ -138,12 +142,12 @@ export async function effectOn(a,targets,row,api){
    row={...row,poisonDamage:String(points),onSave:row.onSave==="half"?String(Math.floor(points/2)):row.onSave};
   }
   if(row.allowSave&&b.hasPlayerOwner&&api.stats){
-   const {target,bonus}=api.stats(b,cat,row.saveMod);
+   const {target,bonus}=api.stats(b,cat,saveMod);
    if(!target){await whisper("Missing "+cat+" save for "+b.name+". Resolve "+text+" manually.");continue}
    requests.push({state:"pending",uuid:b.uuid,name:b.name,category:cat,target,bonus,risk:(key==="damage"?row.poisonDamage+" ":"")+text+duration(row),monsterStrike:row});
    continue;
   }
-  const ok=row.allowSave?await api.save(b,cat,row.saveMod):false;
+  const ok=row.allowSave?await api.save(b,cat,saveMod):false;
   if(ok!=null)await applyStrike(a,b,row,ok,api);
  }
  if(requests.length)return publishSaves(a,row.name+" - "+text,requests);

@@ -1,5 +1,7 @@
 import {classLevel} from "./core.mjs";
 import {grantRows,learned} from "./calling.mjs";
+import {kitActions} from "./kit-powers.mjs";
+import {reactionGroups} from "./kit-rules.mjs";
 import {worn} from "./items.mjs";
 import {naturalAttacks,attackWith} from "./natural-attacks.mjs";
 import {warrior,score,abilityView} from "./abilities.mjs";
@@ -50,8 +52,9 @@ export function classActions(a){
  if(f.turning.length)add("turn","Turn undead","fa-cross","Target the undead, or choose a type to roll only");
  if(p.canShape)add("shape","Shapechange","fa-frog","Bird, mammal or reptile",p.form?"Already in animal form":"");
  if(p.form)add("revert","Return to normal form","fa-person",p.form);
- for(const g of grantRows(a))add(g.id,g.name,"fa-hands-praying",g.hint,g.spent?"Used today":"");
- if(f.bard){
+ for(const g of grantRows(a))add(g.id,g.name,"fa-hands-praying",g.hint,g.spent?g.gone:"");
+ for(const p of kitActions(a))add("kit:"+p.id,p.name,p.icon,p.hint,p.off);
+ if(f.song){
   add("power:Inspire attacks","Inspire attacks","fa-guitar","Target your allies");
   add("power:Inspire saves","Inspire saves","fa-shield-heart","Target your allies");
   add("power:Inspire morale","Inspire morale","fa-flag","Target your allies");
@@ -117,11 +120,12 @@ export async function runAction(a,id,adjust=false){
  if(kind==="psionics"){a.sheet.page="Psionics";return a.sheet.render({force:true})}
  if(kind==="stop!")return endPower(a,id.slice(6));
  if(kind==="revert")return actionLocal(a,"revert");
+ if(kind==="kit")return dispatch(a,{name:"Kit power",kit:arg});
  check(!blocked(a)||kind==="roll"&&["shock","survive"].includes(arg),"Unable to act. Check recovery in Combat and active conditions.");
  if(kind==="roll"){
   let form;
   if(arg==="reaction"){
-   form=await ask("NPC reaction",pick("Party approach","data-stance",[["friendly","Friendly"],["indifferent","Indifferent"],["threatening","Threatening"],["hostile","Hostile"]])+numberField("Other bonus","data-social",0),"Roll");
+   form=await ask("NPC reaction",pick("Party approach","data-stance",[["friendly","Friendly"],["indifferent","Indifferent"],["threatening","Threatening"],["hostile","Hostile"]])+(reactionGroups(a).length?pick("Who is met","data-kin",[["","Anyone else"],...reactionGroups(a).map(([n,v])=>[n,n+" "+signed(v)])]):"")+numberField("Other bonus","data-social",0),"Roll");
    if(!form)return;
   }
   return abilityRoll(a,arg,form);

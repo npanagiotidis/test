@@ -1,10 +1,12 @@
 import {postRoll} from "./chat-cards.mjs";
 import {classLevel} from "./core.mjs";
 import {intelligence,score} from "./abilities.mjs";
-import {catalog} from "./gear.mjs";
+import {catalog,baseName,weaponNames,weaponKey} from "./gear.mjs";
+export {weaponNames,weaponKey};
 import {fourthEffect} from "./fourth-circle.mjs";
 import {classGroup} from "./core.mjs";
 import {calling,callingClass,callingLevel,learned,weaponRule} from "./calling.mjs";
+import {checkMod} from "./kit-rules.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
 const budgets={psion:[2,5,4,3,3],warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
@@ -83,7 +85,6 @@ W 3 I -3 Weaponsmithing`.split("\n").map(line=>{
  return {name:words.join(" "),groups,slots:+slots,ability:stats[stat],mod:+mod};
 }).sort((a,b)=>a.name.localeCompare(b.name));
 
-const baseName=name=>name?.replace(/ \((one hand|two hands)\)$/,"");
 const weapons=new Map(catalog.filter(i=>i.type==="weapon").map(i=>[baseName(i.name),i.system]));
 const wizard=["Dagger or dirk","Quarterstaff","Dart","Knife","Sling"];
 const allowed={Psionicist:["Short bow","Hand crossbow","Light crossbow","Dagger or dirk","Knife","Club","Hand or throwing axe","Horseman's mace","Horseman's pick","Scimitar","Spear","Short sword","Warhammer"],
@@ -98,8 +99,6 @@ const related=[
  ["Footman's mace","Horseman's mace","Morning star","Footman's flail","Horseman's flail","Warhammer","Club"],
  ["Military fork","Ranseur","Partisan"],["Scimitar","Bastard sword","Long sword","Broad sword"],["Sling","Staff sling"]
 ];
-export const weaponNames=[...weapons.keys(),"Lasso"].sort();
-export const weaponKey=item=>baseName(item?.system.proficiency||item?.name?.replace(/\s*\+\d+$/,"").trim());
 // A kit or priesthood changes the list of its own class. The vows of a cleric bind every class.
 function legal({classes,row,owner},name){
  if(!weaponNames.includes(name))return false;
@@ -133,12 +132,14 @@ function freeSkills(b){
 }
 const specialist=b=>b.classes.length===1&&(b.classes[0]==="Fighter"||!!b.row.specialize);
 // Keep the first specialty in the original field for existing actors.
+// Some kits specialize once without a slot, and only in certain weapons.
+const gifted=(b,name)=>b.learned.specialize==="free"&&(b.learned.free?.includes(name)??true);
 const specialties=p=>[...new Set([p.specialty,...(p.additionalSpecialties??[])].filter(Boolean))];
 function entries(a,data){
  const b=limits(a),ranger=b.classes.includes("Ranger"),given=freeSkills(b);
  // Psionic skills need a psionic mind. Hypnosis is open to everyone.
  const options=skills.filter(s=>s.groups!=="X"||s.name==="Hypnosis"||b.groups.includes("X")||data.nonweapon.some(v=>v.name===s.name)).map(s=>{
-  const cross=![...s.groups].some(g=>b.groups.includes(g));
+  const cross=![...s.groups].some(g=>b.groups.includes(g))&&!b.learned.oneSlot?.includes(s.name);
   const free=!detailed.test(s.name)&&given.some(g=>g.name===s.name);
   const mod=s.mod+(s.name==="Tracking"?(ranger?Math.floor(classLevel(a,"Ranger")/3):-6):0)+(b.learned.bonus?.[s.name]??0);
   return {...s,free,cross,cost:free?0:s.slots+Number(cross),mod};
@@ -157,8 +158,8 @@ function entries(a,data){
   if(!s)return null;
   return {...s,...v,free:!!v.free,spent:(v.free?0:s.slots+Number(s.cross))+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
  }).filter(Boolean);
- const selected=specialties(data);
- const wpUsed=data.weapons.length+selected.reduce((sum,n,i)=>sum+(!i&&b.learned.specialize==="free"?0:extraCost(n)),0);
+ const selected=specialties(data),gift=selected.find(n=>gifted(b,n));
+ const wpUsed=data.weapons.length+selected.reduce((sum,n)=>sum+(n===gift?0:extraCost(n)),0);
  const nwUsed=known.reduce((n,v)=>n+v.spent,0);
  let wpLeft=b.wp-wpUsed,nwLeft=b.nw-nwUsed;
  // Some kits may pay for one kind of training with the slots of the other.
@@ -167,7 +168,7 @@ function entries(a,data){
  const left=b.bonus-Math.max(0,-wpLeft)-Math.max(0,-nwLeft);
  wpLeft=Math.max(0,wpLeft);nwLeft=Math.max(0,nwLeft);
  const trained=data.weapons.map(name=>({name,legal:legal(b,name),special:selected.includes(name),
-  canSpecialize:specialist(b)&&!selected.includes(name),extra:!selected.length&&b.learned.specialize==="free"?0:extraCost(name)}));
+  canSpecialize:specialist(b)&&!selected.includes(name),extra:!gift&&gifted(b,name)?0:extraCost(name)}));
  const choices=weaponNames.filter(n=>legal(b,n)&&!data.weapons.includes(n));
  return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.learned.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.learned.swap?wpLeft:0),
   invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||selected.length>0&&!a.system.identity.dual&&!specialist(b)};
@@ -210,7 +211,7 @@ export async function rollSkill(a,index,adjustment){
  const v=proficiencyView(a).known.find(o=>o.index===Number(index));
  if(!v?.ability)throw Error("This proficiency has no standard check.");
  const roll=await new Roll("1d20").evaluate();
- const {limit,success}=checkResult(v.target,roll.total,adjustment);
+ const {limit,success}=checkResult(v.target,roll.total,adjustment+checkMod(a,"skill",v.name,game.user?.targets?.first?.()?.actor));
  const label=[v.name,v.detail,v.ability,"≤ "+limit,success?"Success":"Failure"].filter(Boolean).join(" · ");
  return postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(label)});
 }

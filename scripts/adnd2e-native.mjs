@@ -119,7 +119,8 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
         intent:new fields.BooleanField({initial:false}),
         formAttacks:integer(1,{min:1}),formDamage:text("1d6"),
         spentPSP:integer(0,{min:0}),stout:integer(-1),armor:text("Leather"),enemy:text(),creature:text(),summoned:text("No"),
-        used:new fields.ArrayField(text(),{initial:[]}),
+        used:new fields.ArrayField(text(),{initial:[]}),usedLong:new fields.ArrayField(text(),{initial:[]}),
+        kitPlace:text(),kitMarks:new fields.ArrayField(text(),{initial:[]}),
         ...Object.fromEntries(Array.from({length:8},(_,i)=>["p"+i,integer(0,{min:0})]))
       }),
       psionics:new fields.SchemaField({
@@ -142,7 +143,7 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
         prepared: new fields.ArrayField(text(),{initial:[]})
       }),
       identity: new fields.SchemaField({
-        className: text(""), race: text(""), alignment: text(""),kit: text(""), faith: text(""),
+        className: text(""), race: text(""), alignment: text(""),kit: text(""), faith: text(""),kitPicks:new fields.ArrayField(text(),{initial:[]}),
         classItemId: text(""), raceItemId: text(""),
         level: integer(1, { min: 0 }), experience: integer(0), rankApproval:integer(0),
         dual:new fields.BooleanField({initial:false}),hpCarry:integer(),priorDice:text(),priorFixed:integer(),

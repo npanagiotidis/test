@@ -7,7 +7,8 @@ import {requirements,configureCasting} from "./casting.mjs";
 import {areaShapes,compileRule,configureRule,ruleFor,ruleHint} from "./automation.mjs";
 import {restPatch} from "./party.mjs";
 import {classLevel,classGroup} from "./core.mjs";
-import {callingOf,grants,prays,priestClass} from "./calling.mjs";
+import {calling,callingOf,grants,prays,priestClass} from "./calling.mjs";
+import {spellLimit,learnChance} from "./kit-rules.mjs";
 import {castHint} from "./spells.mjs";
 import {automatic,dispatch,sourceSpell} from "./play.mjs";
 import {specialist,innate} from "./traits.mjs";
@@ -26,8 +27,8 @@ const access={
 const schools=["Abjuration","Conjuration","Greater Divination","Enchantment","Illusion","Invocation","Necromancy","Alteration","Lesser Divination"];
 const specs={Abjurer:[0,7,4],Conjurer:[1,2,5],Diviner:[2,1],Enchanter:[3,5,6],Illusionist:[4,6,5,0],Invoker:[5,3,1],Necromancer:[6,4,3],Transmuter:[7,0,6]};
 function schoolChoices(a){
- const [primary,...barred]=specs[specialist(a)]??[];
- return primary===undefined?[]:schools.map((name,i)=>({name,i,barred:barred.includes(i),primary:primary===i}));
+ const [primary,...barred]=specs[specialist(a)]??[],own=calling(a).oppose?.[specialist(a)];
+ return primary===undefined?[]:schools.map((name,i)=>({name,i,barred:own?own.includes(name):barred.includes(i),primary:primary===i}));
 }
 import {catalog} from "./catalog.mjs";
 
@@ -38,6 +39,8 @@ const rows={
 };
 import {tracked} from "./history.mjs";
 import {intelligence,wisdom} from "./abilities.mjs";
+/** Intelligence for wizard spells. A Militant Wizard may study less well. */
+export const studies=a=>a.system.abilities.intelligence.value+a.system.abilities.intelligence.temporary-(spellLimit(a).startsWith("Intelligence")?2:0);
 function capacity(a,kind){
  const {abilities,identity}=a.system;
  const get=k=>abilities[k].value+abilities[k].temporary;
@@ -50,7 +53,7 @@ function capacity(a,kind){
   return path==="Bard"?result.slice(0,intelligence(get("intelligence")).level):result;
  }
  const slots=Array.from(rows[kind][Math.min(classes(a).includes("Druid")&&kind==="priest"?15:20,n)-1]??"",Number);
- if(kind==="wizard")return slots.slice(0,intelligence(get("intelligence")).level);
+ if(kind==="wizard")return slots.slice(0,Math.min(spellLimit(a).startsWith("No spells")?7:9,intelligence(studies(a)).level));
  if(classes(a).includes("Druid")&&n>=15)slots.fill(6);
  const w=get("wisdom");
  const unlocked=slots.slice(0,w>=18?7:w>=17?6:5);
@@ -219,13 +222,13 @@ export async function spellAction(a,cmd,id,damage,school,rear=false,quickCast=nu
   const update=patch=>a.update(Object.fromEntries(Object.entries(patch).map(([k,v])=>["system.magic."+k,v])));
   if(cmd==="learn"||cmd==="rollLearn"){
    if(!levels.some(l=>l.learn.some(e=>e.id===id)))throw Error("Choose a new wizard spell.");
-   const cap=intelligence(a.system.abilities.intelligence.value+a.system.abilities.intelligence.temporary).limit;
+   const cap=intelligence(studies(a)).limit;
    if(game.settings.get("adnd2e-native","intLimit")&&cap!==null&&!m.known.includes(id)&&m.known.filter(k=>spellById(a,k)?.level===spellById(a,id)?.level).length>=cap)throw Error("INT limit reached at this spell level.");
    const known=Array.from(new Set([...m.known,id]));
    const choice=view.choices.find(c=>!c.barred&&String(c.i)===school);
    if(view.spec&&!choice)throw Error("Choose an allowed school.");
    if(cmd==="rollLearn"){
-    const chance=intelligence(a.system.abilities.intelligence.value+a.system.abilities.intelligence.temporary).learn;
+    const chance=learnChance(a,intelligence(studies(a)).learn);
     const target=Math.min(100,Math.max(0,chance+(view.spec?(choice.primary?15:-15):0)));
     const roll=await new Roll("1d100").evaluate();
     await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:foundry.utils.escapeHTML(spellById(a,id).name+" · Learn ≤ "+target+"% · "+(roll.total<=target?"Learned":"Failed"))});

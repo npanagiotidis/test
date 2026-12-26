@@ -2,6 +2,7 @@ import {postRoll} from "./chat-cards.mjs";
 import {bound} from "./magic-items.mjs";
 import {deal} from "./damage.mjs";
 import {battlefield,provokeAction} from "./battlefield.mjs";
+import {ambidextrous,calledPenalty,flourish} from "./kit-rules.mjs";
 import {score,physical,dexterity,defense} from "./abilities.mjs";
 import {parryBonus,worn,effectiveSpeed,equipmentAC,validDamage} from "./items.mjs";
 import {relocate} from "./load.mjs";
@@ -46,6 +47,7 @@ export function calledLocation(b,region){
  return loc;
 }
 export function dualMods(a){
+ if(ambidextrous(a))return [0,-2];
  const light=worn(a,"armor")?.system.category??"None";
  if(a.system.identity.className.split("/").includes("Ranger")&&["None","Leather","Padded / studded","Elven chain"].includes(light))return [0,0];
  const bonus=dexterity(score(a,"dexterity")).reaction;
@@ -116,7 +118,7 @@ export async function resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,
   return tell("AC -"+parryBonus(a)+" for the round. No movement, attacks or casting.");
  }
  const normal={...x,projectile:false,enchanted:false,mode:"",weapon:"Melee"};
- if(k==="called")return hit({...x,bonus:x.bonus-4},null,label,calledLocation(b,x.region));
+ if(k==="called")return hit({...x,bonus:x.bonus+calledPenalty(a)},null,label,calledLocation(b,x.region));
  if(k==="dual"){
   check(!schedule.combat||!schedule.used,"Declare two weapons on your first attack.");
   const off=a.items.get(x.offhand),[main,second]=dualMods(a);
@@ -134,6 +136,14 @@ export async function resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,
  for(const e of a.effects.filter(e=>e.active&&e.getFlag(ns,"kind")==="Invisibility"))await e.delete();
  if(k==="disarm"){
   const foe=worn(b,"weapon");
+  if(flourish(a,w)){
+   const l=await contestRoll(a,label+" with the weapon of choice",need(a,equipmentAC(b,true,field),w,x.bonus+field.hit-4));
+   if(l.n===1)await resolveFumble(a,w,false);
+   if(!l.ok||await intercept(b,true,{},a))return tell("Weapon retained");
+   if(bound(foe))return tell("Weapon stays bound");
+   await relocate(b,foe.id,"ground");
+   return tell(foe.name+" flies "+await dice(a,"2d6","Distance in feet")+" ft away");
+  }
   const l=await contestRoll(a,label,need(a,w.system.twoHands?4:0,w,x.bonus+field.hit));
   if(l.n===1)await resolveFumble(a,w,false);
   const r=await contestRoll(b,"Resist disarm",need(b,foe.system.twoHands?8:4,foe));

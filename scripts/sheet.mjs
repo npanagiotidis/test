@@ -47,6 +47,8 @@ import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {visionEffect,rollLineage,features,activate} from "./traits.mjs";
 import {magicView,spellAction,preparedSpell,trimDrainedSpells} from "./magic.mjs";
 import {allClasses,calling,kitChoices,faithChoices,learned,totals} from "./calling.mjs";
+import {pickRows,pickPatch,placeRow,checkMod,checkPercent,kitSave,reactionBonus,reactionShift,reactionGroups,surpriseMods,signed} from "./kit-rules.mjs";
+import {kitActions} from "./kit-powers.mjs";
 import {stats,saves,alignments,races,raceIssue,options,progression,ancestry} from "./core.mjs";
 const {api,sheets}=foundry.applications;
 const warn=msg=>ui.notifications.warn(msg);
@@ -70,23 +72,25 @@ export async function abilityRoll(a,cmd,root){
  if(cmd==="reaction"){
   const stance=root.querySelector("[data-stance]").value;
   const bonus=view.cha.reaction+a.system.training.reaction+(learned(a).reaction??0)+Number(root.querySelector("[data-social]").value);
-  const roll=await die("2d10 - ("+bonus+")");
-  return post(a,roll,"Reaction · "+stance+" · "+reaction(roll.total,stance));
+  const met=await reactionBonus(a,root.querySelector("[data-kin]")?.value??"",async f=>(await die(f)).total);
+  const roll=await die("2d10 - ("+(bonus+met.bonus)+")"),shift=reactionShift(a,roll.total),total=roll.total+shift;
+  return post(a,roll,"Reaction · "+stance+(met.note?" · "+met.note:"")+(shift?" · Barbarian "+signed(-shift)+", counts as "+total:"")+" · "+reaction(total,stance));
  }
  if(cmd==="surprised"){
-  const roll=await die("1d10 + ("+view.dex.reaction+")");
+  const roll=await die("1d10 + ("+(view.dex.reaction+surpriseMods(a).own)+")");
   return post(a,roll,"DEX · "+(roll.total<=3?"Surprised":"Not surprised"));
  }
- const [label,target,faces]={
+ const [label,base,faces]={
   doors:["Open doors",view.str.doors,20],locked:["Locked doors",view.str.locked,20],bars:["Bend bars / lift gates",view.str.bars,100],
   shock:["System Shock",view.con.shock,100],survive:["Resurrection Survival",view.con.survival,100]
  }[cmd];
- if(!target)throw Error("No chance at this score.");
+ if(!base)throw Error("No chance at this score.");
+ const target=base+(faces===20?checkMod(a,"ability","strength"):checkPercent(a));
  const roll=await die("1d"+faces);
  await post(a,roll,label+" ≤ "+target+" · "+(roll.total<=target?"Success":"Failure"));
 }
 export async function abilityCheck(a,key){
- const goal=score(a,key),roll=await die("1d20");
+ const goal=score(a,key)+checkMod(a,"ability",key),roll=await die("1d20");
  await post(a,roll,key+" ≤ "+goal+(roll.total<=goal?" • Success":" • Failure"));
 }
 async function post(a,roll,label,card){
@@ -100,7 +104,7 @@ function portraitPatch(a,img){
 async function die(formula){return new Roll(formula).evaluate()}
 export function saveBonus(a,k){
  const row=calling(a);
- return raceSave(a,k)+(row.save??0)+(k==="spell"?row.magicSave??0:k==="poison"?row.poison??0:0);
+ return raceSave(a,k)+kitSave(a,k)+(row.save??0)+(k==="spell"?row.magicSave??0:k==="poison"?row.poison??0:0);
 }
 function raceSave(a,k){
  const {race:profile,className}=a.system.identity;
@@ -140,7 +144,9 @@ export function callingPatch(a,key,value){
  const pick=value&&(isKit?kitChoices:faithChoices)(...callingArgs(a)).find(c=>c.key===value);
  if(value&&!pick)throw Error("Choose an option for this class.");
  if(pick?.issue&&!game.user.isGM)throw Error("Requires "+pick.issue);
- return {"system.identity.kit":isKit?value:"","system.identity.faith":isKit?"":value};
+ // A new kit starts without the choices of the old one.
+ const {kitPicks}=a.system.identity,{kitPlace}=a.system.training,keep=isKit&&value===kit||!kitPicks?.length&&!kitPlace;
+ return {"system.identity.kit":isKit?value:"","system.identity.faith":isKit?"":value,...(keep?{}:{"system.identity.kitPicks":[],"system.training.kitPlace":""})};
 }
 /** Kits and priesthoods the sheet offers. */
 export function callingLists(a){
@@ -172,6 +178,8 @@ async function choose(a,key,value){
   changes["system.identity.rankApproval"]=0;
   changes["system.identity.kit"]="";
   changes["system.identity.faith"]="";
+  changes["system.identity.kitPicks"]=[];
+  changes["system.training.kitPlace"]="";
   changes["system.magic.prepared"]=[];
   changes["system.magic.open"]=false;
   changes["system.magic.rested"]=false;
@@ -201,6 +209,11 @@ async function choose(a,key,value){
  }
  try{await a.update(changes)}catch(err){await added?.delete();throw err}
  if(key==="identity.race"&&prior?.type==="race")await prior.delete();
+}
+/** Choices, circumstances and powers of the kit for the Abilities page. */
+export function kitView(a){
+ const picks=pickRows(a,game.user.isGM),place=placeRow(a),actions=kitActions(a);
+ return picks.length||place||actions.length?{name:calling(a).name,picks,place,actions}:null;
 }
 export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
  static DEFAULT_OPTIONS={classes:["native-record"],position:{width:940,height:780},window:{resizable:true}};
@@ -236,6 +249,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    aligns:alignments.map(n=>select(n)),
    ...callingLists(a),
    calling:learned(a).title??learned(a).name,
+   kitView:kitView(a),kin:reactionGroups(a).map(([name,n])=>({name,label:name+" "+signed(n)})),
    stats:stats.map(key=>({key,label:key.slice(0,3).toUpperCase(),...base.abilities[key],total:score(a,key)})),
    saves:saves.map((key,i)=>({key,label:saveNames[i],value:base.combat.saves[key],total:s.combat.saves[key],bonus:saveBonus(a,key)})),
    actions:r?.system.actions,traits:r?.system.rules,elf:r?.name==="Elf",
@@ -282,6 +296,12 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    }
    if(el.dataset.strike&&this.isEditable){
     try{await editMonster(this.document,"change",Number(el.dataset.index),el.dataset.strike,el.type==="checkbox"?el.checked:el.type==="number"?el.valueAsNumber:el.value,el.dataset.list)}
+    catch(err){warn(err.message);this.render({force:true})}
+    return;
+   }
+   const pickKey=el.dataset.kitPick;
+   if((pickKey||el.hasAttribute("data-kit-place"))&&this.isEditable){
+    try{await this.document.update(pickKey?pickPatch(this.document,pickKey,el.value,game.user.isGM):{"system.training.kitPlace":el.value})}
     catch(err){warn(err.message);this.render({force:true})}
     return;
    }
@@ -399,6 +419,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
      if(blocked(a)&&!["shock","survive"].includes(arg))return warn("Unable to act.");
      return await abilityRoll(a,arg,root);
     }
+    if(cmd==="kit")return await dispatch(a,{name:"Kit power",kit:arg});
     if(cmd==="itemSaves")return await itemSaves(a);
     if(cmd==="research")return await requestResearch(a,arg);
     if(cmd==="scribe")return await requestScribe(a,arg);

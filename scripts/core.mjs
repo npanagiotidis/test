@@ -145,3 +145,14 @@ export function ancestry(name){
  const actions=r.resistance?["Notice concealed door within 10 ft","Search for secret door","Search for concealed door"].map((label,i)=>({label,formula:"1d6",trait:String(i+1)})):[];
  return {name,type:"race",system:{rules,actions},effects:changes.length?[{name:name+" • Ability adjustments",transfer:true,system:{changes}}]:[]};
 }
+/** An ability score after race and temporary changes. */
+export function score(a,key){
+ const v=a.system.abilities[key];
+ return v?v.value+v.temporary:10;
+}
+/** A living beast without a mind of its own. */
+export const animal=b=>{
+ const text=b.system.monster?.intelligence||"";
+ if(b.type!=="npc"||b.system.training.creature==="Undead")return false;
+ return text?/^(?:animal|semi)/i.test(text):["Bird","Mammal","Reptile"].includes(b.system.training.creature)&&score(b,"intelligence")<6;
+};
