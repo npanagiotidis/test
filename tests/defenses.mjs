@@ -1400,7 +1400,7 @@ console.log("Revival limits, survival, elf eligibility, recovery, caster shock a
   if(!Object.hasOwn(areaShapes,name))continue;
   const id=kind+"."+(n+1)+"."+name.toLowerCase().replace(/[^a-z0-9]+/g,"-");
   play.connect(()=>({kind,name,level:n+1,position:18}),async()=>false);
-  caster.system.magic.prepared=[id];rolls.length=0;if(kind==="priest")rolls.push(100);
+  caster.system.magic.prepared=[id];rolls.length=0;if(kind==="priest")rolls.push(100);rolls.push(2);
   const variant=(spellVariants[name]??eighthChoices[name]??choices[name])?.[0];
   try{await route(caster,{id,template:area,seen:[],...(variant?{variant}:{})},[],name,"pc",play.resolve);cast0++}
   catch(e){assert.fail(id+": "+e.message)}

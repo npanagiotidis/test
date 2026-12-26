@@ -102,7 +102,7 @@ export const areaShapes={
  "Power Word, Kill":["circle",10],Weird:["circle",20],"Mordenkainen's Disjunction":["aura",30],
  "Mass Charm":["square",30],"Power Word, Blind":["circle",15],"Incendiary Cloud":["square",20],
  "Delayed Blast Fireball":["circle",20],"Reverse Gravity":["square",30],"Prismatic Spray":["spray",70,15],Confusion:["square",40],Sunray:["circle",5],"Holy Word":["aura",30],
- Chaos:["square",40],"Animal Growth":["square",20],"Insect Plague":["circle",90],Cloudkill:["line",20,40],
+ Chaos:["square",40],"Death Fog":["square",rank=>Math.floor(Math.sqrt(200*rank)/5)*5],"Animal Growth":["square",20],"Insect Plague":["circle",90],Cloudkill:["line",20,40],
  "Produce Fire":["square",12],"Hold Plant":["square",40],Emotion:["square",20],Fumble:["square",30],"Fire Charm":["circle",15],
  "Call Lightning":["circle",10],"Invisibility, 10' Radius":["circle",10],"Protection From Evil, 10' Radius":["circle",10],
  "Stinking Cloud":["square",20],Scare:["circle",15],Web:["square",20],"Hypnotic Pattern":["square",30],"Hold Person":["square",20],
@@ -149,7 +149,7 @@ export function areaPlan(a,name,rank,template=null,options={}){
  const unit=String(grid.units??"").toLowerCase().trim();
  const scale=({ft:1,"ft.":1,feet:1,foot:1,m:1/0.3048,meters:1/0.3048,yd:3,yards:3})[unit];
  check(scale&&grid.distance>0&&grid.size>0,"Use ft, m or yd scene units, or choose targets manually.");
- const pixels=grid.size/(grid.distance*scale),feet=size||rank*5,width=span||rank;
+ const pixels=grid.size/(grid.distance*scale),feet=(typeof size==="function"?size(rank):size)||rank*5,width=span||rank;
  const pool=canvas.tokens.placeables.filter(t=>t.actor&&t.visible&&(game.user.isGM||!t.document.hidden));
  // One target already chosen is where the caster wants the spell.
  const start=targeted.length===1&&(!directed||targeted[0]!==source)?targeted[0].center:null;

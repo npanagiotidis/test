@@ -11,7 +11,7 @@ export function installEighth(add){
  w("Clone","self","GM tracks growth, duplicate identity and survival.",0,0,record);
  w("Demand","single","Charmed into following the message. GM delivers up to 25 words and checks whether the suggestion is possible.",0,0,{...save,mod:-2});
  w("Glassteel","self","GM marks the treated glass or crystal.",0,0,record);
- w("Incendiary Cloud","many","Fire on rounds 3-5. GM checks the source and removes markers on exit.",4,0,{durationDie:"1d6",damageType:"fire"});
+ w("Incendiary Cloud","many","Fire on rounds 3-5 for all inside. GM checks the source.",4,0,{durationDie:"1d6",damageType:"fire"});
  w("Mass Charm","many","GM checks the 30 ft cube and later resistance.",0,0,{...save,mod:-2,time:8});
  w("Maze","single","Target cannot act in the encounter. GM handles removal and return.");
  w("Mind Blank","one","Blocks mental magic. GM resolves remote observation and exceptional powers.",1,0,{unit:1440});

@@ -1,10 +1,21 @@
-# AD&D 2e Native 1.27.2
+# AD&D 2e Native 1.28.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
 
-### Area spells cast blind, 1.27.2
+### Lasting spell areas, 1.28.0
+
+- **The area stays on the map as long as the spell lasts**, with its own moving look: Web, Entangle, Grease, Stinking Cloud, Cloudkill, Insect Plague, Death Fog, Incendiary Cloud and Mind Fog. Players see it only where the map shows it to them. The GM and the caster's player also see the rounds left. Cast with "Use my targets instead" there is no area, as before.
+- **Whoever enters is caught**, by walking in or through, by being placed there, or when the cloud reaches them. Monsters save at once, players get their button in the chat. Creatures the caster left out are caught only if they step out and come back.
+- **Web:** no save for late arrivals. They stop at the first strands. Strength 13 or more tears through a little each round. One that jumped free but is still there a round later gets stuck in weaker webs. Fire burns the web away, with 2d4 damage to those inside.
+- **Entangle:** save on entering or be held at the edge. Players cannot move a held token, the GM can, and moving it out frees it.
+- **Grease and Stinking Cloud:** save on entering and again each round inside. Nausea lasts 1d4+1 rounds after leaving.
+- **Cloudkill** drifts 10 ft per round away from the caster. Its poison, like Insect Plague, Death Fog and Incendiary Cloud, works only while a creature is inside. Fire burns Death Fog away.
+- **Ending it early:** the caster ends the spell on the Magic page, Dispel Magic on a creature inside also works on the area, and the GM has the button "Lasting spell areas" among the token controls. Undo takes the area away or brings it back.
+- Death Fog now has a template: two 10-foot cubes per level, 10 ft high.
+
+### Area spells cast blind in 1.27.2
 
 - **A player can cast an area spell where they see nobody**, for example into darkness. The panel says only that they see nobody there. It never shows that someone unseen is in the area.
 - **The spell still strikes whoever is there**, also beside creatures the player does see. Wands and staves do the same. In combat, unseen creatures are those in the area when the spell goes off.

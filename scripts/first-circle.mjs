@@ -45,7 +45,7 @@ w("Erase","self","GM checks the writing, magical protections and chance of erasu
 w("Feather Fall","many","Reduces falling speed. Check combined weight with the GM.",0,1);
 w("Friends","self","Temporary Charisma increase. GM determines reactions.",0,1,{durationDie:"1d4"});
 w("Gaze Reflection","self","Turns a monster's gaze back on it. Passive gazes such as a medusa's are not reflected.",2,1);
-w("Grease","many","Initial save or fall prone. GM handles later checks and greased objects.",3,1,save);
+w("Grease","many","Save or fall prone, on entering and each round inside. GM handles greased objects.",3,1,save);
 w("Hold Portal","self","Bar a door or opening. GM checks attempts to force it.",0,1);
 w("Hypnotism","many","Up to 1d6 listeners in selection order. GM checks language and suggestion.",1,1,save);
 w("Jump","one","Record enhanced jumps. GM checks distance and landing.",0,1);
@@ -73,7 +73,7 @@ p("Detect Evil","self","Lists undead and strongly evil creatures in range to the
 p("Detect Poison","self","GM checks the examined creature or object for poison.",10);
 p("Detect Snares & Pits","self","GM reveals eligible hazards along the search path.",10,1);
 p("Endure Heat/Endure Cold","one","Choose heat or cold. Natural extremes do no harm. The first magical fire or cold loses up to 10 damage and ends the spell.",1440);
-p("Entangle","many","Target vegetation. Failed save stops movement. Success allows escape at 10 ft per round.",10,0,save);
+p("Entangle","many","Needs vegetation. Failed save stops movement, also for those who enter later. Success allows escape at 10 ft per round.",10,0,save);
 p("Invisibility to Animals","many","Ordinary animals cannot attack the recipients. Attacking ends it for that creature.",10,1);
 p("Invisibility to Undead","one","Undead up to 4 HD cannot attack the recipient, stronger ones must save. Attacking ends it. GM ends it on hostile spells.",6);
 p("Light","one","Illuminate a willing bearer for 20 feet.",60,10,{time:4});

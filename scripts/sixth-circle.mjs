@@ -11,7 +11,7 @@ export function installSixth(add){
  w("Chain Lightning","many","Choose in arc order. One fewer die per jump, save for half.",0,0,{mode:"damage",damageType:"lightning",value:"@leveld6",cap:12,save:"half"});
  w("Contingency","self","GM records the companion spell and resolves the trigger.",0,1,{unit:1440});
  w("Control Weather","self","GM checks climate and changes weather after the onset delay.",0,0,{durationDie:"4d6",durationScale:60});
- w("Death Fog","many","Acid damage 1, 2, 4, then 8 per round. Remove markers on exit or dispersal.",0,1,{durationDie:"1d4"});
+ w("Death Fog","many","Acid damage 1, 2, 4, then 8 per round inside. Movement 1 ft per point. Fire burns it away.",0,1,{durationDie:"1d4"});
  w("Death Spell","many","GM verifies planar origin and excludes lycanthropes before confirming. No ordinary revival.",0,0,record);
  w("Demi-Shadow Magic","self","GM selects the simulated attack and resolves disbelief.",0,0,record);
  w("Disintegrate","single","Living target. Failed save marks death. GM handles remains, terrain and items.",0,0,save);
