@@ -1,7 +1,7 @@
 import {postRoll} from "./chat-cards.mjs";
 import {fleshArmor} from "./psionic-guards.mjs";
 import {calling} from "./calling.mjs";
-import {kitAC,ownBolts} from "./kit-rules.mjs";
+import {bladeAC,kitAC,ownBolts} from "./kit-rules.mjs";
 import {styleAC} from "./elven-style.mjs";
 import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
 import {weaponBoost} from "./weapon-powers.mjs";
@@ -139,8 +139,10 @@ export function parryBonus(a){
 export function equipmentAC(a,includeDex=true,opts={}){
  const dex=includeDex?defense(a):0;
  const item=worn(a,"armor");
- const tech=globalThis.game?.combat?.started?plan(findMember(a))?.x?.technique:null;
- const base=a.system.combat.armorClass-(tech==="parry"?parryBonus(a):0)-kitAC(a)-styleAC(a,opts);
+ const now=globalThis.game?.combat?.started?plan(findMember(a))?.x:null,tech=now?.technique;
+ // The defenses of a Bladesinger and of the fighting style do not add up. The better one counts.
+ const blade=Math.max(styleAC(a,opts),bladeAC(a,{rear:opts.rear,projectile:opts.projectile,casting:!!now?.id&&!now.scroll}));
+ const base=a.system.combat.armorClass-(tech==="parry"?parryBonus(a):0)-kitAC(a)-blade;
  if(a.system.training.transformed)return base+dex;
  const shield=worn(a,"shield"),weapon=worn(a,"weapon");
  const bonus=tech==="shield"||!shield||a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Otto's Irresistible Dance")||opts.rear||opts.ignoreShield||weapon&&conflict(shield,weapon)?0:

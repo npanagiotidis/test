@@ -1,8 +1,7 @@
 // Buttons for the kits of the race handbooks. kit-powers.mjs lends its tools and runs them.
 import {score} from "./abilities.mjs";
-import {worn} from "./items.mjs";
 import {proficiencyView} from "./proficiencies.mjs";
-import {kitKey,kitEffect,berserk,wonInitiative,marked,metNow,foeMark,encounterMark,checkMod,pick,placeOf} from "./kit-rules.mjs";
+import {kitKey,kitEffect,berserk,wonInitiative,marked,metNow,foeMark,encounterMark,checkMod,placeOf} from "./kit-rules.mjs";
 export function racePowers({api,need,add,hd,hp,fighting,early,drop,give,secret,plural,test,percent,stands,influence,start,psychedFor,endRage,hush}){
  // The killing rage of Battleragers and Vindicators
  async function killingRage(a){
@@ -76,12 +75,6 @@ export function racePowers({api,need,add,hd,hp,fighting,early,drop,give,secret,p
    if(x.variant==="Find")return percent(a,goal,"Find a magical trap",true);
    if(!(await percent(a,goal,"Disarm a magical trap")).ok)return;
    return api().say(a,"The trap is harmless for "+plural(await api().dice(a,"1d4"+(l>=3?"+"+Math.floor(l/3):""),"Disarmed - rounds"),"round")+".");
-  }}],
-  "Elf:Bladesinger":[{id:"song",name:"Sing the blade",icon:"fa-wand-magic-sparkles",hint:"No attack this round, only casting (+2 casting time): AC better by half your level and 1 against blows from the front",targets:"self",check:({a})=>need(pick(a,"weapon")&&worn(a,"weapon"),"Hold your chosen weapon. It is chosen in the Character Builder or on the Abilities page."),run:async({a,l,schedule})=>{
-   await noAttack(a,schedule);
-   const n=Math.floor(l/2)+1;
-   await give(a,a,"Bladesong",[add("combat.armorClass",-n)],1,"sword");
-   return api().say(a,a.name+" weaves the blade and a spell together: AC "+n+" better this round against melee attacks from the front. Casting time +2.");
   }}],
   "Elf:War Wizard":[{id:"plan",name:"Battle plan",icon:"fa-chess-knight",hint:"You surveyed the ground. Target the allies at the meeting: an Intelligence check gives +1 to hit for the battle.",uses:[1,"encounter"],targets:"many",options:["Simple plan","Difficult plan (-2)","Very difficult plan (-4)"],check:()=>need(early(),"Plan before the battle."),run:async({a,targets,x})=>{
    const mod=Number(/-\d/.exec(x.variant)?.[0]??0),won=[];

@@ -3,7 +3,7 @@
 import {classGroup} from "./core.mjs";
 import {catalog,baseName,weaponKey} from "./gear.mjs";
 import {broken} from "./durability.mjs";
-import {kitKey,kitEffect,pick} from "./kit-rules.mjs";
+import {kitKey} from "./kit-rules.mjs";
 const ns="adnd2e-native";
 export const stances=["Defense","Attack","Attack and parry"];
 const fit=new Set(catalog.filter(i=>i.type==="weapon"&&["Melee","Long sword","Short sword"].includes(i.system.category)&&["S","M"].includes(i.system.size)&&!i.system.twoHands).map(i=>baseName(i.name)));
@@ -26,9 +26,9 @@ export function singing(a){
  const held=[...(a.items??[])].filter(i=>i.system.equipped&&!i.system.ground&&!i.system.bag&&i.system.quantity!==0&&!broken(i));
  return held.some(i=>i.type==="weapon"&&!i.system.twoHands&&weaponKey(i)===training(a).bladesong)&&!held.some(i=>i.type==="armor"&&i.system.shield);
 }
-/** How much the style improves the Armor Class. It does not help from behind, nor together with a Bladesinger's song. */
+/** How much the style improves the Armor Class. It does not help from behind. */
 export function styleAC(a,{rear=false}={}){
- return !rear&&stanceOf(a)==="Defense"&&singing(a)&&!kitEffect(a,"Bladesong")?1+Number(!!training(a).bladesongAC):0;
+ return !rear&&stanceOf(a)==="Defense"&&singing(a)?1+Number(!!training(a).bladesongAC):0;
 }
 /** The bonus to hit with the weapon of the style. */
 export function styleHit(a,gear,projectile=false){

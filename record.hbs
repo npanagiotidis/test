@@ -371,7 +371,7 @@
 {{#if play.form}}<span>{{play.form}} · AC {{s.combat.armorClass}} · MV {{s.resources.movement}} · {{s.training.formAttacks}} attacks</span><button type="button" data-cmd="local" data-arg="formDamage">Roll {{s.training.formDamage}}</button><button type="button" data-cmd="local" data-arg="revert">Return to normal</button>{{/if}}
 {{#if play.quiet}}<label>Approach<select data-play="approach"><option value="0">Normal</option><option value="4">Quiet · eligible group</option><option value="2">Quiet · opening a door</option></select></label><button type="button" data-cmd="local" data-arg="surprise">Opponent surprise</button>{{/if}}
 </div>
-{{#if kitView}}<h2>{{kitView.name}}</h2>
+{{#if kitView}}<h2>{{kitView.name}}</h2>{{#if kitView.note}}<p>{{kitView.note}}</p>{{/if}}
 {{#if kitView.actions.length}}<div class="powers">
 {{#each kitView.actions}}<button type="button" data-cmd="kit" data-arg="{{id}}" title="{{#if off}}{{off}}{{else}}{{hint}}{{/if}}" {{#if off}}disabled{{/if}}><i class="fa-solid {{icon}}"></i> {{name}}{{#if off}} &middot; {{off}}{{/if}}</button>{{/each}}
 </div>{{/if}}

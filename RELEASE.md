@@ -1,6 +1,14 @@
-## AD&D 2nd Edition Native 1.23.0
+## AD&D 2nd Edition Native 1.23.1
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Bladesinger's defense fixed in 1.23.1
+
+- **Armor Class.** A Bladesinger with the chosen weapon in hand and no shield now has an AC better by 1 and by 1 more for every two levels, against melee attacks from the front. It counts by itself and shows in the AC on the sheet. Before, it needed the "Sing the blade" button every round, so the button is gone.
+- **The book's stricter rule.** The Complete Book of Elves gives this bonus only while the Bladesinger casts a spell. To play it that way, turn on "Bladesinger - Defend only while casting" in the system settings. The bonus then counts in rounds when a spell is declared.
+- **Casting with the blade in hand** makes wizard spells take 2 longer, by itself.
+- **With the bladesong style** the two defenses do not add up. The better one counts. The style's own defense also helps against missiles.
+- The Abilities page says whether the blade defends you now, and by how much. If only one suitable weapon is trained, it counts as the chosen one.
 
 ### Kit choices in the Character Builder and the elven way of fighting in 1.23.0
 
@@ -404,6 +412,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.23.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.23.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

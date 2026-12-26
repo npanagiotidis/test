@@ -251,6 +251,7 @@ export async function react(msg,resolve){
 export function registerBattlefield(resolve){
  const option=(id,name,hint,value=false)=>game.settings.register(ns,id,{name,hint,config:true,scope:"world",type:Boolean,default:value});
  option("battlefield","Advanced battlefield","Measure weapon reach, range and elevation. Enable to use the other battlefield options.");
+ option("singerCasting","Bladesinger - Defend only while casting","Complete Book of Elves, page 89. On: the AC bonus of half the level and 1 counts only in rounds when the Bladesinger casts a spell. Off: it counts whenever the chosen weapon is in hand.");
  option("tokenFacing","Battlefield - Token facing","Use token rotation (0 faces down) for flank and rear bonuses. Shield on left.");
  option("meleeFire","Battlefield - Friendly fire","Randomize shots into engaged groups by size. Set opposite token dispositions. Called shots keep their target.");
  option("opportunities","Battlefield - Attacks of opportunity","Prompt the active GM for reactions to movement, missile fire and grapples.",true);
