@@ -1,8 +1,17 @@
-# AD&D 2e Native 1.25.0
+# AD&D 2e Native 1.25.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Calling for help in 1.25.1
+
+The powers of all 42 priesthoods were played through in a live Foundry 14, in and out of combat. They work. These points were corrected:
+
+- **The right creature first.** Conjure Elemental, Aerial Servant, Summon Spectator and Minor Death open with the fitting creature already chosen. It comes straight from the monster compendium, so you no longer have to import it first. The greater and elder elementals come with their 12 and 16 Hit Dice, hit points and THAC0. When nothing fits, the list starts empty, so that nobody is summoned by accident.
+- **How long it stays** is filled in for the aerial servant (one day per level) and the minor death (10 rounds). You can change it.
+- **Dispel Good** no longer spends its use when the target is not good.
+- **Blacklight** no longer leaves an old marker on the target each round.
 
 ### Powers of every priesthood in 1.25.0
 

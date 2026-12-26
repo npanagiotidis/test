@@ -1,5 +1,6 @@
 import {leading} from "./station.mjs";
 import {queue} from "./queue.mjs";
+import {progression} from "./core.mjs";
 const ns="adnd2e-native",key="companionRoster";
 const labels={undead:"Animated dead",summon:"Summon",familiar:"Familiar",animal:"Animal companion"};
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -66,20 +67,43 @@ function position(src,proto,extra=[]){
  }
  throw Error("No free space near the summoner.");
 }
-export async function planCompanion(a,kind,title=labels[kind],rank=1,tradition="wizard"){
+// The bestiary holds each elemental once. The larger ones have more Hit Dice and hit better: 8, 12 and 16 Hit Dice.
+const elements={Air:"Air/Earth, Air",Earth:"Air/Earth, Earth",Fire:"Fire/Water, Fire",Water:"Fire/Water, Water"};
+const aim={Water:{12:9,16:7}},strong={12:9,16:5};
+const elementOf=name=>Object.keys(elements).find(k=>name==="Elemental, "+elements[k]);
+/** What to look for when an elemental is called. Without a kind, any of the four. */
+export const elementalHelp=(kind="",hd=8)=>({hd,find:name=>{const k=elementOf(name);return !!k&&(!kind||k===kind)}});
+function enlarge(data,name,hd){
+ const kind=elementOf(name);
+ if(!kind||!(hd>8))return;
+ const s=data.system,hp=Math.floor(hd*4.5);
+ s.training.hd=hd;s.identity.level=hd;
+ s.combat.thac0=(aim[kind]??strong)[hd];
+ s.combat.saves=progression("Fighter",hd).saves;
+ s.resources.hitPoints={...s.resources.hitPoints,value:hp,max:hp};
+}
+/** `help` names what fits: `find` tests a name, `hd` the size of an elemental, `rounds` how long it stays. */
+export async function planCompanion(a,kind,title=labels[kind],rank=1,tradition="wizard",help=null){
  check(gm()&&Object.hasOwn(labels,kind),"Active GM required.");
  const src=anchor(a);
  if(kind==="familiar")check(!roster().some(r=>r.owner===a.uuid&&r.kind===kind),"Release the existing familiar first.");
  const choices=game.actors.filter(b=>b.type==="npc"&&(kind!=="undead"||b.system.training.creature==="Undead")&&!b.getFlag(ns,"partyVault")&&!b.getFlag(ns,"bond")&&b.system.resources.hitPoints.max>0&&b.system.resources.hitPoints.value>0).sort((a,b)=>a.name.localeCompare(b.name));
- check(choices.length,kind==="undead"?"Import a skeleton or zombie NPC marked Undead with HP first.":"Create or import a living NPC with HP into Actors first.");
- const options=choices.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+' (HD '+esc(b.system.training.hd)+')</option>').join("");
- const combat=game.combat?.started&&game.combat.scene?.id===src.parent.id?game.combat:null;
  const animals=title==="Conjure Animals",elemental=["Conjure Elemental","Conjure Fire Elemental","Conjure Earth Elemental"].includes(title);
+ help??=elemental?elementalHelp(title.match(/Fire|Earth/)?.[0]):{};
+ // What fits comes first: from the world, then from the bestiary.
+ const fits=b=>!!help.find?.(b.name),pack=help.find&&game.packs?.get("world.adnd2e-monsters");
+ const bestiary=pack?Array.from(pack.index).filter(fits).sort((a,b)=>a.name.localeCompare(b.name)):[];
+ const size=b=>elementOf(b.name)?help.hd??8:0;
+ check(choices.length||bestiary.length,kind==="undead"?"Import a skeleton or zombie NPC marked Undead with HP first.":"Create or import a living NPC with HP into Actors first.");
+ const option=b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+' (HD '+esc(b.system.training.hd)+')</option>',own=choices.filter(fits);
+ const first=own.map(option).join("")+bestiary.map(b=>'<option value="pack:'+esc(b._id)+'">'+esc(b.name)+(size(b)?' (HD '+size(b)+')':'')+' - bestiary</option>').join("");
+ const options=first?'<optgroup label="Suggested">'+first+'</optgroup><optgroup label="In this world">'+choices.filter(b=>!fits(b)).map(option).join("")+'</optgroup>':'<option value="">Choose a creature</option>'+choices.map(option).join("");
+ const combat=game.combat?.started&&game.combat.scene?.id===src.parent.id?game.combat:null;
  const duration=animals?(tradition==="wizard"?rank:2*rank):elemental?10*rank:0;
- const html=(animals?'<p>Choose mammals within '+rank+' HD. Only check random if the GM determined the type randomly.</p><label><input type="checkbox" name="randomType"> Random type (double HD budget)</label>':'')+(elemental?'<p>GM selects one elemental. Check concentration and control. Duration '+10*rank+' rounds.</p>':'')+'<p>'+esc(a.name)+' &middot; '+esc(title)+'</p><label>World NPC<select name="npc">'+options+'</select></label>'+
+ const html=(animals?'<p>Choose mammals within '+rank+' HD. Only check random if the GM determined the type randomly.</p><label><input type="checkbox" name="randomType"> Random type (double HD budget)</label>':'')+(elemental?'<p>GM selects one elemental. Check concentration and control. Duration '+10*rank+' rounds.</p>':'')+'<p>'+esc(a.name)+' &middot; '+esc(title)+'</p><label>Creature<select name="npc">'+options+'</select></label>'+
  '<label>Custom name<input name="nickname" maxlength="60"></label>'+
  (kind==="undead"?'<p>Confirm suitable remains and select a skeleton or zombie. HD budget '+rank+'.</p><label>Creatures<input name="count" type="number" min="1" max="24" value="1" required></label>':'')+
- (kind==="summon"?'<label>Creatures<input name="count" type="number" min="1" max="24" value="1" required></label><label>Duration in rounds<input name="duration" type="number" min="1" max="9999" '+(duration?'value="'+duration+'" readonly':'required')+'></label>':'')+
+ (kind==="summon"?'<label>Creatures<input name="count" type="number" min="1" max="24" value="1" required></label><label>Duration in rounds<input name="duration" type="number" min="1" max="99999" '+(duration?'value="'+duration+'" readonly':(help.rounds?'value="'+help.rounds+'" ':'')+'required')+'></label>':'')+
  '<label><input type="checkbox" name="share"> Give character owners control of the copy, including its items and notes</label>'+
  (combat?'<label><input type="checkbox" name="join"> Add to current combat</label>':'')+
  '<p>Review the NPC before sharing. Check walls and terrain after placement. '+(kind==="summon"?"Temporary copies and their gear disappear when dismissed or expired.":"This copy persists between scenes.")+'</p>';
@@ -87,9 +111,10 @@ export async function planCompanion(a,kind,title=labels[kind],rank=1,tradition="
   const e=btn.form.elements;return {randomType:!!e.randomType?.checked,id:e.npc.value,name:e.nickname.value.trim(),count:e.count?.valueAsNumber??1,rounds:e.duration?.valueAsNumber??0,share:e.share.checked,join:!!e.join?.checked};
  }}});
  check(v,"Cancelled before casting.");
- const base=choices.find(b=>b.id===v.id);
- check(base&&game.actors.get(v.id)===base&&canvas.scene===src.parent&&src.parent.tokens.get(src.id)===src,"Scene or NPC changed.");
- check(Number.isInteger(v.count)&&v.count>=1&&v.count<=24&&Number.isInteger(v.rounds)&&v.rounds<=9999&&(kind==="summon"?v.rounds>=1:(kind==="undead"||v.count===1)&&v.rounds===0),"Check count and duration.");
+ check(v.id,"Choose a creature first.");
+ const packed=bestiary.find(b=>"pack:"+b._id===v.id),base=packed?await pack.getDocument(packed._id):choices.find(b=>b.id===v.id);
+ check(base&&(packed||game.actors.get(v.id)===base)&&canvas.scene===src.parent&&src.parent.tokens.get(src.id)===src,"Scene or NPC changed.");
+ check(Number.isInteger(v.count)&&v.count>=1&&v.count<=24&&Number.isInteger(v.rounds)&&v.rounds<=99999&&(kind==="summon"?v.rounds>=1:(kind==="undead"||v.count===1)&&v.rounds===0),"Check count and duration.");
  if(animals){
   const t=base.system.training;
   check(t.hd>0&&v.count*(t.hd+Math.max(0,t.hdBonus||0)/4)<=rank*(v.randomType?2:1),"Check the total mammal Hit Dice.");
@@ -102,7 +127,7 @@ export async function planCompanion(a,kind,title=labels[kind],rank=1,tradition="
  const places=[];
  if(kind==="undead")check(base.system.training.hd>0&&v.count*base.system.training.hd<=rank,"Check undead HD against caster level.");
  for(let n=0;n<v.count;n++)places.push({...position(src,base.prototypeToken,places),width:base.prototypeToken.width,height:base.prototypeToken.height});
- return {...v,kind,base,src,places,combat};
+ return {...v,kind,base,packed:!!packed,hd:help.hd,src,places,combat};
 }
 async function place(pet,scene,where,join,bond){
  const doc=await pet.getTokenDocument({...where,actorLink:true,name:pet.name,hidden:false,disposition:pet.prototypeToken.disposition??1});
@@ -146,7 +171,7 @@ export async function dismissGroup(group,owner){
  if(list.length)await save(roster().filter(r=>r.group!==group||r.owner!==owner));
 }
 export async function createCompanions(a,p,focus=""){
- check(gm()&&game.actors.get(p.base.id)===p.base&&p.src.parent.tokens.get(p.src.id)===p.src,"Source actor or scene changed.");
+ check(gm()&&(p.packed||game.actors.get(p.base.id)===p.base)&&p.src.parent.tokens.get(p.src.id)===p.src,"Source actor or scene changed.");
  const group=foundry.utils.randomID(),made=[],ownership={default:0};
  if(p.share)for(const u of game.users)if(!u.isGM&&a.testUserPermission(u,"OWNER"))ownership[u.id]=3;
  try{
@@ -154,6 +179,7 @@ export async function createCompanions(a,p,focus=""){
    const bond=foundry.utils.randomID(),data=p.base.toObject();
    for(const k of ["_id","_stats","folder","sort"])delete data[k];
    data.name=(p.name||p.base.name)+(p.count>1?" "+(index+1):"");
+   if(p.packed)enlarge(data,p.base.name,p.hd);
    data.ownership=ownership;data.flags={[ns]:{bond}};
    data.prototypeToken={...data.prototypeToken,name:data.name,actorLink:true,disposition:a.type==="npc"?p.src.disposition??-1:1};
    data.system.training.summoned=p.kind==="summon"?"Yes":"No";

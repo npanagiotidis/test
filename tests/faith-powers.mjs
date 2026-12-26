@@ -124,15 +124,22 @@ await use(helm,"god-mace-of-odo");
 assert.match(powers.kitActions(helm).find(p=>p.id==="god-exaltation").off,/Used today/);
 await assert.rejects(use(helm,"god-exaltation",[foe()]),/Used today/);
 assert.ok(!powers.kitActions(helm).find(p=>p.id==="god-seeking-sword").off);
+// A wrong target costs nothing.
+const bane=priest("Bane");
+await assert.rejects(use(bane,"god-dispel-good",[foe()]),/not good/);
+assert.ok(!powers.kitActions(bane).find(p=>p.id==="god-dispel-good").off);
 const kiss=priest("Kelemvor",10),calls=[];
 await assert.rejects(use(kiss,"god-minor-death"));
 assert.equal(usedLong(kiss,grants(kiss).find(g=>g.own.includes("Minor Death")).cost),0);
 const tool={say:async(a,t)=>{msgs.push({content:t})},dice:async()=>4,save:saving,adjust:play.adjust,interrupt(){},isDead:()=>false,grant:async()=>{},kill:async b=>calls.push(b),include(){},tools:()=>({}),
- plan:async(...v)=>{calls.push(v.slice(1));return {ok:1}},summon:async(a,p)=>calls.push(p)};
+ plan:async(...v)=>{asked.push(v[5]);calls.push(v.slice(1,4));return {ok:1}},summon:async(a,p)=>calls.push(p)};
 const akadi=priest("Akadi",13);
 powers.connectKits(tool);
 await use(akadi,"god-conjure-greater-elemental");
 assert.deepEqual(calls,[["summon","Conjure Elemental",6],{ok:1}]);
+// The right creature is looked for: an air elemental of 12 Hit Dice, nothing else.
+const wants=asked.pop();
+assert.deepEqual([wants.hd,...["Elemental, Air/Earth, Air","Elemental, Air/Earth, Earth","Mayor"].map(wants.find)],[12,true,false,false]);
 assert.match(powers.kitActions(akadi).find(p=>p.id==="god-conjure-greater-elemental").off,/this tenday/);
 game.time.worldTime+=9*86400;assert.ok(powers.kitActions(akadi).find(p=>p.id==="god-conjure-greater-elemental").off);
 game.time.worldTime+=2*86400;assert.ok(!powers.kitActions(akadi).find(p=>p.id==="god-conjure-greater-elemental").off);
