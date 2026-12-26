@@ -1,6 +1,11 @@
-## AD&D 2nd Edition Native 1.20.0
+## AD&D 2nd Edition Native 1.20.1
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Faster repairs in 1.20.1
+
+- **Merchants repair 1 damage point in 30 minutes** of game time: 10 points on chain mail take 5 hours instead of 2 days. The GM can change the minutes per point in each merchant's shop window; 0 repairs at once.
+- Shops already set up in 1.20.0 use 30 minutes, unless they repaired at once. An item left for repair before this update keeps its old time: the GM can press "Finish repair now" on its sheet.
 
 ### Damage points for armor and shields in 1.20.0
 
@@ -8,7 +13,7 @@ Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of
 - **Shields** (body 35, medium 25, small 10, buckler 10) lose 1 point when they stop a blow that would have hit without them.
 - **At 0 the item is ruined.** It no longer protects and cannot be repaired. The chat warns at half and at the last 3 points. Undo gives the point back.
 - **Where to see them:** in the inventory and on the item's sheet, where the GM can change both numbers.
-- **Repairs at merchants.** In an NPC's shop window the GM ticks "Repairs armor and shields" and sets the price and the points repaired per day. The usual price is 1.5% of the ordinary item's price for each point: 10 points on chain mail cost 11.25 gp and take 2 days.
+- **Repairs at merchants.** In an NPC's shop window the GM ticks "Repairs armor and shields" and sets the price and the repair time. The usual price is 1.5% of the ordinary item's price for each point: 10 points on chain mail cost 11.25 gp.
 - **Players** choose "Repair armor" while shopping, or "Repair at a merchant" next to the item, and see the price and the time before they ask. The GM approves. The merchant keeps the item until the game time has passed, then it comes back repaired. The GM can also finish a repair at once from the item's sheet.
 - **Existing worlds:** all armor starts undamaged, and open shops do not repair armor until the GM turns it on. To play without damage points, turn off "Armor & Shield Damage Points" in Game Settings. The older durability setting is now for weapons only.
 - Spells and other damage without an attack roll do not wear armor. Helmets have no damage points yet.
@@ -358,6 +363,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.20.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.20.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.
