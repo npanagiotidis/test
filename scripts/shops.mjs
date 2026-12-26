@@ -1,5 +1,5 @@
 import {postCard} from "./chat-cards.mjs";
-import {wearEnabled,wearOn,condition,conditionPatch,maxPoints,unitName,repairable,repairTerms,days,broken} from "./durability.mjs";
+import {wearEnabled,wearOn,condition,conditionPatch,maxPoints,unitName,repairable,repairTerms,minutesPerPoint,duration,broken} from "./durability.mjs";
 import {queue} from "./queue.mjs";
 import {transferable,moveItem} from "./loot.mjs";
 import {catalog} from "./gear.mjs";
@@ -146,8 +146,8 @@ function repairForm(s){
   (wearOn("armor")?'<label><input type="checkbox" name="armorSmith" '+(s?.armorRate?"checked":"")+'> Repairs armor and shields</label>'+
    '<label>Armor price per damage point (% of the item price)<input type="number" min="0.1" max="100" step="0.1" name="armorRate" required value="'+(s?.armorRate||1.5)+'"></label>':"")+
   (wearOn("weapon")?'<label>Weapon price per lost point (% of the item price, 0 disables)<input type="number" min="0" max="100" step="1" name="smith" required value="'+(s?.smith??0)+'"></label>':"")+
-  '<label>Points repaired per day (0 = at once)<input type="number" min="0" max="1000" step="1" name="pace" required value="'+(s?.pace??(s?.smith?0:5))+'"></label>'+
-  '<small>At 1.5% and 5 points a day, 10 damage points on chain mail (75 gp) cost 11.25 gp and take 2 days.</small></fieldset>';
+  '<label>Minutes of work per point (0 = at once)<input type="number" min="0" max="10080" step="1" name="minutes" required value="'+(s?.armorRate||s?.smith?minutesPerPoint(s):30)+'"></label>'+
+  '<small>At 1.5% and 30 minutes a point, 10 damage points on chain mail (75 gp) cost 11.25 gp and take 5 hours.</small></fieldset>';
 }
 async function manage(a){
  assert(gm()&&merchant(a)&&game.actors.get(a.id)===a,"Use a world NPC without player owners. Active GM only.");
@@ -176,9 +176,9 @@ async function manage(a){
   assert(valid(smith,0,100),"Invalid weapon repair price.");
   const armorRate=form.has("armorRate")?form.has("armorSmith")?Number(form.get("armorRate")):0:s?.armorRate??0;
   assert(Number.isFinite(armorRate)&&armorRate>=0&&armorRate<=100&&(armorRate>0||!form.has("armorSmith")),"Invalid armor repair price.");
-  const pace=form.has("pace")?Number(form.get("pace")):s?.pace??0;
-  assert(valid(pace,0,1000),"Invalid repair time.");
-  await save({id:a.id,name:a.name,smith,armorRate,pace,version:foundry.utils.randomID(),ask,bid,stock,haggle:form.has("haggle")},a.id);
+  const minutes=form.has("minutes")?Number(form.get("minutes")):minutesPerPoint(s);
+  assert(valid(minutes,0,10080),"Invalid repair time.");
+  await save({id:a.id,name:a.name,smith,armorRate,minutes,version:foundry.utils.randomID(),ask,bid,stock,haggle:form.has("haggle")},a.id);
  });
  ui.notifications.info(form.has("open")?"Shop updated.":"Shop closed.");
 }
@@ -222,22 +222,22 @@ function repairQuote(req,user){
  const i=pc.items.get(req.item);
  assert(repairable(i),"This item cannot be repaired now.");
  const t=repairTerms(i,s);
- assert(t&&i.name===req.name&&condition(i)===req.value&&t.cost===req.total&&t.days===(req.days??0),"Item, price or time changed. Ask for a new quote.");
- if(t.days){assert(!game.combat?.started,"Leave items for repair outside combat.");if(i.system.equipped)removable(i)}
+ assert(t&&i.name===req.name&&condition(i)===req.value&&t.cost===req.total&&t.minutes===(req.minutes??0),"Item, price or time changed. Ask for a new quote.");
+ if(t.minutes){assert(!game.combat?.started,"Leave items for repair outside combat.");if(i.system.equipped)removable(i)}
  payment(purse(pc),purse(npc),t.cost);
  return {pc,npc,i,s,...t};
 }
 export async function repair(req,user){
  const q=repairQuote(req,user);
- const summary=q.pc.name+" / "+q.s.name+" / "+q.i.name+" "+state(q.i)+" / "+format(q.cost)+" / "+(q.days?"ready in ":"")+days(q.days);
+ const summary=q.pc.name+" / "+q.s.name+" / "+q.i.name+" "+state(q.i)+" / "+format(q.cost)+" / "+(q.minutes?"ready in ":"")+duration(q.minutes);
  if(!user.isGM&&!await foundry.applications.api.DialogV2.confirm({window:{title:"Approve repair"},content:"<p>"+esc(user.name+" / "+summary)+"</p>",defaultYes:false,rejectClose:false}))return "Repair declined / "+summary;
  return queue(async()=>{
-  const {pc,npc,i,s,cost,days:wait}=repairQuote(req,user);
+  const {pc,npc,i,s,cost,minutes:wait}=repairQuote(req,user);
   assert(i===q.i&&npc===q.npc,"Item or merchant changed.");
   const {wallet,remaining}=await exchange(npc,pc,i,1,cost,async()=>{
    assert(pc.items.get(i.id)===i&&condition(i)===req.value&&repairTerms(i,s)?.cost===cost,"Item changed during payment.");
    if(wait){
-    const until=game.time.worldTime+wait*86400;
+    const until=game.time.worldTime+wait*60;
     await i.update({"system.equipped":false,"system.repairUntil":until,"system.repairBy":s.name});
     assert(i.system.repairUntil===until,"Repair cancelled.");
    }else{
@@ -250,8 +250,8 @@ export async function repair(req,user){
 }
 function sendRepair(a,s,i,t){
  payment(purse(a),{pp:0,gp:0,ep:0,sp:0,cp:0},t.cost);
- const req={pc:a.id,shop:s.id,version:s.version,item:i.id,name:i.name,value:condition(i),total:t.cost,days:t.days,side:"repair"};
- return postCard({whisper:[...new Set([game.users.activeGM.id,game.user.id])],content:esc(a.name+" requested repair / "+i.name+" / "+s.name+" / "+format(t.cost)+" / "+days(t.days)),flags:{[ns]:{tradeRequest:req}}});
+ const req={pc:a.id,shop:s.id,version:s.version,item:i.id,name:i.name,value:condition(i),total:t.cost,minutes:t.minutes,side:"repair"};
+ return postCard({whisper:[...new Set([game.users.activeGM.id,game.user.id])],content:esc(a.name+" requested repair / "+i.name+" / "+s.name+" / "+format(t.cost)+" / "+duration(t.minutes)),flags:{[ns]:{tradeRequest:req}}});
 }
 const keeps="<small>The price is paid when the GM approves. The merchant keeps the item until it is ready, so it gives no protection meanwhile. It comes back by itself when the game time has passed.</small>";
 async function chooseRepair(a,s){
@@ -259,7 +259,7 @@ async function chooseRepair(a,s){
  const rows=a.items.filter(repairable).map(i=>({i,t:terms(i,s)})).filter(r=>r.t);
  assert(rows.length,"Nothing that "+s.name+" can repair. Ruined armor is beyond repair.");
  const form=await prompt(s.name+" / Repair","<strong>Wallet "+format(amount(purse(a)))+'</strong><label>Item<select name="row">'+
-  rows.map(({i,t},n)=>'<option value="'+n+'">'+esc(i.name+" / "+state(i)+" / "+format(t.cost)+" / "+days(t.days))+"</option>").join("")+"</select></label>"+keeps,"Request repair");
+  rows.map(({i,t},n)=>'<option value="'+n+'">'+esc(i.name+" / "+state(i)+" / "+format(t.cost)+" / "+duration(t.minutes))+"</option>").join("")+"</select></label>"+keeps,"Request repair");
  if(!form)return;
  const {i,t}=rows[Number(form.get("row"))];
  return sendRepair(a,s,i,t);
@@ -272,7 +272,7 @@ export async function openRepair(a,id){
  assert(offers.length,"No merchant repairs this. The GM can turn on repairs in a merchant's shop.");
  const rows=offers.map(s=>({s,t:repairTerms(i,s)}));
  const form=await prompt("Repair / "+a.name,"<p>"+esc(i.name+" / "+state(i))+"</p>"+
-  '<label>Merchant, price and time<select name="shop">'+rows.map(({s,t},n)=>'<option value="'+n+'">'+esc(s.name+" / "+format(t.cost)+" / "+days(t.days))+"</option>").join("")+"</select></label>"+keeps,"Request repair");
+  '<label>Merchant, price and time<select name="shop">'+rows.map(({s,t},n)=>'<option value="'+n+'">'+esc(s.name+" / "+format(t.cost)+" / "+duration(t.minutes))+"</option>").join("")+"</select></label>"+keeps,"Request repair");
  if(!form)return;
  const {s,t}=rows[Number(form.get("shop"))];
  return sendRepair(a,s,i,t);

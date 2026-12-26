@@ -1,6 +1,6 @@
 import {postCard} from "./chat-cards.mjs";
 import {catalog} from "./gear.mjs";
-const ns="adnd2e-native",day=86400;
+const ns="adnd2e-native";
 const setting=key=>globalThis.game?.settings?.get?.(ns,key)===true;
 /** Armor and shields count damage points (Complete Fighter's Handbook, page 112). Weapons keep the 10-point house rule. */
 export const wearOn=type=>setting(type==="armor"?"armorDamage":"equipmentWear");
@@ -40,10 +40,16 @@ export const inRepair=i=>i?.system?.repairUntil!=null;
 export const unitName=i=>i.type==="armor"?"damage points":"durability";
 /** Ruined armor is beyond repair. A broken weapon is not. */
 export const repairable=i=>durable(i)&&wearOn(i.type)&&!inRepair(i)&&!i.system.bag&&!i.system.ground&&condition(i)<maxPoints(i)&&!(i.type==="armor"&&broken(i));
-export const days=n=>n===0?"at once":n+(n===1?" day":" days");
+/** Minutes as "at once", "30 min", "5 h" or "1 day 2 h 30 min". */
+export function duration(n){
+ const d=Math.floor(n/1440),h=Math.floor(n%1440/60),m=n%60;
+ return [d&&d+(d===1?" day":" days"),h&&h+" h",m&&m+" min"].filter(Boolean).join(" ")||"at once";
+}
+/** A shop saved in 1.20.0 has points per day instead: 0 stays "at once", the rest take the usual 30 minutes. */
+export const minutesPerPoint=shop=>shop?.minutes??(shop?.pace?30:0);
 function awayText(i){
  if(!inRepair(i))return "";
- return "Being repaired"+(i.system.repairBy?" by "+i.system.repairBy:"")+", ready in "+days(Math.max(1,Math.ceil((i.system.repairUntil-(game.time?.worldTime??0))/day)));
+ return "Being repaired"+(i.system.repairBy?" by "+i.system.repairBy:"")+", ready in "+duration(Math.max(1,Math.ceil((i.system.repairUntil-(game.time?.worldTime??0))/60)));
 }
 export function wearView(i){
  const away=awayText(i);
@@ -77,11 +83,11 @@ export function repairCost(i,rate){
  if(!Number.isSafeInteger(cost)||cost<1)throw Error("Invalid repair cost.");
  return cost;
 }
-/** What a merchant asks for one item: price in copper and time in days. Null when the merchant does not repair it. */
+/** What a merchant asks for one item: price in copper and time in minutes. Null when the merchant does not repair it. */
 export function repairTerms(i,shop){
  const rate=i.type==="armor"?shop?.armorRate:shop?.smith;
  if(!rate||!wearOn(i.type))return null;
- return {cost:repairCost(i,rate),days:shop.pace?Math.ceil((maxPoints(i)-condition(i))/shop.pace):0};
+ return {cost:repairCost(i,rate),minutes:(maxPoints(i)-condition(i))*minutesPerPoint(shop)};
 }
 export async function finishRepair(i){
  if(!inRepair(i)||!game.user.isGM)return;
