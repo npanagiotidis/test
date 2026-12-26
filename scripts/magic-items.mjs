@@ -19,6 +19,9 @@ export const concealed=i=>!!i?.system?.secretId;
 export function removable(i){
  check(!bound(i),"This item is bound. The GM must lift its curse first.");
 }
+// Foundry makes whoever creates a journal its owner, so only the rights of players matter.
+const player=id=>{const u=game.users.get?.(id);return !!u&&!u.isGM};
+const secluded=j=>Object.entries(j.ownership).every(([id,v])=>v<=0||id!=="default"&&!player(id));
 const book=()=>game.journal?.find(j=>j.getFlag(ns,"magicVault")===true);
 const secret=i=>game.user.isGM&&concealed(i)?book()?.getFlag(ns,"entry"+i.system.secretId):null;
 // Hidden loot keeps its original identity in the GM journal, including after release.
@@ -55,7 +58,7 @@ async function liftPermanently(i){
   if(r.hidden?.cursed){
    // A copied item may refer to this same record. Only change this instance.
    const id=foundry.utils.randomID(),j=book();
-   check(Object.values(j.ownership).every(v=>v<=0||v===-1),"Keep the magic journal private.");
+   check(secluded(j),"Keep the magic journal private.");
    await j.setFlag(ns,"entry"+id,{...r,hidden:{...r.hidden,cursed:false}});
    check(j.getFlag(ns,"entry"+id)?.hidden?.cursed===false,"Cannot update GM record.");
    patch["system.secretId"]=id;
@@ -139,7 +142,7 @@ export async function magicJournal(){
  check(active(),"Active GM required.");
  let j=book();
  if(!j)j=await CONFIG.JournalEntry.documentClass.create({name:"Magic items - GM records",ownership:{default:0},flags:{[ns]:{magicVault:true}}},{renderSheet:false});
- check(j&&Object.values(j.ownership).every(v=>v<=0||v===-1),"Keep the magic journal private to GMs.");
+ check(j&&secluded(j),"Keep the magic journal private to GMs.");
  return j;
 }
 export async function recordMagic(i,generated=false){
@@ -257,7 +260,7 @@ function current(a,row){
 }
 function privateBook(){
  const j=book();
- check(j&&Object.values(j.ownership).every(v=>v<=0||v===-1),"Restore the private GM magic journal first.");
+ check(j&&secluded(j),"Restore the private GM magic journal first.");
  return j;
 }
 function blockedReading(a,row){

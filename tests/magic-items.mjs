@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
-import {configure,conceal,identifyItem,magicAction,magicView,registerMagicItems,spend,bound} from "../scripts/magic-items.mjs";
+import {configure,conceal,magicJournal,identifyItem,magicAction,magicView,registerMagicItems,spend,bound} from "../scripts/magic-items.mjs";
 import {inventoryRows,relocate} from "../scripts/load.mjs";
 import {moveItem,transferable} from "../scripts/loot.mjs";
 const gm={id:"g",isGM:true},p={id:"p",active:true},other={id:"o",active:true};
 const messages=[],hooks={};let serial=0;
-globalThis.game={user:gm,users:{activeGM:gm},journal:[]};
+globalThis.game={user:gm,users:{activeGM:gm,get:id=>[gm,p,other].find(u=>u.id===id)},journal:[]};
 globalThis.Hooks={on:(k,f)=>hooks[k]=f};
 globalThis.ui={notifications:{warn:()=>{}}};
 globalThis.foundry={utils:{escapeHTML:s=>s.replaceAll("<","&lt;"),randomID:()=>String(++serial)}};
 globalThis.CONFIG={JournalEntry:{documentClass:{create:async data=>{
  const flags=data.flags["adnd2e-native"];
- const j={...data,getFlag:(_,k)=>flags[k],setFlag:async(_,k,v)=>flags[k]=v};
+ // Foundry adds the GM who creates a journal as its owner.
+ const j={...data,ownership:{...data.ownership,[game.user.id]:3},getFlag:(_,k)=>flags[k],setFlag:async(_,k,v)=>flags[k]=v};
  game.journal.push(j);return j;
 }}}};
 globalThis.ChatMessage={getSpeaker:()=>({}),create:async m=>messages.push(m)};
@@ -28,7 +29,11 @@ const chest=actor("Chest"),a=actor("Scout");
 const [wand]=await chest.createEmbeddedDocuments("Item",[{type:"equipment",name:"Wand of Cold",system:{quantity:1,weight:1,notes:"Keep cold",description:"Rare"}}]);
 const conf={chargeMax:5,charges:4,chargeCost:2,power:"Frost <test>",cursed:true};
 await assert.rejects(configure(wand,{...conf,charges:6}),/charges/);
-await configure(wand,conf);await conceal(wand,"Blue stick");
+await configure(wand,conf);
+// A journal that players may read is refused.
+const journal=await magicJournal();
+for(const open of [{default:2},{default:0,p:2}]){const own=journal.ownership;journal.ownership=open;await assert.rejects(conceal(wand,"Blue stick"),/private/);journal.ownership=own}
+journal.ownership.gone=3;await conceal(wand,"Blue stick");
 assert.equal(game.journal[0].ownership.default,0);
 assert.equal(magicView(wand).trueName,"Wand of Cold");
 assert.doesNotMatch(JSON.stringify(wand.toObject()),/Cold|Frost|Keep cold|Rare/);
