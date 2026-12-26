@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {registerMagicItems,spend,magicAction} from "../scripts/magic-items.mjs";
+import {connectAim} from "../scripts/automation.mjs";
 import {deviceDamage,planDevice} from "../scripts/devices.mjs";
 const gm={id:"gm",isGM:true},pc={id:"player",active:true},hooks={},cards=[],messages=[],flags={};
 const actor=uuid=>({uuid,name:uuid,documentName:"Actor",type:"character",effects:[],system:{
@@ -15,7 +16,7 @@ globalThis.ChatMessage={getSpeaker:()=>({}),create:m=>messages.push(m)};
 globalThis.fromUuid=async id=>id===a.uuid?a:null;
 let accept=false,choice=null;
 globalThis.foundry={utils:{escapeHTML:String},applications:{api:{DialogV2:{
- confirm:async()=>accept,prompt:async opts=>opts.window.title.startsWith("Area")?tokens:choice}}}};
+ confirm:async()=>accept,prompt:async()=>choice}}}};
 globalThis.Roll=class{
  constructor(formula){this.total=formula==="6d6"?16:9;this.dice=[{results:[1,1,2,3,4,5].map(result=>({result}))}]}
  evaluate(){return this}toMessage(){}
@@ -27,6 +28,7 @@ a.items={get:id=>id===i.id?i:null};
 const api={blocked:()=>false,isDead:()=>false,illnessSave:(_,k)=>{assert.equal(k,"rod");return {target:12,bonus:1}},
  adjust:(_,b,n)=>{b.system.resources.hitPoints.value+=n},publishSaves:(_,name,rows)=>cards.push({name,rows})};
 registerMagicItems(api);
+connectAim(()=>({targets:tokens,template:{shape:"circle",length:400,width:100,x:1,y:1,angle:0,mx:1,my:1}}));
 const req=(power,targets=[b.uuid])=>({power,targets,scene:"scene",itemName:i.name});
 const cast=power=>spend(i,gm,i.system.charges,req(power));
 await magicAction(i,"use");assert.equal(i.system.charges,12);
@@ -35,7 +37,8 @@ await assert.rejects(spend(i,gm,12,req("Fireball",["missing"])),/unavailable/);
 await assert.rejects(spend(i,pc,12,req("Fireball")),/approval/);
 game.user=pc;pc.targets=new Set([tokens[0]]);choice={power:"Fireball",area:true};
 await magicAction(i,"use");
-const request=messages.at(-1),msg={author:pc,getFlag:(n,k)=>request.flags[n][k]};
+const request=messages.at(-1);assert.equal(Object.values(request.flags)[0].useMagic.template.shape,"circle");
+const msg={author:pc,getFlag:(n,k)=>request.flags[n][k]};
 game.user=gm;
 const trigger=()=>hooks.createChatMessage(msg,{},pc.id);
 await trigger();assert.equal(i.system.charges,12);

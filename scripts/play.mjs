@@ -45,8 +45,10 @@ import {treatMagic,setBleeding} from "./treatment.mjs";
 import {caption,preview} from "./injuries.mjs";
 import {relocate} from "./load.mjs";
 import {publishSaves,registerSaves} from "./area-saves.mjs";
+import {playSpell,spellFx,sourceOf,cleanTemplate} from "./spell-fx.mjs";
+import spellData from "./spell-data.mjs";
 import {prayedRank} from "./prayed-spells.mjs";
-import {areaTargets,areaShapes,compileRule,configureRule,ruleFor,stunDice} from "./automation.mjs";
+import {areaPlan,areaTargets,areaShapes,rangeFeet,compileRule,configureRule,ruleFor,stunDice} from "./automation.mjs";
 import {sequence,routineChoice,power} from "./monster.mjs";
 import {findMember,unable,movement,plan} from "./tactics.mjs";
 import {conditions,conditionRows,visual,matches,immobile,afraid,immune,afflict,validateCondition} from "./conditions.mjs";
@@ -495,7 +497,16 @@ function identify(a,x){
 export function castGrant(a,arg){
  const [grant,id]=arg.split("@"),spell=grantedSpell(a,{grant,id});
  requireThat(spell,"Granted power unavailable.");
- return dispatch(a,{id,grant},Object.hasOwn(areaShapes,spell.name)&&!game.user.targets.size);
+ return dispatch(a,{id,grant});
+}
+/** The library entry of a spell, with its school and range. */
+const spellFacts=action=>spellData[[action.kind==="ranger"?"priest":action.kind,action.level,action.position].join(".")]??{};
+const colorOf=(name,rule)=>areas[name]?.element??(rule?.mode==="damage"&&rule.damageType!=="magic"?rule.damageType:"")??"";
+// The map tool needs a scene and the caster's token. Without them the targeted creatures count.
+function placeable(a,action){
+ if(!globalThis.canvas?.ready||!canvas.scene)return false;
+ try{areaPlan(a,action.name,action.rank);return true}
+ catch(e){if(game.user.targets.size)return false;throw e}
 }
 export async function dispatch(a,x,area=false,attackTarget=null){
  const request=attackRequest(a,x);
@@ -519,10 +530,18 @@ export async function dispatch(a,x,area=false,attackTarget=null){
   if(!study)return;
   x={...x,study};
  }
- const previewArea=area||conductive(a,action.name);
- if(previewArea&&submerged(a))checkWaterTarget(a,Array.from(game.user.targets)[0]);
- const targets=x.breath?await aimBreath(a,undefined,x.power):previewArea?await areaTargets(a,action.name,action.rank):attackTarget&&action.name==="Attack"?[attackTarget]:Array.from(game.user.targets);
+ const personal=ruleFor(x.id)?.scope==="self"||!!(x.id&&summonKind(action.name)&&!ruleFor(x.id))||self.includes(action.name)||x.innate&&["Enlarge","Invisibility","Blur","Change Self","Levitate"].includes(action.name);
+ const spreads=!personal&&!x.counter&&!attackTarget&&(x.id||x.innate)&&(conductive(a,action.name)||Object.hasOwn(areaShapes,action.name));
+ let targets,template=null;
+ if(x.breath)targets=await aimBreath(a,undefined,x.power);
+ else if(spreads&&(area||placeable(a,action))){
+  const placed=await areaTargets(a,action.name,action.rank,null,{range:rangeFeet(spellFacts(action).range,action.rank)});
+  if(!placed)return;
+  ({targets,template}=placed);
+  if(submerged(a))checkWaterTarget(a,targets[0]);
+ }else targets=attackTarget&&action.name==="Attack"?[attackTarget]:Array.from(game.user.targets);
  if(!targets)return;
+ if(template)x={...x,template};
  if(action.name==="Cure Blindness or Deafness"){
   const condition=await foundry.applications.api.DialogV2.prompt({
    window:{title:action.name},content:'<select name="condition"><option value="blind">Blindness</option><option value="deaf">Deafness</option></select>',
@@ -530,7 +549,6 @@ export async function dispatch(a,x,area=false,attackTarget=null){
   if(!condition)return;
   x={...x,condition};
  }
- const personal=ruleFor(x.id)?.scope==="self"||!!(x.id&&summonKind(action.name)&&!ruleFor(x.id))||self.includes(action.name)||x.innate&&["Enlarge","Invisibility","Blur","Change Self","Levitate"].includes(action.name);
  const tokens=personal||action.name==="Other"&&!x.psi||x.retreat||x.technique==="parry"?[]:targets;
  const scene=canvas.scene;
  checkFirst(ruleFor(x.id),tokens.length,action.rank);
@@ -579,6 +597,7 @@ onLead("createChatMessage",async (msg,options,userId)=>{
  if(!scene||scene.id!==msg.author.viewedScene||!a||!a.testUserPermission(msg.author,"OWNER"))return;
  const targets=[...new Set(x.targets)].map(id=>scene.tokens.get(id));
  if(targets.some(t=>!t?.actor||t.hidden))return;
+ if(x.template)x.template=cleanTemplate(x.template);
  try{
   const {name,turn,kit}=identify(a,x);
   if(kit)return void await tracked(a,targets,name,()=>resolve(a,x,targets.map(t=>t.object??t),msg.author.id));
@@ -810,6 +829,11 @@ export async function resolve(a,x,tokens,author=game.user.id){
   watchSpell(a,action,targets);
  }else if(cost)await a.update(spendUse(a,cost));
  if(cost==="spell"&&await fullEffect(a,action,spellLevel(action)))brimming=a.uuid;
+ // A delayed blast only leaves its bead. The explosion follows when the delay is over.
+ if(x.id||x.innate||cost==="hands"){
+  const waits=custom?.second==="Delayed Blast Fireball"&&custom.delay;
+  await playSpell(spellFx(a,x.counter?[]:tokens,{name:waits?"Produce Flame":name,school:spellFacts(action).school,kind:action.kind,element:colorOf(name,custom),count:name==="Magic Missile"?Math.min(5,Math.ceil(rank/2)):1},waits?null:x.template));
+ }
  if(extension)return say(a,name+" - "+await extension(spellWorked),[...new Set([game.user.id,author].filter(Boolean))]);
  if(action.study)return resolveStudy(a,action.study,author,spellWorked);
  if(x.innate)await startCast(a,action,false);
@@ -900,7 +924,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  }
  if(custom?.second==="Delayed Blast Fireball"&&custom.delay){
   cancelSpellReward();
-  await managedGrant(grant,action.cast,lasting(a,name))(a,a,"blast-"+action.cast.id,name,[],custom.delay,"icons/svg/fire.svg",[],{blastTargets:targets.map(v=>v.uuid),blastXP:cost==="spell"&&!x.scroll&&!x.innate});
+  await managedGrant(grant,action.cast,lasting(a,name))(a,a,"blast-"+action.cast.id,name,[],custom.delay,"icons/svg/fire.svg",[],{blastTargets:targets.map(v=>v.uuid),blastXP:cost==="spell"&&!x.scroll&&!x.innate,blastTemplate:x.template??null});
   return say(a,name+" - detonation in "+custom.delay+" rounds. GM reviews occupants at detonation.");
  }
  if(custom?.second==="Control Undead")targets.splice(await dice(a,"1d6","Control Undead - targets"));
@@ -1976,6 +2000,7 @@ export async function detonate(a,e,cast){
  const rank=cast.rank,name=cast.name,requests=[],action={name,rank,cast,kind:"wizard",level:7};
  if(e.getFlag(ns,"blastXP"))watchSpell(a,action,selected);
  const custom=compileRule(firstRule("wizard.7.delayed-blast-fireball"),rank);
+ await playSpell(spellFx(a,selected.map(b=>sourceOf(b)).filter(Boolean),{name,element:"fire"},e.getFlag(ns,"blastTemplate")));
  custom.rolled=await dice(a,custom.value,name);
  try{
   for(const b of selected){

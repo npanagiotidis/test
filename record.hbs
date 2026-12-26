@@ -281,7 +281,7 @@
 <div class="spell-filter"><input type="search" data-spell-search placeholder="Find a spell" aria-label="Find a prepared spell">
 <select data-spell-level aria-label="Filter by spell level"><option value="">All levels</option>{{#each deck.levels}}<option value="{{this}}">Level {{this}}</option>{{/each}}</select>
 <b>{{magic.ready}} / {{magic.limit}} left</b></div>
-{{#if editable}}<small class="hotbar-tip">Drag the star to your hotbar for Cast, or drag Area or Counterspell for that action.</small>{{/if}}
+{{#if editable}}<small class="hotbar-tip">Drag the star to your hotbar for Cast, or drag Counterspell for that action.</small>{{/if}}
 <p data-no-results hidden>No matching spells. Try another name or level.</p>
 {{#each deck.cards}}
 <article data-spell-row="{{id}}" class="ready-spell">
@@ -290,7 +290,6 @@
 <div>{{#if @root.deck.multiple}}{{tradition}} &middot; {{/if}}{{#if aim}}{{aim}} &middot; {{/if}}{{#if hasTime}}Time {{time}}{{else}}Manual time{{/if}}{{#if components}} &middot; {{components}}{{/if}}{{#if focus}} &middot; Concentration{{/if}}</div></div>
 <div class="player-actions">
 {{#if counter}}<button type="button" data-magic="counter" data-id="{{id}}" data-fast-spell>Counterspell</button>{{/if}}
-{{#if area}}<button type="button" data-magic="area" data-id="{{id}}" data-fast-spell title="Place an area on the map">Area</button>{{/if}}
 <button type="button" data-magic="cast" data-id="{{id}}" data-fast-spell class="primary">{{#if manual}}Cast with GM{{else}}Cast{{/if}}</button></div>
 <div data-cast-note hidden></div>
 <details><summary>Details &amp; options</summary>
@@ -727,7 +726,7 @@
 {{else}}
 {{#each prepared}}
 <div data-entry="prepared" data-entry-name="{{name}}" class="row"><span>{{#unless @root.magic.open}}{{#if @root.playerSheet}}{{#if @root.editable}}<button type="button" class="spell-star spell-art" data-spell-star data-id="{{id}}" draggable="true" aria-label="Add {{name}} to hotbar" title="Drag {{name}} to the hotbar or click to add"><img src="{{art}}" alt="" draggable="false"></button>{{/if}}{{/if}}{{/unless}}{{name}}{{#if tag}} <small>{{tag}}</small>{{/if}} <small class="resolution" data-manual="{{manual}}">{{resolution}}</small> {{#if position}}<button type="button" data-cmd="spellInfo" data-arg="{{id}}">Details</button>{{/if}} <small>{{components}}{{#if focus}} &middot; Concentration{{/if}}</small> <b>&times; {{qty}}</b>{{#if hint}}<br><small>{{hint}}</small>{{/if}}</span>
-{{#if @root.scribe}}{{#if canScribe}}<button type="button" data-cmd="scribe" data-arg="{{id}}">Scribe Scroll</button>{{/if}}{{/if}}{{#if @root.play.gm}}<button type="button" data-magic="casting" data-id="{{id}}">V/S/M</button>{{/if}}{{#if counter}}<small>Cast on selected creatures in one area. Counterspell targets one caster.</small><button type="button" data-magic="counter" data-id="{{id}}">Counterspell</button>{{/if}}{{#if configurable}}<button type="button" data-magic="configure" data-id="{{id}}">Rule</button>{{/if}}{{#if area}}<button type="button" data-magic="area" data-id="{{id}}">Area</button>{{/if}}<button type="button" data-magic="cast" data-id="{{id}}">{{#if manual}}Cast with GM{{else}}Cast{{/if}}</button></div>
+{{#if @root.scribe}}{{#if canScribe}}<button type="button" data-cmd="scribe" data-arg="{{id}}">Scribe Scroll</button>{{/if}}{{/if}}{{#if @root.play.gm}}<button type="button" data-magic="casting" data-id="{{id}}">V/S/M</button>{{/if}}{{#if counter}}<small>Cast on selected creatures in one area. Counterspell targets one caster.</small><button type="button" data-magic="counter" data-id="{{id}}">Counterspell</button>{{/if}}{{#if configurable}}<button type="button" data-magic="configure" data-id="{{id}}">Rule</button>{{/if}}<button type="button" data-magic="cast" data-id="{{id}}">{{#if manual}}Cast with GM{{else}}Cast{{/if}}</button></div>
 {{/each}}
 {{/if}}
 </article>

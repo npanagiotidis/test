@@ -95,5 +95,5 @@ export function spellPicker(list,selected,level,a=null){
  const selector=levels.length>1?'<select data-spell-level aria-label="Spell level"><option value="0">All levels</option>'+levels.map(n=>'<option value="'+n+'" '+(n===filter?'selected':'')+'>Level '+n+'</option>').join("")+'</select>':"";
  return '<div class="bb-casting"><div class="bb-spell">'+selector+'<select data-prepared aria-label="Prepared spell">'+options.map(p=>'<option value="'+esc(p.id)+'" '+(p===current?'selected':'')+'>L'+p.level+' / '+esc(p.name)+' ('+p.qty+')'+(p.resolution?' / '+esc(p.resolution):'')+'</option>').join("")+'</select></div>'+
   (time==null&&castingNote(current.id)?'<small>'+esc(castingNote(current.id))+'</small>':"")+
-  '<div class="bb-actions">'+(time!=null?button("quick","Cast +"+time,true):"")+button("cast",time==null?"Cast":"Edit time",time==null)+(current.area?button("area",time==null?"Area":"Area +"+time):"")+(current.counter?button("counter","Counterspell"):"")+'</div></div>';
+  '<div class="bb-actions">'+(time!=null?button("quick","Cast +"+time,true):"")+button("cast",time==null?"Cast":"Edit time",time==null)+(current.counter?button("counter","Counterspell"):"")+'</div></div>';
 }

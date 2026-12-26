@@ -124,32 +124,44 @@ export function contains(shape,origin,aim,point,length,width){
  if(shape==="fan")return forward>=0&&Math.hypot(x,y)<=length&&Math.atan2(side,forward)<=Math.PI/3;
  return forward>0&&forward<=length&&side<=(shape==="cone"?forward/length:1)*width/2;
 }
-export async function areaTargets(a,name,rank,template=null){
- check(canvas.ready&&canvas.scene,"Open a scene first.");
- const anchors=[...game.user.targets];
- const aura=(template??areaShapes[name])?.[0]==="aura";
- check(aura||anchors.length===1,"Target one token as the center or aiming direction first.");
- const aim=anchors[0],scene=canvas.scene;
+// Spells that take a fixed number of creatures at most.
+const most={"Hold Person":4,"Hold Monster":4};
+let aimer;
+/** The map tool that places the area. It needs a drawn scene, so it is connected at start. */
+export const connectAim=fn=>{aimer=fn};
+/** Range in feet from the text of a spell, or null when it is not a plain distance. */
+export function rangeFeet(text,rank){
+ const m=/^(?:(\d+) (yards?|feet|foot)(?: \+ (\d+) (yards?|feet|foot)\/level)?|(\d+) (yards?|feet|foot)\/level)$/.exec(text??"");
+ if(!m)return null;
+ const feet=(n,unit)=>Number(n??0)*(unit?.startsWith("yard")?3:1);
+ return feet(m[1],m[2])+(feet(m[3],m[4])+feet(m[5],m[6]))*rank;
+}
+/** Size, caster and possible victims of an area on the open scene. Throws when it cannot be drawn. */
+export function areaPlan(a,name,rank,template=null,options={}){
+ check(globalThis.canvas?.ready&&canvas.scene,"Open a scene first.");
+ const targeted=[...game.user.targets],scene=canvas.scene;
  const [shape,size,span]=template??(conductive(a,name)?areaShapes.Fireball:areaShapes[name]);
  const directed=!["circle","square"].includes(shape);
- const active=a.getActiveTokens();
+ const active=a.getActiveTokens?.()??[];
  const source=a.token?.object??canvas.tokens.controlled.find(t=>t.actor===a)??(active.length===1?active[0]:null);
  check(!directed||source?.center,"Control the caster token first.");
- const origin=directed?source:aim;
  const grid=scene.grid;
  const unit=String(grid.units??"").toLowerCase().trim();
  const scale=({ft:1,"ft.":1,feet:1,foot:1,m:1/0.3048,meters:1/0.3048,yd:3,yards:3})[unit];
  check(scale&&grid.distance>0&&grid.size>0,"Use ft, m or yd scene units, or choose targets manually.");
- const pixels=grid.size/(grid.distance*scale);
- const length=(size||rank*5),width=span||rank;
- const pool=canvas.tokens.placeables.filter(t=>t.actor&&t.visible&&(game.user.isGM||!t.document.hidden)&&(!directed||t!==source)&&contains(aura?"circle":shape,origin.center,aura?origin.center:aim.center,t.center,length*pixels,width*pixels));
- check(pool.length,"No visible token centers in this area. Use manual selection.");
- const names=pool.map((t,i)=>`<label style="display:block"><input type="checkbox" name="victim" value="${i}" checked> ${esc(t.name)}${t===source?" (caster)":""}</label>`).join("");
- const selected=await foundry.applications.api.DialogV2.prompt({
-  window:{title:"Area · "+name},
-  content:`<p>${shape} · ${length} ft${shape==="circle"?" radius":shape==="line"||shape==="cone"?" × "+Number(width.toFixed(1))+" ft":""} · ${directed&&!aura?"toward":"centered on"} ${esc(aura?source.name:aim.name)}</p><p>Token centers in 2D, including allies. Review walls, range and elevation manually.</p><div style="max-height:40vh;overflow:auto">${names}</div>`,
-  ok:{label:"Use selected targets",callback:(_,btn)=>Array.from(btn.form.querySelectorAll("input:checked"),el=>pool[el.value])},rejectClose:false});
- if(!selected)return null;
- check(selected.length&&canvas.scene===scene&&selected.every(t=>canvas.tokens.get(t.id)===t&&t.visible),"Check targets and scene.");
- return selected;
+ const pixels=grid.size/(grid.distance*scale),feet=size||rank*5,width=span||rank;
+ const pool=canvas.tokens.placeables.filter(t=>t.actor&&t.visible&&(game.user.isGM||!t.document.hidden));
+ // One target already chosen is where the caster wants the spell.
+ const start=targeted.length===1&&(!directed||targeted[0]!==source)?targeted[0].center:null;
+ return {name,shape,feet,span:width,length:feet*pixels,width:width*pixels,scale:pixels,source,pool,targeted,start,color:0xe47723,range:null,most:most[name],...options};
+}
+/** Lets the caster place the area. Resolves to {targets,template}, or to null when cancelled. */
+export async function areaTargets(a,name,rank,template=null,options={}){
+ const plan=areaPlan(a,name,rank,template,options),scene=canvas.scene;
+ check(aimer,"Choose targets manually.");
+ const result=await aimer(plan);
+ if(!result)return null;
+ const {targets}=result;
+ check(targets.length&&canvas.scene===scene&&targets.every(t=>canvas.tokens.get(t.id)===t&&t.visible),"Check targets and scene.");
+ return result;
 }

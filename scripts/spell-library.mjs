@@ -95,7 +95,6 @@ export function optionsFor(view,id){
   if(view.open&&known&&!l.full&&!known.blocked)add(known,"memorize","Memorize");
   if(!view.open&&!view.over&&ready){
    add(ready,"cast",ready.auto?"Cast":"Resolve with GM");
-   if(ready.area)add(ready,"area","Cast in area");
   }
  }
  return actions;

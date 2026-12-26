@@ -2,6 +2,7 @@ import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {fireWard} from "./potions.mjs";
 import {areaTargets,areaShapes} from "./automation.mjs";
+import {playSpell,spellFx,cleanTemplate} from "./spell-fx.mjs";
 import {classGroup} from "./core.mjs";
 import {shielded,imageTarget,magicImpact} from "./defenses.mjs";
 import {resisted,deviceSpell,unaffected} from "./resistance.mjs";
@@ -39,15 +40,16 @@ export async function chooseDevice(i){
  const choices=options.map(p=>'<option value="'+p.name+'" '+(i.system.charges<p.cost?"disabled":"")+'>'+p.name+' ('+p.cost+')</option>').join("");
  const choice=await foundry.applications.api.DialogV2.prompt({window:{title:i.name+" / "+i.system.charges+" charges"},
   content:'<label>Power (charges)<select name="power">'+choices+'<option value="">Manual ('+i.system.chargeCost+')</option></select></label>'+
-   '<label><input type="checkbox" name="area" checked> Preview area from one target</label><p>Target one token to aim, or uncheck for manual targets. Terror centers on the wielder. Verify range, class and line of sight. Manual spends charges only.</p>',
+   '<label><input type="checkbox" name="area" checked> Place the area on the map</label><p>Uncheck to use the creatures you have targeted. Terror centers on the wielder. Verify range, class and line of sight. Manual spends charges only.</p>',
   rejectClose:false,ok:{label:"Continue",callback:(_,btn)=>({power:btn.form.elements.power.value,area:btn.form.elements.area.checked})}});
  if(!choice)return null;
  const p=options.find(v=>v.name===choice.power);
  if(!p)return {};
- const targets=choice.area&&p.shape?await areaTargets(i.actor,p.name,8,p.shape):[...game.user.targets];
- if(!targets)return null;
+ const placed=choice.area&&p.shape?await areaTargets(i.actor,p.name,8,p.shape):{targets:[...game.user.targets],template:null};
+ if(!placed)return null;
+ const {targets,template}=placed;
  check(targets.length&&targets.every(t=>t.actor&&t.visible),"Select visible targets first.");
- return {power:p.name,itemName:i.name,scene:canvas.scene.id,targets:targets.map(t=>t.id)};
+ return {power:p.name,itemName:i.name,scene:canvas.scene.id,targets:targets.map(t=>t.id),...(template?{template}:{})};
 }
 function resolve(i,req,user){
  const options=list(i),p=options.find(v=>v.name===req.power);
@@ -93,10 +95,11 @@ export function planDevice(i,req,user,api,approved){
   check(target>0&&Number.isFinite(bonus),"Set the rod/staff/wand save for "+b.name);
   return {state:"pending",uuid:b.uuid,name:b.name,category:"Rod / Staff / Wand",target,bonus,device:true};
  });
- return {p,targets,rows,patch};
+ return {p,targets,rows,patch,template:cleanTemplate(req.template),tokens:req.targets.map(id=>canvas.tokens.get(id))};
 }
 export async function activateDevice(i,plan,api){
- const {p,targets,rows}=plan,a=i.actor,title=i.name+" - "+p.name;
+ const {p,targets,rows,template,tokens}=plan,a=i.actor,title=i.name+" - "+p.name;
+ await playSpell(spellFx(a,tokens??[],{name:p.name,element:p.heal?"heal":p.type??"",count:p.missile?2:1},template));
  const speaker=ChatMessage.getSpeaker({actor:a});
  const say=text=>postCard({speaker,content:esc(text)});
  const roll=async(formula,label,minTwo=false)=>{

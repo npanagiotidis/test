@@ -1336,3 +1336,34 @@ console.log("Revival limits, survival, elf eligibility, recovery, caster shock a
  await undo();assert.equal(hp(foe),-2);assert.equal(combat.combatants[0].defeated,true);
  console.log("Environment: falling, swimming, breath, rescue, death, oil, burning, acid, temperature, regeneration, permissions and undo OK");
 }
+{
+ // The template chosen by a player travels with the request and is drawn when the GM resolves the spell.
+ const {connectAim}=await import("../scripts/automation.mjs");
+ const caster=make("Caster"),victim=make("Victim"),player={id:"pc",active:true,viewedScene:"s"},gm=game.user,sent=[];
+ const token=(id,x,actor)=>({id,name:id,actor,center:{x,y:0},w:100,h:100,visible:true,document:{}});
+ const from=token("from",0,caster),to=token("to",500,victim);
+ const flags=m=>({...m,author:player,speaker:{scene:"s"},getFlag:(n,k)=>m.flags?.[n]?.[k]});
+ caster.getActiveTokens=()=>[from];victim.getActiveTokens=()=>[to];caster.isOwner=true;caster.testUserPermission=()=>true;
+ caster.system.magic.prepared=["Fireball"];
+ play.connect((actor,id)=>({kind:"wizard",name:id,level:3,position:8}),async()=>false);
+ const scene={id:"s",grid:{size:100,distance:5,units:"ft"},tokens:new Map([["to",to],["from",from]])};
+ const old={canvas,user:game.user,users:game.users,scenes:game.scenes,socket:game.socket,settings:game.settings};
+ globalThis.PIXI={};game.settings={get:(n,k)=>k==="spellAnimations"?false:old.settings.get(n,k)};
+ globalThis.canvas={ready:true,scene,app:{ticker:{}},grid:{measurePath:()=>({distance:0})},tokens:{controlled:[],placeables:[from,to],get:id=>scene.tokens.get(id)}};
+ ChatMessage.getSpeakerActor=()=>caster;
+ Object.assign(game,{user:{...player,isGM:false,targets:new Set()},users:{activeGM:gm,get:()=>player},scenes:{get:()=>scene},socket:{emit:(_,m)=>sent.push(m)}});
+ let plan;
+ connectAim(p=>{plan=p;return {targets:[to],template:{shape:p.shape,length:p.length,width:p.width,x:500,y:0,angle:0,mx:500,my:0}}});
+ await play.dispatch(caster,{id:"Fireball"});
+ assert.equal(plan.shape,"circle");assert.equal(plan.range,180);
+ const request=msgs.at(-1).flags[ns].play;
+ assert.deepEqual(request.targets,["to"]);assert.equal(request.template.length,400);assert.equal(sent.length,0);
+ connectAim(()=>null);const count=msgs.length;
+ await play.dispatch(caster,{id:"Fireball"});assert.equal(msgs.length,count);assert.deepEqual(caster.system.magic.prepared,["Fireball"]);
+ Object.assign(game,{user:gm});rolls.push(12);
+ await play.resolve(caster,request,[to],"pc");
+ assert.equal(sent.length,1);assert.equal(sent[0].fx.template.length,400);assert.equal(sent[0].fx.spots[0].id,"to");assert.equal(sent[0].fx.element,"fire");
+ assert.equal(victim.system.resources.hitPoints.value,28);
+ globalThis.canvas=old.canvas;Object.assign(game,old);delete globalThis.PIXI;
+}
+console.log("Area template from the player to the animation OK");
