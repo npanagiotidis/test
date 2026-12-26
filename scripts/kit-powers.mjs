@@ -42,13 +42,13 @@ async function test(a,key,label,{mod=0,goal=null,hidden=false}={}){
  const target=(goal??score(a,key))+checkMod(a,"ability",key)+mod;
  const roll=await new Roll("1d20").evaluate(),die=roll.total,ok=die!==20&&die<=target;
  const card={title:a.name+" · "+label,ok,verdict:ok?"Success":"Failure",lines:["Needed "+target+" or less, rolled "+die]};
- await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),card,flavor:esc(label+" ≤ "+target+" · "+(ok?"Success":"Failure"))},hidden?{messageMode:"blindroll"}:undefined);
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),card,flavor:esc(label+" ≤ "+target+" · "+(ok?"Success":"Failure"))},hidden?{messageMode:"blind"}:undefined);
  return {ok,die,target,margin:target-die};
 }
 async function percent(a,chance,label,hidden=false){
  const goal=Math.max(0,Math.min(100,chance+checkPercent(a))),roll=await new Roll("1d100").evaluate(),ok=roll.total<=goal;
  const card={title:a.name+" · "+label,ok,verdict:ok?"Success":"Failure",lines:["Chance "+goal+"%, rolled "+roll.total]};
- await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),card,flavor:esc(label+" ≤ "+goal+"% · "+(ok?"Success":"Failure"))},hidden?{messageMode:"blindroll"}:undefined);
+ await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),card,flavor:esc(label+" ≤ "+goal+"% · "+(ok?"Success":"Failure"))},hidden?{messageMode:"blind"}:undefined);
  return {ok,die:roll.total,goal};
 }
 /** The save of a creature. A creature without that save set is left to the GM. */

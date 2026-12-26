@@ -38,10 +38,15 @@ const put=(scene,zone)=>write(scene,zonesOn(scene).map(z=>z.id===zone.id?zone:z)
 export const allZones=uuid=>scenes().flatMap(scene=>zonesOn(scene).filter(z=>!uuid||z.cast.caster===uuid).map(zone=>({scene,zone})));
 
 const clock=()=>game.time?.worldTime??0;
-const here=cast=>!!cast.combat&&!!game.combat?.started&&game.combat.id===cast.combat;
-export const zoneOver=({cast})=>here(cast)?game.combat.round>=cast.endRound:clock()>=cast.endTime;
-export const roundsLeft=({cast})=>Math.max(0,here(cast)?cast.endRound-game.combat.round:Math.ceil((cast.endTime-clock())/60));
-export const elapsed=({cast})=>here(cast)?game.combat.round-cast.round:Math.floor((clock()-cast.time)/60);
+// Looked up by its id: the fight on screen changes while the Combat Tracker redraws.
+const fight=cast=>{
+ if(!cast.combat)return null;
+ const c=game.combats?.get?.(cast.combat)??(game.combat?.id===cast.combat?game.combat:null);
+ return c?.started?c:null;
+};
+export const zoneOver=({cast})=>{const c=fight(cast);return c?c.round>=cast.endRound:clock()>=cast.endTime};
+export const roundsLeft=({cast})=>{const c=fight(cast);return Math.max(0,c?cast.endRound-c.round:Math.ceil((cast.endTime-clock())/60))};
+export const elapsed=({cast})=>{const c=fight(cast);return c?c.round-cast.round:Math.floor((clock()-cast.time)/60)};
 
 /* Where things are. Tokens are measured from their data, so that an animation still running does not matter. */
 function body(doc,at){
@@ -147,8 +152,8 @@ async function pull(scene,id,doc){
 async function release(b,e,why){
  if(e.getFlag(ns,"cloudPending")){
   // A save still to be rolled decides about damage already suffered. The effect ends right after it.
-  const cast=e.getFlag(ns,"spellCast");
-  return e.update({["flags."+ns+".spellCast"]:{...cast,endRound:here(cast)?game.combat.round:cast.endRound,endTime:here(cast)?cast.endTime:clock()}});
+  const cast=e.getFlag(ns,"spellCast"),c=fight(cast);
+  return e.update({["flags."+ns+".spellCast"]:{...cast,endRound:c?c.round:cast.endRound,endTime:c?cast.endTime:clock()}});
  }
  await e.delete();
  if(why)await tell(b,b.name+" - "+why);
@@ -257,6 +262,8 @@ async function round(scene,id){
  }
  if(rule.drift)for(const doc of [...scene.tokens.values()])if(alive(doc)&&!doc.hidden&&!stateOf(scene,id,doc.id)&&within(zoneOn(scene,id),doc))await arrive(scene,id,doc);
 }
+/** True while an area has not yet caught up with the round. */
+export const zonesBehind=()=>allZones().some(({zone})=>zoneOver(zone)||elapsed(zone)>zone.step);
 /** The passing of time for every area, before the effects on creatures are looked at. */
 export async function tickZones(){
  if(!acting()||!api)return;

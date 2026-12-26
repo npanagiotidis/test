@@ -1,10 +1,15 @@
-# AD&D 2e Native 1.28.0
+# AD&D 2e Native 1.28.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
 
-### Lasting spell areas, 1.28.0
+### After live tests, 1.28.1
+
+- **Secret rolls stay secret.** Rolls meant for the GM alone were shown to everyone in Foundry 14: the saves of unseen monsters after a blind cast, the omens of Augury and Divination, the hidden results of Vision, Spell Turning and Time Stop, and hidden checks of kits.
+- **Cloudkill** no longer harms a creature once more in the round in which the cloud drifts past it.
+
+### Lasting spell areas in 1.28.0
 
 - **The area stays on the map as long as the spell lasts**, with its own moving look: Web, Entangle, Grease, Stinking Cloud, Cloudkill, Insect Plague, Death Fog, Incendiary Cloud and Mind Fog. Players see it only where the map shows it to them. The GM and the caster's player also see the rounds left. Cast with "Use my targets instead" there is no area, as before.
 - **Whoever enters is caught**, by walking in or through, by being placed there, or when the cloud reaches them. Monsters save at once, players get their button in the chat. Creatures the caster left out are caught only if they step out and come back.
