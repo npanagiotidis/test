@@ -8,6 +8,7 @@ import {tomeEnds} from "./tome-effects.mjs";
 import {tracked,includeActor} from "./history.mjs";
 import {plan,findMember} from "./tactics.mjs";
 import {castBar} from "./kit-rules.mjs";
+import {allZones,endZone,roundsLeft,tickZones} from "./zones.mjs";
 import {plainId} from "./prayed-spells.mjs";
 const ns="adnd2e-native",key="castingRequirements";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -92,6 +93,11 @@ export function activeSpells(a){
   if(data.endRound&&game.combat?.id===data.combat)row.left=Math.max(0,data.endRound-round())+" rounds";
   else if(data.endTime)row.left=Math.max(0,Math.ceil((data.endTime-clock())/60))+" rounds";
  }
+ for(const {scene,zone} of allZones(a.uuid)){
+  const row=result.get(zone.id)??{id:zone.id,name:zone.name,focus:zone.cast.focus,targets:new Set()};
+  row.targets.add("area on "+scene.name);row.left=roundsLeft(zone)+" rounds";
+  result.set(zone.id,row);
+ }
  const focus=a.system.magic.focus;
  if(focus&&!result.has(focus))result.set(focus,{id:focus,name:"Concentration",focus:true,targets:new Set()});
  return Array.from(result.values(),v=>({...v,targets:[...v.targets].join(", ")}));
@@ -167,12 +173,11 @@ async function aftermath(b,e){
 }
 async function end(a,id,why){
  if(!id)return;
- const list=owned(a,id);
- const focus=a.system.magic.focus===id;
- if(!focus&&!list.length)return;
+ const focus=a.system.magic.focus===id,area=await endZone(id),list=owned(a,id);
+ if(!focus&&!list.length&&!area)return;
  for(const {b,e} of list){includeActor(b);await e.delete();await aftermath(b,e)}
  if(focus){includeActor(a);await a.update({"system.magic.focus":""})}
- await note(a,(list[0]?.data.name??"Concentration")+" - "+why);
+ await note(a,(area??list[0]?.data.name??"Concentration")+" - "+why);
 }
 export async function breakFocus(a,why){
  if(a.system.magic?.focus)await end(a,a.system.magic.focus,why);
@@ -226,7 +231,7 @@ export function pendingCast(a,b){
 }
 export async function expireSpells(){
  if(game.user!==game.users.activeGM)return;
-
+ await tickZones();
  for(const b of actors()){
   for(const e of b.effects){
    const data=effectData(e);

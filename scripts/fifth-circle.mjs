@@ -22,7 +22,7 @@ export function installFifth(add){
  w("Avoidance","self","GM records the repelling object and handles contact.",0,0,record);
  w("Bigby's Interposing Hand","single","Choose the foe and its weight. Cover and slowing are applied. GM tracks the hand's HP.",0,1);
  w("Chaos","many","Choose in priority order. Eligible creatures save. Behavior rolls each round.",0,1,{...save,mod:-2});
- w("Cloudkill","many","Lethal poison at low HD. Mark only creatures still exposed. GM removes markers on exit.",0,1,{...save,category:"poison"});
+ w("Cloudkill","many","Lethal poison at low HD, 1d10 each round inside for others. The cloud drifts 10 ft per round away from the caster.",0,1,{...save,category:"poison"});
  w("Contact Other Plane","self","GM checks plane, sanity, knowledge and reliability.",0,0,record);
  w("Demi-Shadow Monsters","self","GM creates shadow creatures and resolves disbelief.",0,1);
  w("Dismissal","single","Unwilling extraplanar target. GM checks origin and return destination.",0,0,{...record,...save});
@@ -58,7 +58,7 @@ export function installFifth(add){
  p("Commune With Nature","self","GM supplies facts about the local environment.",0,0,record);
  p("Control Winds","self","GM adjusts local wind strength and movement.",0,10);
  p("Dispel Evil","touch","Confirm a successful strike. GM checks eligibility and removes the banished creature.",0,0,{...save,...record});
- p("Insect Plague","many","One damage each round and no casting. GM checks morale and removes markers on exit.",0,2);
+ p("Insect Plague","many","One damage each round inside and no casting. GM checks morale.",0,2);
  p("Magic Font","self","GM provides the scrying view and tracks use of the font.",0,0,record);
  p("Moonbeam","one","Light centered on the selected token. GM handles redirection.",0,1);
  p("Pass Plant","self","GM checks tree species and moves the caster.",0,0,record);

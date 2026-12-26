@@ -41,11 +41,11 @@ export function installSecond(add){
  w("Scare","many","Under 6 HD only. Elves, half-elves and priests may save. GM checks planar immunity.",0,1,{...save,durationDie:"1d4"});
  w("Shatter","single","Select a crystalline creature. Save halves sonic damage. GM handles objects.",0,0,{mode:"damage",value:"@leveld6",cap:6,damageType:"sound",save:"half",shared:true});
  w("Spectral Hand","self","GM resolves remote touch attacks and destruction of the hand.",0,2);
- w("Stinking Cloud","many","Poison save or nausea. Assumes immediate exit. GM checks creatures remaining inside.",1,0,{...save,category:"poison",durationDie:"1d4",time:2});
+ w("Stinking Cloud","many","Poison save or nausea, on entering and each round inside. It lasts 1d4+1 rounds after leaving.",1,0,{...save,category:"poison",durationDie:"1d4",time:2});
  w("Strength","one","Roll by class. GM checks racial limits and exceptional Strength.",0,60,{casting:"1 turn"});
  w("Summon Swarm","self","GM places the swarm and checks movement, distraction and damage.");
  w("Tasha's Uncontrollable Hideous Laughter","many","INT modifies the save. Collapse next round, recover in the following round, then suffer weakness.",0,1,save);
- w("Web","many","Save at -2 to escape if space permits. GM checks anchoring, escape and burning.",0,20,{...save,mod:-2});
+ w("Web","many","Save at -2 to jump free. Later arrivals get stuck without a save. Strength 13 or more tears through, fire burns it away. GM checks anchoring.",0,20,{...save,mod:-2});
  w("Whispering Wind","self","GM delivers the message at the chosen destination.",0,0,record);
  w("Wizard Lock","self","GM records a permanent magical lock on the opening.",0,0,{...record,time:2});
  p("Augury","self","Roll the omen privately. GM gives the answer.",0,0,{...record,casting:"2 rounds"});

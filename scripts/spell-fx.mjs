@@ -1,7 +1,7 @@
 // Animations of spells. Everything is drawn by the system itself, so no image or sound files are needed.
 const ns="adnd2e-native",channel="system."+ns;
 const names=s=>new Set(s.split("|"));
-const palettes={
+export const palettes={
  fire:[0xfff6c8,0xffc14a,0xff7a1c,0xc22f0c,0x3a1a12],cold:[0xffffff,0xc8f2ff,0x7fd0ff,0x3f86e0,0x24489c],
  lightning:[0xffffff,0xdfeaff,0x9fc0ff,0x6a7dff,0x3a2fb0],acid:[0xf4ffb0,0xc8f04a,0x86c91c,0x4d8a10,0x24480c],
  poison:[0xe6f7a0,0xb3cf4c,0x7f9f30,0x56702a,0x2c3a1c],magic:[0xffffff,0xe9c8ff,0xb877ff,0x7a3be0,0x3a1a86],
@@ -78,7 +78,7 @@ export function cleanFx(fx){
 
 /* Drawing. A show is a list of particles and strokes whose look depends only on the time that has passed. */
 let art=null;
-function textures(){
+export function textures(){
  if(art)return art;
  const make=(size,paint)=>{const c=document.createElement("canvas");c.width=c.height=size;paint(c.getContext("2d"),size);return PIXI.Texture.from(c)};
  const radial=(g,x,y,r,stops)=>{const f=g.createRadialGradient(x,y,0,x,y,r);for(const [k,a] of stops)f.addColorStop(k,"rgba(255,255,255,"+a+")");g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
@@ -414,6 +414,9 @@ export function show(raw){
  running.add(stop);ticker.add(step);
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let struck;
+/** Runs `fn` in the GM's window whenever a spell strikes, before its damage. */
+export const onSpell=fn=>{struck=fn};
 /** Shows a spell to everyone on the scene and resolves when it strikes. */
 export async function playSpell(raw){
  const fx=cleanFx(raw);
@@ -421,6 +424,7 @@ export async function playSpell(raw){
  game.socket?.emit?.(channel,{type:"spell",fx});
  show(fx);
  await wait(impactTime(fx));
+ await struck?.(fx);
 }
 const feetPer={ft:1,"ft.":1,feet:1,foot:1,yd:3,yard:3,yards:3,m:1/0.3048,meters:1/0.3048,metres:1/0.3048};
 export function sourceOf(a){

@@ -3,6 +3,7 @@ import {beginRewards,finishRewards} from "./action-xp.mjs";
 import {tokenLabel} from "./target-labels.mjs";
 import {beginLog,finishLog,undoLog} from "./combat-log.mjs";
 import {dismissGroup} from "./companions.mjs";
+import {restoreZone} from "./zones.mjs";
 import {inspired,reopened,askAgain,closeAgain} from "./inspiration.mjs";
 // Serialize GM actions and their undo so simultaneous damage cannot use the same old HP.
 const ns="adnd2e-native";
@@ -46,8 +47,10 @@ function diff(actor,before){
  return defeats.length||durability.length||bindings.length||scrolls.length||edits.length||effects.length||ammo.length||weapons.length||declarations.length?{uuid:actor.uuid,edits,effects,ammo,durability,weapons,declarations,defeats,scrolls,bindings}:null;
 }
 // Only one tracked operation runs at a time in the GM queue.
-let links,include,bonds;
+let links,include,bonds,grounds;
 export function trackSummon(group,owner){bonds?.push({group,owner})}
+/** Notes a lasting area that this action laid down or ended, for Undo. `old` is the area as it was. */
+export function trackZone(ref){grounds?.push(ref)}
 export function includeActor(actor){include?.(actor)}
 export function linkSaveCard(ref){links?.push(ref)}
 export function tracked(a,tokens,name,fn,ready){
@@ -57,7 +60,7 @@ export function tracked(a,tokens,name,fn,ready){
   const actors=[...new Map([a,...tokens.map(t=>t.actor)].map(v=>[v.uuid,v])).values()];
   const before=actors.map(snapshot);
   include=actor=>{if(!actors.some(v=>v.uuid===actor.uuid)){actors.push(actor);before.push(snapshot(actor))}};
-  bonds=[];links=[];
+  bonds=[];links=[];grounds=[];
   const logId=beginLog(a,tokens,name);
   beginRewards();
   let success=false;
@@ -65,16 +68,16 @@ export function tracked(a,tokens,name,fn,ready){
   finally{
    try{await finishRewards(include,success)}
    catch(error){ui.notifications.warn("Check XP manually. "+error.message)}
-   const cards=links,groups=bonds;bonds=null;links=null;include=null;
+   const cards=links,groups=bonds,zones=grounds;bonds=null;links=null;grounds=null;include=null;
    let changes=[];
    try{changes=actors.map((v,i)=>diff(v,before[i])).filter(Boolean)}
    finally{finishLog(logId,changes,actors)}
-   if(changes.length||cards.length||groups.length){
+   if(changes.length||cards.length||groups.length||zones?.length){
     const targets=[...new Map(tokens.filter(t=>t.actor).map(t=>[t.id??t.actor.uuid,tokenLabel(t)])).values()];
     const changed=actors.filter(v=>changes.some(c=>c.uuid===v.uuid)).map(v=>v.name);
     const label=[a.name+" · "+name,targets.length&&"Target · "+targets.join(", "),changed.length&&"Changed · "+changed.join(", ")].filter(Boolean).join(" | ");
     await postCard({whisper:[game.user.id],content:foundry.utils.escapeHTML(label),
-     flags:{[ns]:{undo:{changes,cards,groups,done:false,...(logId?{logId}:{})}}}});
+     flags:{[ns]:{undo:{changes,cards,groups,...(zones?.length?{zones}:{}),done:false,...(logId?{logId}:{})}}}});
    }
   }
  });
@@ -148,6 +151,7 @@ async function restore(msg){
   }
   for(const [id,old] of declarations)await game.combat.combatants.get(id).update({["flags."+ns+".plan"]:old});
  }
+ for(const ref of undo.zones??[])await restoreZone(ref);
  await msg.update({["flags."+ns+".undo"]:{done:true,changes:[]}});
  await undoLog(undo.logId);
  for(const args of again)await askAgain(...args);

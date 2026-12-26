@@ -47,6 +47,7 @@ import {relocate} from "./load.mjs";
 import {publishSaves,registerSaves} from "./area-saves.mjs";
 import {playSpell,spellFx,sourceOf,cleanTemplate} from "./spell-fx.mjs";
 import {addUnseen,cleanSeen} from "./unseen.mjs";
+import {tearing,lasts,openZone,connectZones,dispelZones,roundsLeft,elapsed} from "./zones.mjs";
 import spellData from "./spell-data.mjs";
 import {prayedRank} from "./prayed-spells.mjs";
 import {areaPlan,areaTargets,areaShapes,rangeFeet,compileRule,configureRule,ruleFor,stunDice} from "./automation.mjs";
@@ -645,6 +646,20 @@ connectUnseen((a,x,tokens)=>{
  const full=addUnseen(a,x,tokens,list=>areaFits(a,action,x,list));
  return {x:{...x,template:full.template,dark:full.dark},tokens:full.tokens};
 });
+connectZones({dice,say,timer:effectTimer,dead:isDead,deal:(a,b,n,type)=>deal(a,b,n,type,adjust),
+ // One creature meets an area that is already on the map.
+ async strike(a,b,zone,{half}){
+  const {name,rank,kind,level}=zone,combat=game.combat?.started?game.combat:null,custom=foundry.utils.deepClone(zone.custom);
+  // The smoke burns by its own age. Everything else counts from the moment the creature enters.
+  const aged=name==="Incendiary Cloud",cast=aged?{...zone.cast}:{...zone.cast,combat:combat?.id??"",round:combat?.round??0,time:game.time.worldTime};
+  custom.rounds=aged?zone.rounds:name==="Stinking Cloud"?custom.rounds:roundsLeft(zone);
+  if(name==="Web")custom.save="";
+  const requests=[],out=await affect(a,b,{name,rank,kind,level,cast,zoned:true,entered:true,half},{},custom,null,0,requests);
+  const card=requests.length?await publishSaves(a,name,requests):null;
+  const past=aged?elapsed(zone)-1:0;
+  if(past>0)await b.effects.find(e=>e.getFlag(ns,"spellCast")?.id===zone.id)?.setFlag(ns,"pulse",past);
+  return {card:card?.id,resisted:out==="resisted"};
+ }});
 // Actors the caster of the current spell does not see. Their results go to the GM alone.
 let dark=new Set();
 export async function resolve(a,x,tokens,author=game.user.id){
@@ -871,6 +886,11 @@ export async function resolve(a,x,tokens,author=game.user.id){
   const waits=custom?.second==="Delayed Blast Fireball"&&custom.delay;
   await playSpell(spellFx(a,x.counter?[]:tokens,{name:waits?"Produce Flame":name,school:spellFacts(action).school,kind:action.kind,element:colorOf(name,custom),count:name==="Magic Missile"?Math.min(5,Math.ceil(rank/2)):1},waits?null:x.template));
  }
+ if(!x.counter&&["Dispel Magic","Mordenkainen's Disjunction"].includes(name))await dispelZones(a,tokens,x.template,async zone=>{
+  if(name!=="Dispel Magic"||zone.cast.caster===a.uuid)return true;
+  const need=dispelTarget(rank,zone.rank);
+  return await dice(a,"1d20","Dispel "+zone.name+" on the map - need "+need+"+")>=need;
+ });
  if(extension)return say(a,name+" - "+await extension(spellWorked),[...new Set([game.user.id,author].filter(Boolean))]);
  if(action.study)return resolveStudy(a,action.study,author,spellWorked);
  if(x.innate)await startCast(a,action,false);
@@ -878,8 +898,13 @@ export async function resolve(a,x,tokens,author=game.user.id){
   await breakFocus(a,"Ended by new spell");
   await startCast(a,action,requirements(name,action.kind,x.id).focus);
  }
+ action.zoned=lasts(name)&&!!x.template&&!!action.cast&&!!custom&&!!globalThis.canvas?.ready;
  if(nobody&&!(custom?.second==="Delayed Blast Fireball"&&custom.delay)){
   cancelSpellReward();
+  if(action.zoned){
+   if(custom.durationDie)custom.rounds+=await dice(a,custom.durationDie,name+" - duration");
+   if(await openZone(a,action,custom,x.template,[],{factor:lasting(a,name)}))return;
+  }
   return say(a,name+" - nobody was caught in the area.");
  }
  if(summon){
@@ -1031,7 +1056,8 @@ export async function resolve(a,x,tokens,author=game.user.id){
    targets.splice(cap);
   }
  }
- const requests=[];
+ const requests=[],spared=[],pattern=action.zoned?foundry.utils.deepClone(custom):null;
+ let card;
  try{
  for(const [i,v] of targets.entries()){
   const missiles=Math.min(5,Math.ceil(rank/2));
@@ -1041,9 +1067,10 @@ export async function resolve(a,x,tokens,author=game.user.id){
    perTarget.pierce=await dice(a,bolts+"d6",name+" - "+v.name+" - "+bolts+" bolt(s)");
    perTarget.rolled=await dice(a,4*bolts+"d6",name+" - "+v.name+" - fire");
   }
-  await effect(a,v,action,x,perTarget,area,Math.floor(missiles/targets.length)+(i<missiles%targets.length?1:0),requests);
+  if(await effect(a,v,action,x,perTarget,area,Math.floor(missiles/targets.length)+(i<missiles%targets.length?1:0),requests)==="resisted")spared.push(v.uuid);
  }
- }finally{await publishSaves(a,name,requests)}
+ }finally{card=await publishSaves(a,name,requests)}
+ if(pattern)await openZone(a,action,pattern,x.template,tokens,{card:card?.id,spared,factor:lasting(a,name)});
  }finally{running.delete(a.uuid);dark=new Set();if(brimming===a.uuid)brimming=""}
 }
 
@@ -1055,7 +1082,7 @@ async function affect(a,b,action,x,custom,area,missiles,requests){
  const school=charm||["Hold Person","Hold Monster","Sleep"].includes(name)?"Enchanter":
  ["Haste","Slow","Burning Hands"].includes(name)?"Transmuter":
  Object.hasOwn(areas,name)||name==="Magic Missile"?"Invoker":["Fear","Blindness","Deafness"].includes(name)?"Illusionist":null;
- if(await resisted(a,b,action,custom,dice,say))return;
+ if(await resisted(a,b,action,custom,dice,say))return "resisted";
  if(x&&await shieldAbsorbs(a,b,action,say))return;
  const resist=async()=> {
   if(charm||name==="Sleep"){
@@ -1298,7 +1325,7 @@ export async function applyPlayerSave(a,b,name,row,ok){
 }
 async function finishEffect(a,b,action,x,custom,area,missiles,charm,schoolMod,guard,save,resuming){
  const {name,rank}=action;
- const magicGrant=managedGrant(grant,action.cast,lasting(a,name));
+ const magicGrant=managedGrant(grant,action.cast,action.entered?1:lasting(a,name));
  if(name==="Silence, 15' Radius"){
   if(a!==b&&b.system.combat.saves.spell>0&&await save(b,"spell",guard)!==false)return;
   await magicGrant(a,b,name,"Silence - "+a.name,[],2*rank);
@@ -1510,6 +1537,7 @@ async function firstEffect(a,b,action,r,save,guard,grantSpell){
  const {name,rank}=action;
  const report=async text=>{await say(a,name+" - "+b.name+" - "+text)};
  const mark=(kind,changes,rounds,extra={})=>grantSpell(a,b,kind,name+" - "+a.name,changes,rounds,"icons/svg/aura.svg",[],extra);
+ if(name==="Entangle"&&protectedBy(b,"free"))return report("Free Action prevents it.");
  const condition=r.result?.condition??(r.undead||name==="Spook"?"frightened":null);
  if(condition&&immune(b,condition,"magical"))return report("Immune to "+condition);
  if(r.save){
@@ -1539,7 +1567,7 @@ async function firstEffect(a,b,action,r,save,guard,grantSpell){
  }
  if(name==="Grease"){
   if(!b.statuses?.has("prone"))await b.toggleStatusEffect("prone",{active:true});
-  return report("Prone. Grease lasts "+r.rounds+" rounds. GM checks later movement.");
+  return report("Slips and falls prone."+(action.zoned?"":" Grease lasts "+r.rounds+" rounds. GM checks later movement."));
  }
  if(name==="Armor"){
   if(worn(b,"armor")||b.system.combat.armorClass<=6)return report("Already armored or AC 6 or better.");
@@ -1577,6 +1605,7 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
  const report=async text=>{await say(a,name+" - "+b.name+" - "+text)};
  const mark=(kind,changes,rounds,extra={})=>grantSpell(a,b,kind,name+" - "+a.name,changes,rounds,"icons/svg/aura.svg",[],extra);
  if(r.mode==="condition"&&immune(b,r.condition,"magical"))return report("Immune to "+r.condition);
+ if(name==="Web"&&protectedBy(b,"free"))return report("Free Action prevents it.");
  if(r.save){
   const success=await save(b,r.category,r.mod+(name==="Detect Lie"?0:guard));
   if(success==null)return;
@@ -1603,7 +1632,7 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
   }
   r.saved=success;
   if(success&&name==="Fumble"&&await applyEffect(a,b,action,r,effectTools(b,mark,report)))return;
-  if(success&&r.save==="negate"&&!r.partial)return report("Saved. No effect.");
+  if(success&&r.save==="negate"&&!r.partial)return report(name==="Web"?"Saved. Jumps free of the webs if there is room. Move it out before the next round.":"Saved. No effect.");
   r.failed=!success;
   if(success&&r.save==="half")r.rolled=Math.floor(r.rolled/2);
  }
@@ -1653,7 +1682,8 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
   }
   await mark(name,[],r.rounds,{pulse:0});
   await exposureDamage(a,b,name);
-  return report(r.rounds+" rounds maximum. GM removes this effect immediately on exit.");
+  const flees=name==="Insect Plague"&&b.type==="npc"?(hd(b)<=2?" Flees in panic.":hd(b)<5?" GM checks morale.":""):"";
+  return report("Suffers each round inside."+flees+(action.zoned?"":" "+r.rounds+" rounds maximum. GM removes this effect immediately on exit."));
  }
  if(name==="Vampiric Touch"){
   const hp=a.system.resources.hitPoints;
@@ -1845,7 +1875,11 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
    changes.push(add("abilities.strength.temporary",Math.min(0,5-stat(b,"strength"))));
   }else changes.push(add("training.attack",-2),add("training.damage",-1));
  }
- if(name==="Web")changes.push(add("resources.movement",0,"override"));
+ if(name==="Web"){
+  const feet=tearing(b,action.half);
+  changes.push(add("resources.movement",0,"override"));
+  note="Stuck."+(feet?" Tears through "+feet+" ft of web each round.":" Too weak to tear free.")+" Fire burns the web away.";
+ }
  if(name==="Scare")changes.push(add("training.reaction",-2),add("training.attack",-1),add("training.damage",-1),add("training.save",-1));
  if(name==="Irritation")changes.push(add("combat.armorClass",1),add("training.attack",-2));
  if(name==="Pyrotechnics"){
