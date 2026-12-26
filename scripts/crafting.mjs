@@ -1,5 +1,5 @@
 import {postCard,postRoll} from "./chat-cards.mjs";
-import {condition,durable,wearEnabled} from "./durability.mjs";
+import {condition,maxPoints,repairable,stored,unitName,wearEnabled} from "./durability.mjs";
 import {proficiencyView,checkResult} from "./proficiencies.mjs";
 import {queue} from "./queue.mjs";
 
@@ -26,12 +26,12 @@ function inspect(a,id){
  check(wearEnabled()&&a?.type==="character"&&!a.isToken&&game.actors.get(a.id)===a,"Use a world character with equipment wear enabled.");
  check(!game.combat?.started&&!blocked(a)&&a.system.resources.hitPoints.value>0,"Repair only outside combat while able to act.");
  const item=a.items.get(id);
- check(durable(item)&&condition(item)<10&&carried(item),"Unequip, pick up and unpack one damaged item.");
+ check(repairable(item)&&carried(item),"Unequip, pick up and unpack one damaged item. Ruined armor cannot be repaired.");
  const skills=techniques(proficiencyView(a).known,item.type);
  check(skills.length,"Learn the appropriate repair proficiency first.");
  const stacks=a.items.filter(supply),count=stacks.reduce((n,i)=>n+i.system.quantity,0);
  check(count,"Carry unpacked Repair supplies from the equipment catalog.");
- return {item,skills,stacks,count,max:Math.min(count,10-condition(item))};
+ return {item,skills,stacks,count,max:Math.min(count,maxPoints(item)-condition(item))};
 }
 export async function requestCraft(a,id){
  const gm=game.users.activeGM;
@@ -42,7 +42,7 @@ export async function requestCraft(a,id){
  const attempts=Array.from({length:max},(_,j)=>'<option value="'+(j+1)+'">'+(j+1)+" h / "+(j+1)+" supplies / up to +"+(j+1)+'</option>').join("");
  const choice=await foundry.applications.api.DialogV2.prompt({
   window:{title:"Repair - "+name},rejectClose:false,
-  content:'<p>Durability '+before+'/10 &middot; Supplies available '+count+'</p><label>Proficiency<select name="skill">'+opts+'</select></label><label>Work time<select name="hours">'+attempts+'</select></label><p>Each hour uses one supply even on failure. Each successful check restores one point. The GM must approve advancing world time.</p>',
+  content:'<p>'+before+'/'+maxPoints(item)+' '+unitName(item)+' &middot; Supplies available '+count+'</p><label>Proficiency<select name="skill">'+opts+'</select></label><label>Work time<select name="hours">'+attempts+'</select></label><p>Each hour uses one supply even on failure. Each successful check restores one point. The GM must approve advancing world time.</p>',
   ok:{label:"Request repair",callback:(_,btn)=>({index:Number(btn.form.elements.skill.value),hours:Number(btn.form.elements.hours.value)})}});
  if(!choice)return;
  const skill=skills.find(v=>v.index===choice.index);
@@ -60,7 +60,7 @@ function verify(r,user){
 }
 export async function resolveCraft(r,user){
  const q=verify(r,user);
- const summary=q.a.name+" / "+q.item.name+" ("+r.before+"/10) / "+q.skill.name+" / d20 <= "+q.skill.limit+" / "+r.hours+" supplies";
+ const summary=q.a.name+" / "+q.item.name+" ("+r.before+"/"+maxPoints(q.item)+") / "+q.skill.name+" / d20 <= "+q.skill.limit+" / "+r.hours+" supplies";
  const approved=await foundry.applications.api.DialogV2.confirm({window:{title:"Approve repair and advance world time?"},defaultYes:false,rejectClose:false,
   content:"<p>"+esc(summary)+"</p><p>Confirm suitable facilities and advance time for everyone by "+r.hours+" h. Failed checks still use supplies and time.</p>"});
  if(!approved)return "Repair declined / "+summary;
@@ -79,7 +79,10 @@ export async function resolveCraft(r,user){
    left-=take;
    if(!left)break;
   }
-  if(gain)edits.push({i:item,key:"durability",old:r.before,value:r.before+gain});
+  if(gain){
+   const [key,old]=stored(item,r.before),[,value]=stored(item,r.before+gain);
+   edits.push({i:item,key,old,value});
+  }
   const patch=(list,field)=>list.map(e=>({_id:e.i.id,["system."+e.key]:e[field]}));
   const matches=(e,field)=>a.items.get(e.i.id)===e.i&&e.i.system[e.key]===e[field];
   verify(r,user);
@@ -92,10 +95,10 @@ export async function resolveCraft(r,user){
   }catch(err){
    const changed=edits.filter(e=>matches(e,"value"));
    if(changed.length)await a.updateEmbeddedDocuments("Item",patch(changed,"old"));
-   check(edits.every(e=>matches(e,"old")),"GM must review supplies and durability after interrupted repair.");
+   check(edits.every(e=>matches(e,"old")),"GM must review supplies and the item after interrupted repair.");
    throw err;
   }
-  const receipt=summary+" / "+r.hours+" h / rolls "+dice.join(", ")+" / "+gain+" successes / durability "+r.before+" -> "+(r.before+gain)+"/10";
+  const receipt=summary+" / "+r.hours+" h / rolls "+dice.join(", ")+" / "+gain+" successes / "+unitName(item)+" "+r.before+" -> "+(r.before+gain)+"/"+maxPoints(item);
   await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),whisper:[...new Set([user.id,game.user.id])],flavor:esc(receipt)});
  });
 }

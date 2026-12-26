@@ -2,6 +2,7 @@ import {postCard} from "./chat-cards.mjs";
 import {gearArt} from "./core-art.mjs";
 import {lampInUse} from "./lights.mjs";
 import {onGround,inventory} from "./load.mjs";
+import {inRepair} from "./durability.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",keys=["pp","gp","ep","sp","cp"];
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -77,7 +78,7 @@ export async function coins(from,targets,values){
  return sum(shares)+(targets.length>1?" each":"")+(sum(left)!=="0"?" · remainder "+sum(left):"");
 }
 export function transferable(a,i){
- return !!i&&!lampInUse(i)&&["equipment","armor","weapon"].includes(i.type)&&!i.system.equipped&&!onGround(a,i)&&i.system.quantity>0&&
+ return !!i&&!lampInUse(i)&&!inRepair(i)&&["equipment","armor","weapon"].includes(i.type)&&!i.system.equipped&&!onGround(a,i)&&i.system.quantity>0&&
   !a.items.some(other=>other.system.bag===i.id);
 }
 export async function moveItem(from,targets,id,n){

@@ -22,7 +22,7 @@ function snapshot(a){
  const bindings=new Map(a.items.filter(i=>i.system.cursed).map(i=>[i.id,[!!i.system.equipped,!!i.system.ground,i.system.bag??"",i.type,i.system.shield??"",i.system.secretId??""]]));
  const scrolls=new Map(a.items.filter(i=>i.type==="equipment"&&!i.system.secretId&&/^(?:(?:Wizard|Priest) scroll - |Spent spell scroll$)/i.test(i.name)).map(i=>[i.id,[i.name,i.system.charges,i.system.chargeMax,i.system.chargeCost,i.system.power??""]]));
  const ammo=new Map(a.items.filter(i=>i.type==="equipment"&&(i.system.ammo||i.system.kind==="holy-water")).map(i=>[i.id,[i.system.quantity,i.system.equipped]]));
- const durability=new Map(a.items.filter(i=>i.type==="weapon"||i.type==="armor").map(i=>[i.id,i.system.durability??10]));
+ const durability=new Map(a.items.filter(i=>i.type==="weapon"||i.type==="armor").map(i=>[i.id,i.type==="armor"?i.system.damageTaken??0:i.system.durability??10]));
  const weapons=new Map(a.items.filter(i=>i.type==="weapon").map(i=>[i.id,[i.system.equipped,!!i.system.ground,i.system.bag??""]]));
  const plans=new Map((game.combat?.combatants?.filter(c=>c.actor?.uuid===a.uuid)??[]).map(c=>[c.id,c.getFlag(ns,"plan")??null]));
  const defeated=new Map((game.combat?.combatants?.filter(c=>c.actor?.uuid===a.uuid)??[]).map(c=>[c.id,!!c.defeated]));
@@ -129,7 +129,7 @@ async function restore(msg){
  }
  for(const ref of undo.groups??[])await dismissGroup(ref.group,ref.owner);
  for(const {actor,edits,effects,ammo=[],durability=[],weapons=[],declarations=[],defeats=[],scrolls=[],bindings=[]} of plans){
-  for(const [id,value] of durability)await actor.items.get(id).update({"system.durability":value});
+  for(const [id,value] of durability){const i=actor.items.get(id);await i.update({[i.type==="armor"?"system.damageTaken":"system.durability"]:value})}
   for(const [id,old] of bindings)if(old[3]!=="weapon")await actor.items.get(id).update({"system.equipped":true});
   for(const [id,[name,charges,chargeMax,chargeCost,power]] of scrolls)await actor.items.get(id).update({name,"system.charges":charges,"system.chargeMax":chargeMax,"system.chargeCost":chargeCost,"system.power":power});
   for(const [id,[equipped,ground,bag]] of weapons)await actor.items.get(id).update({"system.equipped":equipped,"system.ground":ground,"system.bag":bag});

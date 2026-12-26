@@ -738,16 +738,16 @@
 <div data-entry="gear" data-entry-name="{{name}}" class="stash{{#if ground}} dropped{{/if}}" {{#if equippable}}{{#if @root.editable}}data-stash="{{id}}" draggable="true"{{/if}}{{/if}}>
 <img src="{{img}}" alt="" draggable="false">
 <div class="stash-name"><button type="button" data-cmd="item" data-arg="{{id}}" title="Open {{name}}">{{name}}{{#if many}} &times;{{stats.quantity}}{{/if}}</button>
-{{#if equippable}}<small>{{weight}} lb{{#if wear}} &middot; Durability {{wear.value}}/10{{#if wear.broken}} &middot; Broken{{/if}}{{/if}}</small>{{/if}}</div>
+{{#if equippable}}<small>{{weight}} lb{{#if wear.label}} &middot; {{wear.label}} {{wear.value}}/{{wear.max}}{{#if wear.broken}} &middot; {{wear.state}}{{/if}}{{/if}}{{#if wear.away}} &middot; {{wear.away}}{{/if}}</small>{{/if}}</div>
 {{#if equippable}}
 <div class="stash-tools">
-{{#if wear.repair}}<button type="button" data-cmd="repair" data-arg="{{id}}">Blacksmith</button>{{/if}}
-{{#if canCraft}}<button type="button" data-cmd="craft" data-arg="{{id}}">Repair</button>{{/if}}
+{{#if wear.repair}}<button type="button" data-cmd="repair" data-arg="{{id}}">Repair at a merchant</button>{{/if}}
+{{#if canCraft}}<button type="button" data-cmd="craft" data-arg="{{id}}">Repair yourself</button>{{/if}}
 {{#if light}}<button type="button" data-cmd="light" data-arg="{{id}}">Light{{#if minutes}} ({{minutes}} min){{/if}}</button>{{/if}}
 {{#if holy}}<button type="button" data-cmd="holy" data-arg="{{id}}">Holy water</button>{{/if}}
 {{#if recharge}}<button type="button" data-cmd="recharge" data-arg="{{id}}">Recharge</button>{{/if}}
 {{#if charged}}<button type="button" data-cmd="activateItem" data-arg="{{id}}" {{#unless usable}}disabled{{/unless}}>Use ({{stats.charges}}/{{stats.chargeMax}})</button>{{/if}}
-{{#unless ground}}{{#unless stored}}{{#unless container}}<button type="button" data-cmd="equip" data-arg="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/unless}}{{/unless}}{{/unless}}
+{{#unless ground}}{{#unless stored}}{{#unless container}}{{#unless wear.away}}<button type="button" data-cmd="equip" data-arg="{{id}}">{{#if equipped}}Unequip{{else}}Equip{{/if}}</button>{{/unless}}{{/unless}}{{/unless}}{{/unless}}
 <select data-location="{{id}}" aria-label="Location of {{name}}" {{#unless @root.editable}}disabled{{/unless}}>
 <option value="">{{#if equipped}}Equipped{{else}}Carried{{/if}}</option>
 <option value="ground" {{#if stats.ground}}selected{{/if}}>On the ground</option>
