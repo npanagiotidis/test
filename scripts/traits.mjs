@@ -1,4 +1,4 @@
-import {skillPercent} from "./kit-rules.mjs";
+import {skillPercent,kitSight,shadowSkill} from "./kit-rules.mjs";
 import {postRoll} from "./chat-cards.mjs";
 import {maxPSP as pointsMax,allowance,psionLevel} from "./psionics.mjs";
 import {privateSkill,sheetSkill} from "./searches.mjs";
@@ -18,7 +18,7 @@ export function visionEffect(feet){
 }
 export function vision(a){
  const race=a.system.identity.race;
- return sightRange(race,a.system.training.stout);
+ return Math.max(sightRange(race,a.system.training.stout),kitSight(a));
 }
 export async function rollLineage(a){
  if(a.system.training.stout>=0)return a.system.training.stout;
@@ -41,6 +41,10 @@ async function syncVision(a){
  if(range&&!item.effects.some(e=>e.getFlag("adnd2e-native","vision")===range))
   await item.createEmbeddedDocuments("ActiveEffect",[visionEffect(range)]);
 }
+// A kit may bring sight that grows with the level.
+Hooks.on("updateActor",(a,change)=>{
+ if(change?.system?.identity&&kitSight(a)&&game.user.isGM&&game.users.activeGM===game.user)syncVision(a).catch(err=>console.error("Infravision",a.name,err));
+});
 Hooks.once("ready",async()=>{
  if(!game.user.isGM||game.users.activeGM!==game.user)return;
  for(const a of game.actors)try{await syncVision(a)}catch(err){console.error("Infravision",a.name,err)}
@@ -78,7 +82,7 @@ export function attackMod(a,target,weapon,kind,mode){
  }
  const attacker=a.system.training.creature||race;
  const giant=["Ogre","Troll","Ogre mage","Giant","Titan"].includes(attacker);
- if((foe==="Dwarf"&&giant)||(foe==="Gnome"&&(giant||["Gnoll","Bugbear"].includes(attacker))))mod-=4;
+ if((foe==="Dwarf"&&giant)||(foe==="Gnome"&&(giant||["Gnoll","Bugbear"].includes(attacker))))mod-=calling(target).key==="Dwarf:Vermin Slayer"?2:4;
  if(has("Ranger")&&foe&&foe===a.system.training.enemy)mod+=4;
  if(has("Thief")&&mode==="backstab")mod+=4;
  if(mode==="aura")mod--;
@@ -109,7 +113,8 @@ export function features(a){
  if(sight)note("Infravision "+sight+" ft · token darkvision");
  if(races[profile]?.info)note(races[profile].info);
  if(innateMR(a))check("General magic resistance",innateMR(a));
- if(profile==="Deep Gnome")check("Freeze in place",60);
+ const still=row.key==="Gnome:Stalker"?profile==="Deep Gnome"?80:60:profile==="Deep Gnome"?60:0;
+ if(still)check("Freeze in place",still);
  if(profile.startsWith("Tallfellow")){check("Notice secret door",1,"1d6");note("Forest surprise +2")}
  for(const power of innate(a))use("power:"+power,power);
  if(languages[race]&&!races[profile]?.parent)note("Languages available · "+languages[race]);
@@ -218,7 +223,7 @@ export function features(a){
    const points=budget?(t["p"+i]??0):0;spent+=points;
    const raceMod=racial[race]?.[i]??0,dexMod=dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[i]??0,armorMod=armorMods[armor]?.[i]??0,step=(skillKit.steps?.[i]??0)+(skillKit.name?skillPercent(a,i):0);
    const value=v+points+raceMod+dexMod+armorMod+step;
-   const blocked=skillKit.without.includes("stealth")?"Not part of this kit":thief&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":thief&&i===7&&skillLevel<4?"Requires Thief level 4":"";
+   const blocked=skillKit.without.includes("stealth")||i===7&&skillKit.without.includes("languages")?"Not part of this kit":thief&&worn(a,"shield")?"Shield equipped":(armor==="Chain (Bard)"&&!bard)||armor==="Heavier"||(ranger&&["Elven chain","Chain (Bard)"].includes(armor))?"Armor restriction":thief&&i===7&&skillLevel<4?"Requires Thief level 4":"";
    const detail="Base "+v+" / Points "+points+" / "+race+" "+raceMod+" / DEX "+dexMod+" / "+armor+" "+armorMod+(step?" / Kit "+step:"");
    const goal=blocked?0:Math.min(ranger?99:95,Math.max(0,value));
    skills.push({i,detail,blocked,trap:i===2,privateRoll:privateSkill(i),name:skillNames[i],points,goal,alloc:!!budget,max:thief?30+15*(skillLevel-1):budget});
@@ -229,6 +234,12 @@ export function features(a){
   const row=skills.find(r=>r.i===i);
   if(!row)skills.push({i,name:skillNames[i],detail,goal,cap,alloc:false,privateRoll:privateSkill(i)});
   else if(!row.blocked&&row.goal<goal)Object.assign(row,{detail:row.detail+" / "+detail,goal,cap});
+ }
+ // Dwarven outcasts may learn the quiet ways of a ranger.
+ const quiet=shadowSkill(a);
+ if(quiet){
+  const mods=(racial[race]?.[3]??0)+(dexMods[Math.max(9,Math.min(19,stat("dexterity")))]?.[3]??0)+(armorMods[armor]?.[3]??0);
+  if(armor!=="Heavier"&&armor!=="Chain (Bard)")grant(3,Math.min(99,Math.max(0,quiet+mods)),"Quiet ways",99);
  }
  if(equipped("dexterity")){
   if(thief){

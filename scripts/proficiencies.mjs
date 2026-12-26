@@ -6,7 +6,7 @@ export {weaponNames,weaponKey};
 import {fourthEffect} from "./fourth-circle.mjs";
 import {classGroup} from "./core.mjs";
 import {calling,callingClass,callingLevel,learned,weaponRule} from "./calling.mjs";
-import {checkMod} from "./kit-rules.mjs";
+import {boltRate,checkMod} from "./kit-rules.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
 const budgets={psion:[2,5,4,3,3],warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
@@ -117,11 +117,16 @@ function limits(a){
   });
   return Math.max(0,...earned.map(v=>v[0]))+Math.max(0,...earned.map(v=>v[1]));
  };
+ // Extra slots may grow with the level of the kit's class.
+ const extra=kind=>typeof taught[kind]==="function"?taught[kind](classes.includes(owner)?callingLevel(a):level):taught[kind]??0;
  const groups="G"+classes.map(c=>access[c]??(classGroup(c)==="wizard"?"Z":"")).join("")+(taught.groups??"");
- return {classes,groups,level,row,owner,learned:taught,enabled:!!rows.length,wp:Math.max(0,slots(0,"wp")+(taught.wp??0)),nw:Math.max(0,slots(3,"nw")+(taught.nw??0)),penalty:Math.min(...rows.map(r=>r[2]),6),
+ return {classes,groups,level,row,owner,learned:taught,enabled:!!rows.length,wp:Math.max(0,slots(0,"wp")+extra("wp")),nw:Math.max(0,slots(3,"nw")+extra("nw")),penalty:Math.min(...rows.map(r=>r[2]),6),
   bonus:rows.length?intelligence(score(a,"intelligence")).languages:0};
 }
 const extraCost=name=>weapons.get(name)?.category==="Bow"?2:1;
+// Some kits train with a bow as cheaply as with any weapon, and some specialize only in certain weapons or only once.
+const costOf=(b,name)=>b.learned.cheap?1:extraCost(name);
+const mayMaster=(b,name,selected)=>specialist(b)&&(b.learned.trains?.includes(name)??true)&&!(b.row.lone&&selected.length);
 const detailed=/^(Languages,|Riding,|Animal Training|Animal Lore|Artistic Ability|Ancient History|Local History|Musical Instrument|Religion|Survival|Reading\/Writing)/;
 // Skills that cost no slot: tracking for rangers and whatever a kit or priesthood teaches.
 function freeSkills(b){
@@ -130,7 +135,7 @@ function freeSkills(b){
   return {name,detail,index:-1-i};
  });
 }
-const specialist=b=>b.classes.length===1&&(b.classes[0]==="Fighter"||!!b.row.specialize);
+const specialist=b=>(b.classes.length===1||!!b.row.mixed)&&(b.classes[0]==="Fighter"||!!b.row.specialize);
 // Keep the first specialty in the original field for existing actors.
 // Some kits specialize once without a slot, and only in certain weapons.
 const gifted=(b,name)=>b.learned.specialize==="free"&&(b.learned.free?.includes(name)??true);
@@ -156,11 +161,12 @@ function entries(a,data){
  const known=list.map(v=>{
   const s=options.find(o=>o.name===v.name);
   if(!s)return null;
-  return {...s,...v,free:!!v.free,spent:(v.free?0:s.slots+Number(s.cross))+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
+  const slots=(s.slots+Number(s.cross))*(b.learned.half?.includes(v.name)?0.5:1);
+  return {...s,...v,free:!!v.free,spent:(v.free?0:slots)+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
  }).filter(Boolean);
  const selected=specialties(data),gift=selected.find(n=>gifted(b,n));
- const wpUsed=data.weapons.length+selected.reduce((sum,n)=>sum+(n===gift?0:extraCost(n)),0);
- const nwUsed=known.reduce((n,v)=>n+v.spent,0);
+ const wpUsed=data.weapons.length+selected.reduce((sum,n)=>sum+(n===gift?0:costOf(b,n)),0);
+ const nwUsed=Math.ceil(known.reduce((n,v)=>n+v.spent,0));
  let wpLeft=b.wp-wpUsed,nwLeft=b.nw-nwUsed;
  // Some kits may pay for one kind of training with the slots of the other.
  const moved=b.learned.swap?Math.min(Math.max(0,wpLeft),Math.max(0,-nwLeft)):b.learned.swapBack?-Math.min(Math.max(0,nwLeft),Math.max(0,-wpLeft)):0;
@@ -168,7 +174,7 @@ function entries(a,data){
  const left=b.bonus-Math.max(0,-wpLeft)-Math.max(0,-nwLeft);
  wpLeft=Math.max(0,wpLeft);nwLeft=Math.max(0,nwLeft);
  const trained=data.weapons.map(name=>({name,legal:legal(b,name),special:selected.includes(name),
-  canSpecialize:specialist(b)&&!selected.includes(name),extra:!gift&&gifted(b,name)?0:extraCost(name)}));
+  canSpecialize:mayMaster(b,name,selected)&&!selected.includes(name),extra:!gift&&gifted(b,name)?0:costOf(b,name)}));
  const choices=weaponNames.filter(n=>legal(b,n)&&!data.weapons.includes(n));
  return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.learned.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.learned.swap?wpLeft:0),
   invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||selected.length>0&&!a.system.identity.dual&&!specialist(b)};
@@ -241,8 +247,8 @@ function weaponTraining(a,item,projectile=false,pointBlank=false){
  const rank=classLevel(a,b.classes.includes("Fighter")?"Fighter":"warrior"),tier=rank>=13?2:rank>=7?1:0;
  const category=weapons.get(name)?.category??item.system.category;
  const melee=!projectile&&["Melee","Long sword","Short sword"].includes(category);
- const bow=category==="Bow",cross=category==="Crossbow";
- const rate=bow?null:name==="Light crossbow"?2+tier:name==="Heavy crossbow"?1+tier:
+ const bow=category==="Bow",cross=category==="Crossbow",quick=cross?boltRate(a,name):0;
+ const rate=bow?null:name==="Light crossbow"?2+tier+quick:name==="Heavy crossbow"?1+tier+quick:
   name==="Dart"?8+tier*2:name==="Dagger or dirk"&&!melee?6+tier*2:3+tier;
- return {label:"Specialist",hit:melee?1:(bow||cross)&&pointBlank?2:0,damage:melee?2:0,rate};
+ return {label:"Specialist",hit:(melee?1:(bow||cross)&&pointBlank?2:0)+quick,damage:melee?2:0,rate};
 }

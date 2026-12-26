@@ -14,7 +14,7 @@ Object.assign(globalThis,{Hooks:{on:(k,f)=>{hooks[k]=f},once(){}},
  Roll:class{constructor(f){this.formula=String(f)}async evaluate(o){seen.push(this.formula+(o?.maximize?" max":""));this.total=rolls.length?rolls.shift():/^\d*d/.test(this.formula)?4:Number(this.formula);this.dice=[{total:this.total,results:[{result:this.total}]}];return this}async toMessage(m){msgs.push(m)}}});
 game.users=Object.assign([game.user],{activeGM:game.user});
 
-const {stats,animal}=await import("../scripts/core.mjs");
+const {stats,animal,races}=await import("../scripts/core.mjs");
 const {kits}=await import("../scripts/kits.mjs");
 const {grants,usedLong}=await import("../scripts/calling.mjs");
 const play=await import("../scripts/play.mjs");
@@ -55,7 +55,10 @@ function make(className,level=1,extra={},value=16,type="character"){
  actors.set(a.uuid,a);
  return a;
 }
-const kit=(key,level=10,extra={})=>{const [g]=key.split(":");return make(g==="Wizard"?"Mage":g,level,{kit:key,...extra})};
+const same=(a,b)=>a.length===b.length&&a.every(v=>b.includes(v));
+/** The race handbooks combine classes, in the order the race lists them. */
+const classOf=row=>row.folk?row.needs?races[row.folk].classes.find(c=>same(c.split("/"),row.needs)):row.classes.find(c=>races[row.folk].classes.includes(c)):row.group==="Wizard"?"Mage":row.group;
+const kit=(key,level=10,extra={})=>make(classOf(kits[key]),level,{kit:key,...(kits[key].folk?{race:kits[key].folk}:{}),...extra});
 const foe=(hd=4,creature="Orc")=>{const b=make("",0,{alignment:"CE"},8,"npc");b.name=creature+" "+uid;b.system.training.creature=creature;b.system.training.hd=hd;b.system.monster={attacks:[]};b.hasPlayerOwner=false;return b};
 const beast=()=>{const b=foe(1,"Mammal");b.system.abilities.intelligence.value=2;return b};
 const use=async(a,id,targets=[],variant)=>{const p=powers.kitPower(a,id);assert.ok(p,id);return play.resolve(a,{name:"Kit power",kit:id,...(Array.isArray(variant)?{variants:variant}:{variant})},targets.map(actor=>({actor})))};
@@ -86,6 +89,13 @@ for(const row of Object.values(kits))for(const level of [1,7,20]){
   if(row.key==="Druid:Shapeshifter")b.items=[];
   b.system.proficiencies.nonweapon=[{name:"Spellcraft",detail:"",rank:0}];
   const many=row.key.includes("Meistersinger")&&p.id==="beasts"?[beast()]:row.key.includes("Justifier")&&p.id==="pair"?[foe(),make("Fighter")]:[foe(1,row.key.includes("Giant")?"Giant":"Orc")];
+  many[0].system.training.size=p.id==="legs"?"L":"M";
+  // Weapons chosen and trained, stone at hand, wounds to heal and foes that act later.
+  if(row.folk){
+   b.system.identity.kitPicks=["weapon=Spear"];b.system.proficiencies.nonweapon.push(...["Herbalism","Disguise","Tracking"].map(name=>({name,detail:"",rank:0})));
+   b.system.training.kitPlace=row.name==="Rocktender"?"Touching unhewn rock":"";
+   if(["evade","jibe"].includes(p.id))game.combat={started:true,id:"w",round:2,getFlag:()=>({key:"w",open:false}),turns:[],combatants:[{id:"1",actor:b,initiative:1,token:{disposition:1}},{id:"2",actor:many[0],initiative:9,token:{disposition:-1}}]};
+  }
   const variant=power.choose?["Morale"]:Array.isArray(power.options)?power.options[0]:undefined;
   if(p.id==="pair")game.combat={started:true,id:"c",round:1,getFlag:()=>({key:"k",open:true}),combatants:[],turns:[]};
   if(p.id==="fury")many[0].system.resources.hitPoints.value=3;

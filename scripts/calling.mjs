@@ -1,4 +1,4 @@
-import {classGroup,classLevel} from "./core.mjs";
+import {classGroup,classLevel,family} from "./core.mjs";
 import {catalog} from "./catalog.mjs";
 import {kits} from "./kits.mjs";
 import {faiths} from "./faiths.mjs";
@@ -10,6 +10,8 @@ const short=k=>k.slice(0,3).toUpperCase();
 const wizard="Wizard";
 const fits=(row,className)=>row.classes.includes(className)||row.group===wizard&&classGroup(className)==="wizard"&&!row.bars?.includes(className);
 export const isFaith=row=>!!row?.major;
+// A combined kit of a race handbook asks for several classes and follows the first one it names.
+const ownerOf=(row,classes)=>!row.needs?classes.find(c=>fits(row,c)):row.needs.every(c=>classes.includes(c))?row.needs[0]:undefined;
 const active=id=>(id?.className??"").split("/").filter(Boolean);
 /** Every class of a character, also the earlier ones a dual-class character has put aside. */
 export const allClasses=id=>[...new Set([...(id?.dual?(id.paths??[]).map(p=>p.name):[]),...active(id)])];
@@ -17,7 +19,7 @@ const nobody={row:none,owner:""};
 function find(id,classes){
  if(!id?.kit&&!id?.faith)return nobody;
  if(classes.includes("Cleric")&&Object.hasOwn(faiths,id.faith))return {row:faiths[id.faith],owner:"Cleric"};
- const row=Object.hasOwn(kits,id.kit)&&kits[id.kit],owner=row&&classes.find(c=>fits(row,c));
+ const row=Object.hasOwn(kits,id.kit)&&kits[id.kit],owner=row&&ownerOf(row,classes);
  return owner?{row,owner}:nobody;
 }
 const current=a=>find(a?.system?.identity,active(a?.system?.identity));
@@ -42,10 +44,18 @@ export function priestClass(a){
 }
 // The Complete Fighter's and Thief's Handbooks keep their kits from multiclass characters, dual class is fine.
 const pure=["Fighter","Thief"];
+// "One of" and "two of" several scores.
+function several({any},total){
+ if(!any)return [];
+ const [count,least,keys]=any;
+ return keys.filter(k=>total(k)>=least).length>=count?[]:[(count>1?count+" of ":"")+keys.map(short).join(count>1?", ":" or ")+" ≥ "+least];
+}
 // `total` returns a score after racial adjustments.
 function issue(row,total,race,alignment,classes,dual){
  return [...(classes.length>1&&(row.solo||!dual&&pure.includes(row.group))?[row.solo?"single class":"single or dual class"]:[]),
   ...Object.entries(row.min).filter(([k,n])=>total(k)<n).map(([k,n])=>short(k)+" ≥ "+n),
+  ...Object.entries(row.max??{}).filter(([k,n])=>total(k)>n).map(([k,n])=>short(k)+" ≤ "+n),
+  ...several(row,total),
   ...(row.align&&!row.align.includes(alignment)?[row.align.join(" / ")]:[]),
   ...(row.races&&!row.races.includes(race)?[row.races.join(" / ")]:[])].join(", ");
 }
@@ -54,8 +64,8 @@ const closed=c=>c.issue.startsWith("single ")?1:0;
 const list=(rows,title,...who)=>rows.map(r=>({row:r,name:title(r),issue:issue(r,...who)})).sort((a,b)=>closed(a)-closed(b)||a.name.localeCompare(b.name));
 /** Kits and priesthoods for a class or a combination such as "Cleric/Fighter". */
 export function kitChoices(total,race,alignment,className,dual=false){
- const classes=className.split("/"),name=k=>k.name+(classes.length>1?" · "+k.group:"");
- return list(Object.values(kits).filter(k=>classes.some(c=>fits(k,c))),name,total,race,alignment,classes,dual).map(({row,...v})=>({key:row.key,...v}));
+ const classes=className.split("/"),name=k=>k.name+(classes.length>1||k.folk?" · "+k.group:""),folk=family(race);
+ return list(Object.values(kits).filter(k=>(!k.folk||k.folk===folk)&&ownerOf(k,classes)),name,total,race,alignment,classes,dual).map(({row,...v})=>({key:row.key,...v}));
 }
 export function faithChoices(total,race,alignment,className,dual=false){
  const classes=className.split("/");

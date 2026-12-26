@@ -1,7 +1,7 @@
 import {postRoll} from "./chat-cards.mjs";
 import {fleshArmor} from "./psionic-guards.mjs";
 import {calling} from "./calling.mjs";
-import {kitAC} from "./kit-rules.mjs";
+import {kitAC,ownBolts} from "./kit-rules.mjs";
 import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
 import {weaponBoost} from "./weapon-powers.mjs";
 import {relicView,relicAction} from "./relics.mjs";
@@ -108,6 +108,8 @@ export function profile(a,weapon,target){
   return {damage:target?.system.training.creature==="Undead"?"2d4":"1d4",ammo,large,stones};
  const enchanted=weapon.id&&effect("Enchanted Weapon")?.getFlag("adnd2e-native","weaponId")===weapon.id;
  const boost=weaponBoost(weapon,target)+Number(!!enchanted);
+ const bolts=ownBolts(a,weapon,large);
+ if(bolts)return {damage:bolts,ammo,large,...(boost?{boost}:{})};
  return {damage:large&&dice.damageLarge||dice.damageRoll,ammo,large,...(boost?{boost}:{})};
 }
 function conflict(i,j){

@@ -1,7 +1,7 @@
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {calling,callingLevel,casterLevel,grantedSpell,priestClass,spendUse} from "./calling.mjs";
 import {connectKits,kitPower,kitSelf,chooseVariant,useKit,snapOut,healLater,kitAdjust,kitWounded,kitRound,secondChance,fullEffect,strain,insectForm} from "./kit-powers.mjs";
-import {spellGuard,burning,castingBonus,empathyMod,learnChance,placeOf,checkMod,clearEncounter,kitKey} from "./kit-rules.mjs";
+import {bowRate,lasting,cureBonus,resistChance,spellGuard,burning,castingBonus,empathyMod,learnChance,placeOf,checkMod,clearEncounter,kitKey} from "./kit-rules.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
 import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
@@ -315,7 +315,7 @@ export function attackSchedule(a,projectile=false){
  const rate=w?.ranges&&(projectile||w.category!=="Melee")?({"1/3":2/3,"1/2":1,"1":2,"2":4,"3":6})[w.ranges.split(" ")[0]]:null;
  const routine=a.type==="npc"&&plan(findMember(a))?.x;
  const strikes=routine?.routine?routineChoice(a,routine).strikes.length:0;
- const half=item?.conjured?.attacks??(strikes?2*strikes:t.transformed?2*t.formAttacks:training.rate??rate??attacks);
+ const half=item?.conjured?.attacks??(strikes?2*strikes:t.transformed?2*t.formAttacks:training.rate??rate??attacks)+(w?.category==="Bow"&&!t.transformed?bowRate(a):0);
  const phase=isWarrior(a)&&game.combat?.started?attackOffset(t,game.combat.id):0;
  const maximum=attackLimit(half,round+phase,speed);
  const used=key===t.round?t.strikes:0;
@@ -894,7 +894,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  }
  if(custom?.second==="Delayed Blast Fireball"&&custom.delay){
   cancelSpellReward();
-  await managedGrant(grant,action.cast)(a,a,"blast-"+action.cast.id,name,[],custom.delay,"icons/svg/fire.svg",[],{blastTargets:targets.map(v=>v.uuid),blastXP:cost==="spell"&&!x.scroll&&!x.innate});
+  await managedGrant(grant,action.cast,lasting(a,name))(a,a,"blast-"+action.cast.id,name,[],custom.delay,"icons/svg/fire.svg",[],{blastTargets:targets.map(v=>v.uuid),blastXP:cost==="spell"&&!x.scroll&&!x.innate});
   return say(a,name+" - detonation in "+custom.delay+" rounds. GM reviews occupants at detonation.");
  }
  if(custom?.second==="Control Undead")targets.splice(await dice(a,"1d6","Control Undead - targets"));
@@ -914,18 +914,18 @@ export async function resolve(a,x,tokens,author=game.user.id){
   const selected=deaths.select(await dice(a,deaths.formula,name+" - capacity"));
   targets.splice(0,targets.length,...selected);
  }
- if(custom?.second==="Blade Barrier")await managedGrant(grant,action.cast)(a,a,name,name,[],custom.rounds);
+ if(custom?.second==="Blade Barrier")await managedGrant(grant,action.cast,lasting(a,name))(a,a,name,name,[],custom.rounds);
  if(custom?.second==="Teleport")return say(a,"Teleport - "+custom.variant+" - "+arrival(custom.variant,await dice(a,"1d100","Teleport - arrival"))+" GM moves tokens.");
  if(custom?.second==="Augury"||custom?.second==="Divination"){
   const chance=Math.min(100,(name==="Divination"?60:70)+rank),roll=await new Roll("1d100").evaluate();
   await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+chance+"% - "+(roll.total<=chance?"Reveal omen":"No meaningful omen")},{messageMode:"gmroll"});
   return;
  }
- if(custom?.second==="Flaming Sphere")await managedGrant(grant,action.cast)(a,a,name,name,[],custom.rounds);
+ if(custom?.second==="Flaming Sphere")await managedGrant(grant,action.cast,lasting(a,name))(a,a,name,name,[],custom.rounds);
  if(custom?.durationDie)custom.rounds+=(custom.durationScale??1)*await dice(a,custom.durationDie,name+" - duration");
  if(custom?.second==="Sunray"){
   if(targets.some(undead))custom.sunDamage=await dice(a,custom.variant==="Nearby undead"?"3d6":"8d6",name);
-  await managedGrant(grant,action.cast)(a,a,name,name,[],custom.rounds);
+  await managedGrant(grant,action.cast,lasting(a,name))(a,a,name,name,[],custom.rounds);
   await say(a,"Sunray - first beam. GM tracks "+(custom.rounds-1)+" remaining rounds.");
  }
  if(custom?.divide)custom.rounds=Math.max(1,Math.floor(custom.rounds/targets.length));
@@ -944,7 +944,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  }
  if((x.id||x.innate)&&custom?.mode==="damage")custom.value=await augment(a,action,custom.value);
  if(x.id&&name==="Magic Missile")action.perMissile=await augment(a,action,"1d4+1")==="1d4+1"?1:2;
- const each=await planTome(a,targets,custom,rank,{dice,say,grant:managedGrant(grant,action.cast),adjust});
+ const each=await planTome(a,targets,custom,rank,{dice,say,grant:managedGrant(grant,action.cast,lasting(a,name)),adjust});
  if(custom?.shared&&!["record","mark","condition"].includes(custom.mode))custom.rolled=await dice(a,custom.value,name);
  if(name==="Glitterdust"){
   action.dust=rank+await dice(a,"1d4","Glitterdust · visible rounds");
@@ -987,6 +987,7 @@ async function effect(a,b,action,x,custom,area,missiles,requests){
  const resist=async()=> {
   if(charm||name==="Sleep"){
    const rule=await ADND2E.RuleEngine.checkResistance(b,charm?"spell.charm":"spell.sleep");
+   if(rule.applicable&&rule.total>resistChance(b,rule.chance))Object.assign(rule,{chance:resistChance(b,rule.chance),resisted:false});
    if(rule.applicable){
     await postRoll(rule.roll,{speaker:ChatMessage.getSpeaker({actor:b}),flavor:esc(name+" · resistance ≤ "+rule.chance+"%")});
     return rule.resisted;
@@ -1051,7 +1052,7 @@ async function effect(a,b,action,x,custom,area,missiles,requests){
   return;
  }
  if(custom?.second==="Prismatic Spray"){
-  if(hd(b)<8&&!immune(b,"blind"))await managedGrant(grant,action.cast)(a,b,"blind",name,[override("token.sight.enabled",false),add("training.attack",-4)],await dice(b,"2d4",name+" - blindness"));
+  if(hd(b)<8&&!immune(b,"blind"))await managedGrant(grant,action.cast,lasting(a,name))(a,b,"blind",name,[override("token.sight.enabled",false),add("training.attack",-4)],await dice(b,"2d4",name+" - blindness"));
   const first=await dice(a,"1d8",name+" - "+b.name);
   const rays=first===8?[await dice(a,"1d7",name),await dice(a,"1d7",name)]:[first];
   for(const n of rays){
@@ -1224,7 +1225,7 @@ export async function applyPlayerSave(a,b,name,row,ok){
 }
 async function finishEffect(a,b,action,x,custom,area,missiles,charm,schoolMod,guard,save,resuming){
  const {name,rank}=action;
- const magicGrant=managedGrant(grant,action.cast);
+ const magicGrant=managedGrant(grant,action.cast,lasting(a,name));
  if(name==="Silence, 15' Radius"){
   if(a!==b&&b.system.combat.saves.spell>0&&await save(b,"spell",guard)!==false)return;
   await magicGrant(a,b,name,"Silence - "+a.name,[],2*rank);
@@ -1289,8 +1290,9 @@ async function finishEffect(a,b,action,x,custom,area,missiles,charm,schoolMod,gu
   const amount=cures[name]?await fortified(a,cures[name])??await dice(a,cures[name],name):Math.max(0,b.system.resources.hitPoints.max-b.system.resources.hitPoints.value-await dice(a,"1d4","Heal · remaining damage"));
   if(name==="Heal")await cureHidden(b);
   if(name==="Heal")for(const id of ["disease","blind","Feeblemind","Insanity","Heat Metal burn"])await remove(b,id);
-  await adjust(a,b,amount,name);
-  await treatMagic(a,b,name,amount);
+  const healed=amount+cureBonus(a,name);
+  await adjust(a,b,healed,name);
+  await treatMagic(a,b,name,healed);
   return;
  }
  if(area!=null){
