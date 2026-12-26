@@ -1364,6 +1364,49 @@ console.log("Revival limits, survival, elf eligibility, recovery, caster shock a
  await play.resolve(caster,request,[to],"pc");
  assert.equal(sent.length,1);assert.equal(sent[0].fx.template.length,400);assert.equal(sent[0].fx.spots[0].id,"to");assert.equal(sent[0].fx.element,"fire");
  assert.equal(victim.system.resources.hitPoints.value,28);
+ // Cast blind: the player's window says nothing about the creature in the dark, but the spell strikes it. Only the GM reads the result.
+ const lurker=make("Lurker"),ghost=make("Ghost"),body=make("Body"),{route}=await import("../scripts/declarations.mjs");
+ body.system.resources.hitPoints.value=0;
+ for(const [id,x,actor] of [["lurk",1400,lurker],["ghost",1450,ghost],["body",1500,body]]){
+  const t=token(id,x,actor);actor.getActiveTokens=()=>[t];t.visible=false;t.document.hidden=id==="ghost";
+  canvas.tokens.placeables.push(t);scene.tokens.set(id,t);
+ }
+ const cast=async at=>{
+  caster.system.magic.prepared=["Fireball"];
+  Object.assign(game,{user:{...player,isGM:false,targets:new Set()}});
+  connectAim(p=>{assert.ok(!p.pool.some(t=>["lurk","ghost","body"].includes(t.id)));return {targets:[],template:{shape:p.shape,length:p.length,width:p.width,x:at,y:0,angle:0,mx:at,my:0}}});
+  await play.dispatch(caster,{id:"Fireball"});
+  const card=msgs.at(-1);assert.ok(!/Lurker|Ghost|lurk/.test(JSON.stringify(card)),"the player learns nothing");assert.match(card.content,/Area/);
+  Object.assign(game,{user:gm,users:{activeGM:gm,get:()=>player,filter:()=>[gm]}});
+  sent.length=0;const start=msgs.length;
+  await route(caster,card.flags[ns].play,[],"Fireball","pc",play.resolve);
+  return msgs.slice(start);
+ };
+ const own=caster.system.resources.hitPoints.value;rolls.push(12);
+ const said=await cast(1400),told=said.filter(m=>/Lurker/.test(JSON.stringify([m.content,m.flavor,m.speaker])));
+ assert.ok(lurker.system.resources.hitPoints.value<40);assert.equal(ghost.system.resources.hitPoints.value,40);
+ assert.ok(told.length&&told.every(m=>m.whisper?.length===1),"only the GM reads what happened in the dark");
+ assert.deepEqual([sent[0].fx.template.x,sent[0].fx.spots.map(p=>p.id)],[1400,["lurk"]]);
+ // Nobody is there: the spell is spent, and the caster is not struck instead.
+ const empty=await cast(4000);
+ assert.equal(caster.system.resources.hitPoints.value,own);assert.deepEqual(caster.system.magic.prepared,[]);
+ assert.equal(sent[0].fx.template.x,4000);assert.ok(empty.some(m=>/nobody was caught/.test(m.content)));
+ // Every area spell can be cast where nobody stands.
+ const {areaShapes}=await import("../scripts/automation.mjs"),{catalog}=await import("../scripts/catalog.mjs"),{spellVariants}=await import("../scripts/spell-effects.mjs"),{choices}=await import("../scripts/second-circle.mjs"),{eighthChoices}=await import("../scripts/eighth-circle.mjs");
+ const area={shape:"circle",length:400,width:100,x:4000,y:0,angle:0,mx:4000,my:0};
+ let cast0=0;
+ for(const kind of ["wizard","priest"])for(const [n,names] of catalog[kind].entries())for(const raw of names){
+  const name=raw.replace(/^!/,"");
+  if(!Object.hasOwn(areaShapes,name))continue;
+  const id=kind+"."+(n+1)+"."+name.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+  play.connect(()=>({kind,name,level:n+1,position:18}),async()=>false);
+  caster.system.magic.prepared=[id];rolls.length=0;if(kind==="priest")rolls.push(100);
+  const variant=(spellVariants[name]??eighthChoices[name]??choices[name])?.[0];
+  try{await route(caster,{id,template:area,seen:[],...(variant?{variant}:{})},[],name,"pc",play.resolve);cast0++}
+  catch(e){assert.fail(id+": "+e.message)}
+  assert.deepEqual(caster.system.magic.prepared,[],id);assert.equal(caster.system.resources.hitPoints.value,own,id);
+ }
+ assert.ok(cast0>=50,String(cast0));
  globalThis.canvas=old.canvas;Object.assign(game,old);delete globalThis.PIXI;
 }
 console.log("Area template from the player to the animation OK");

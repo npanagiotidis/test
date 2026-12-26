@@ -1,5 +1,5 @@
 import {onLead} from "./station.mjs";
-import {postCard,postRoll} from "./chat-cards.mjs";
+import {postCard,postRoll,hush} from "./chat-cards.mjs";
 import {calling,callingLevel,casterLevel,grantedSpell,priestClass,spendUse} from "./calling.mjs";
 import {connectKits,kitPower,kitSelf,chooseVariant,useKit,snapOut,healLater,kitAdjust,kitWounded,kitRound,secondChance,fullEffect,strain,insectForm} from "./kit-powers.mjs";
 import {hale} from "./faith-rules.mjs";
@@ -46,6 +46,7 @@ import {caption,preview} from "./injuries.mjs";
 import {relocate} from "./load.mjs";
 import {publishSaves,registerSaves} from "./area-saves.mjs";
 import {playSpell,spellFx,sourceOf,cleanTemplate} from "./spell-fx.mjs";
+import {addUnseen,cleanSeen} from "./unseen.mjs";
 import spellData from "./spell-data.mjs";
 import {prayedRank} from "./prayed-spells.mjs";
 import {areaPlan,areaTargets,areaShapes,rangeFeet,compileRule,configureRule,ruleFor,stunDice} from "./automation.mjs";
@@ -57,7 +58,7 @@ import {intelligence,wisdom,defense,dexterity,regenerate,score as stat} from "./
 import {healingPlan,recovering,checkAid,firstAid,aidAction,bleedRound,isDead,reconcileHP} from "./dying.mjs";
 import {markDeath,revivals,lifeView,lifeAction,planRevival,revive} from "./revival.mjs";
 import {castDefense,defenseView,shielded,magicImpact,imageTarget} from "./defenses.mjs";
-import {attackRequest,prepare,route,interrupt,register} from "./declarations.mjs";
+import {attackRequest,prepare,route,interrupt,register,connectUnseen} from "./declarations.mjs";
 import {tracked,includeActor,queue} from "./history.mjs";
 import {attack} from "./attack.mjs";
 import {connectPsionics,resolvePower,planPower,settleSave,disrupt,restIssue} from "./psionic-use.mjs";
@@ -532,16 +533,16 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  }
  const personal=ruleFor(x.id)?.scope==="self"||!!(x.id&&summonKind(action.name)&&!ruleFor(x.id))||self.includes(action.name)||x.innate&&["Enlarge","Invisibility","Blur","Change Self","Levitate"].includes(action.name);
  const spreads=!personal&&!x.counter&&!attackTarget&&(x.id||x.innate)&&(conductive(a,action.name)||Object.hasOwn(areaShapes,action.name));
- let targets,template=null;
+ let targets,template=null,seen=null;
  if(x.breath)targets=await aimBreath(a,undefined,x.power);
  else if(spreads&&(area||placeable(a,action))){
   const placed=await areaTargets(a,action.name,action.rank,null,{range:rangeFeet(spellFacts(action).range,action.rank)});
   if(!placed)return;
-  ({targets,template}=placed);
-  if(submerged(a))checkWaterTarget(a,targets[0]);
+  ({targets,template,seen}=placed);
+  if(submerged(a)&&targets.length)checkWaterTarget(a,targets[0]);
  }else targets=attackTarget&&action.name==="Attack"?[attackTarget]:Array.from(game.user.targets);
  if(!targets)return;
- if(template)x={...x,template};
+ if(template)x={...x,template,seen};
  if(action.name==="Cure Blindness or Deafness"){
   const condition=await foundry.applications.api.DialogV2.prompt({
    window:{title:action.name},content:'<select name="condition"><option value="blind">Blindness</option><option value="deaf">Deafness</option></select>',
@@ -551,7 +552,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  }
  const tokens=personal||action.name==="Other"&&!x.psi||x.retreat||x.technique==="parry"?[]:targets;
  const scene=canvas.scene;
- checkFirst(ruleFor(x.id),tokens.length,action.rank);
+ checkFirst(ruleFor(x.id),template?Math.max(1,tokens.length):tokens.length,action.rank);
  const preset=ruleFor(x.id);
  const modes=(preset?.first||preset?.second)&&(preset.wizardSymbol?wizardSymbols:spellVariants[action.name]??(preset.second?eighthChoices[action.name]??choices[action.name]:null));
  if(modes){
@@ -564,7 +565,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  if(action.name==="First Aid")checkAid(a,tokens);
  if(tokens.some(t=>!t.actor))throw Error("Select tokens with actors.");
  requireThat(action.name!=="Attack"||x.id||!tokens.some(t=>t.actor===a||a.uuid&&t.actor.uuid===a.uuid),a.name+" is still the target. Choose an opponent.");
- if(!personal&&fixed.has(action.name)&&!tokens.length)throw Error("Select a target first.");
+ if(!personal&&fixed.has(action.name)&&!tokens.length&&!template)throw Error("Select a target first.");
  if(!personal&&!multi.includes(action.name)&&fixed.has(action.name)&&tokens.length>1)throw Error("Select exactly one target.");
  if(x.psi)planPower(a,x.psi,tokens);
  x=await prepare(a,x,action.name);
@@ -573,7 +574,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  const remote=(!!x.scroll||!!x.psi)&&game.user!==game.users.activeGM||!game.user.isGM&&(needsGM||action.name==="Attack"&&wearEnabled()||x.declare||x.turnKey||(game.users.activeGM&&scene&&(x.id||action.name==="Attack"))||action.name==="Holy water"||action.name==="Turn undead"||tokens.some(t=>!t.actor.isOwner)||(!fixed.has(action.name)&&action.name!=="Attack")||["Detect evil intent","Know Alignment"].includes(action.name));
  if(remote){
   requireThat(game.users.activeGM&&scene,"An active GM and scene are required.");
-  return postCard({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:scene.id},content:esc("Action · "+(x.psi?.name??action.name)+" → "+(tokens.map(t=>t.name).join(", ")||a.name)),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
+  return postCard({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:scene.id},content:esc("Action · "+(x.psi?.name??action.name)+" → "+(tokens.map(t=>t.name).join(", ")||(template?"Area":a.name))),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
  }
  return route(a,x,tokens,action.name,game.user.id,resolve,warriorText);
 }
@@ -598,6 +599,8 @@ onLead("createChatMessage",async (msg,options,userId)=>{
  const targets=[...new Set(x.targets)].map(id=>scene.tokens.get(id));
  if(targets.some(t=>!t?.actor||t.hidden))return;
  if(x.template)x.template=cleanTemplate(x.template);
+ if(x.seen)x.seen=cleanSeen(x.seen);
+ delete x.dark;
  try{
   const {name,turn,kit}=identify(a,x);
   if(kit)return void await tracked(a,targets,name,()=>resolve(a,x,targets.map(t=>t.object??t),msg.author.id));
@@ -606,15 +609,48 @@ onLead("createChatMessage",async (msg,options,userId)=>{
   if(name==="Holy water"||name==="First Aid"||name==="Other"||name==="Attack"||x.id&&!(name==="Dispel Magic"&&targets.length>1)&&(summonKind(name)||fixed.has(name)||ruleFor(x.id))&&!["Know Alignment","Detect Magic"].includes(name)){
    return await route(a,x,targets.map(t=>t.object??t),name,msg.author.id,resolve,warriorText);
   }
-  const ok=await foundry.applications.api.DialogV2.confirm({window:{title:"Resolve action"},content:"<p>"+esc(a.name+" · "+name+(name==="Cure Blindness or Deafness"?" · "+x.condition:"")+(turn?" · "+turn.name:""))+"</p><p>"+esc(targets.map(t=>t.name).join(", ")||a.name)+"</p><p>Apply this action and spend its use?</p>",rejectClose:false});
+  const ok=await foundry.applications.api.DialogV2.confirm({window:{title:"Resolve action"},content:"<p>"+esc(a.name+" · "+name+(name==="Cure Blindness or Deafness"?" · "+x.condition:"")+(turn?" · "+turn.name:""))+"</p><p>"+esc(targets.map(t=>t.name).join(", ")||(x.template?"Area":a.name))+"</p><p>Apply this action and spend its use?</p>",rejectClose:false});
   requireThat(ok,"Action declined");
   await route(a,x,targets.map(t=>t.object??t),name,msg.author.id,resolve,warriorText);
  }catch(e){await say(a,"Action · "+e.message,[game.user.id,msg.author.id])}
 });
 register(dispatch,resolve,warriorText,attackSchedule);
+/** True when the limits of an area spell, such as its Hit Dice or number of creatures, allow these tokens. */
+function areaFits(a,action,x,tokens){
+ const {name,rank}=action,targets=tokens.map(t=>t.actor),n=targets.length;
+ if(!targets.every(b=>b.system.resources.hitPoints.max>0&&b.system.combat.saves.spell>0))return false;
+ if(["Hold Person","Hold Monster"].includes(name))return n<=4&&(name==="Hold Monster"||!targets.some(undead));
+ if(name==="Sleep")return tokens.every(t=>tokens.every(u=>distance(t,u)<=30));
+ const saved=!fixed.has(name)&&ruleFor(x.id);
+ if(!saved)return true;
+ const r=compileRule(saved,rank);
+ if(!r.first&&!r.second)return true;
+ r.variant=x.variant;r.anyLevel=action.kind!=="wizard";r.count=n;
+ try{
+  checkFirst(saved,n,rank);
+  if(r.second){
+   checkSecond(r,targets,rank,a);prepareFifth(r,targets,rank);prepareSixth(r,targets,rank);prepareSeventh(r,targets,rank,a);prepareEighth(r,targets,rank);
+   if(r.second==="Power Word, Kill")checkKill(targets,r.variant);
+   if(r.second==="Cloudkill")targets.forEach(cloudBand);
+  }
+  prepareEffects(r,targets,rank,a);
+  return true;
+ }catch{return false}
+}
+connectUnseen((a,x,tokens)=>{
+ if(!x.template||!x.seen||!x.id&&!x.innate)return {x,tokens};
+ let action;
+ // A spell that can no longer be cast is reported by resolve().
+ try{action=identify(a,x)}catch{return {x,tokens}}
+ const full=addUnseen(a,x,tokens,list=>areaFits(a,action,x,list));
+ return {x:{...x,template:full.template,dark:full.dark},tokens:full.tokens};
+});
+// Actors the caster of the current spell does not see. Their results go to the GM alone.
+let dark=new Set();
 export async function resolve(a,x,tokens,author=game.user.id){
  requireThat(!running.has(a.uuid),"Action already in progress.");
  running.add(a.uuid);
+ dark=new Set(x.dark??[]);
  try{
  const action=identify(a,x),{name,rank,cost}=action,t=a.system.training;
  requireThat(action.kit?.free||!blocked(a),"Unable to act.");
@@ -655,9 +691,10 @@ export async function resolve(a,x,tokens,author=game.user.id){
   }
   if(name==="Attack")return await attack(a,x,tokens,playView(a,x.projectile),adjust,"",injurySave,weaponHit(a));
  const others=[...new Map(tokens.map(token=>[token.actor.uuid,token.actor])).values()];
- const targets=others.length?others:[a];
- const b=targets[0],h=b.system.resources.hitPoints;
- if(fixed.has(name)&&!self.includes(name)&&!x.innate)requireThat(multi.includes(name)?others.length>0:others.length===1,"Check target count.");
+ // An area may be cast where nobody stands.
+ const nobody=!others.length&&!!x.template,targets=others.length?others:nobody?[]:[a];
+ const b=targets[0]??a,h=b.system.resources.hitPoints;
+ if(fixed.has(name)&&!self.includes(name)&&!x.innate)requireThat(nobody||(multi.includes(name)?others.length>0:others.length===1),"Check target count.");
  if(x.counter)requireThat(name==="Dispel Magic"&&cost==="spell"&&!x.scroll&&tokens.length===1,"Counterspell requires one target and a prepared Dispel Magic.");
  if(cost&&cost!=="spell")requireThat(!t.used.includes(cost),"Daily use already spent.");
  if(action.turn)return await resolveTurning(a,others,x,action.rows,{dice,say,grant,isDead,interrupt});
@@ -689,7 +726,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(name==="Remove Curse")action.curseChoice=await selectCurse(b,rank);
  const revival=revivals.includes(name)?await planRevival(a,b,name,rank):null;
  const saved=!fixed.has(name)&&ruleFor(x.id);
- checkFirst(saved,others.length,rank);
+ checkFirst(saved,nobody?1:others.length,rank);
  if(saved?.first==="Shillelagh"){
   const club=worn(a,"weapon");
   requireThat(club?.id&&!club.system.magicBonus&&["Club","Quarterstaff"].includes(club.system.proficiency||club.name),"Equip an ordinary club or quarterstaff.");
@@ -725,7 +762,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   prepareSixth(custom,targets,rank);
   prepareSeventh(custom,targets,rank,a);
   prepareEighth(custom,targets,rank);
-  if(custom.second==="Power Word, Kill")checkKill(targets,custom.variant);
+  if(custom.second==="Power Word, Kill"&&!nobody)checkKill(targets,custom.variant);
  }
  if(custom?.first||custom?.second)prepareEffects(custom,targets,rank,a);
  const underwaterBlock=waterBlock(a,name,"",custom?.mode==="damage"?custom.damageType:areaRule?.element);
@@ -771,7 +808,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   "Unearthly Choir":"Confirm the singers and the cone. Six or more destroy weak undead.",
   "The Great Circle":"Confirm the circle, 60 ft per priest. The Great Circle destroys undead of up to 8 Hit Dice."
  };
- if(custom?.second&&Object.hasOwn(checks,name)){
+ if(custom?.second&&!nobody&&Object.hasOwn(checks,name)){
   const list=targets.map((v,i)=>esc(v.name)+(name==="Chain Lightning"?" ("+(Math.min(12,rank)-i)+"d6)":"")).join(" &rarr; ");
   requireThat(game.user.isGM&&await foundry.applications.api.DialogV2.confirm({window:{title:name},content:"<p>"+checks[name]+"</p><p>"+list+"</p>",defaultYes:false,rejectClose:false}),name+" cancelled. Spell retained.");
  }
@@ -841,6 +878,10 @@ export async function resolve(a,x,tokens,author=game.user.id){
   await breakFocus(a,"Ended by new spell");
   await startCast(a,action,requirements(name,action.kind,x.id).focus);
  }
+ if(nobody&&!(custom?.second==="Delayed Blast Fireball"&&custom.delay)){
+  cancelSpellReward();
+  return say(a,name+" - nobody was caught in the area.");
+ }
  if(summon){
   const group=await createCompanions(a,summon,action.cast?.focus?action.cast.id:"");
   trackSummon(group,a.uuid);
@@ -898,8 +939,9 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(name==="Sleep"){
   let pool=await dice(a,"2d4","Sleep · Hit Dice");
   for(const v of targets.sort((v,w)=>hd(v)-hd(w))){
-   if(immunityReason(a,v,action,custom)){await say(v,v.name+" - Sleep - immune");continue}
-   if(undead(v)||hd(v)>4||hd(v)===4&&v.system.training.hdBonus>=3||hd(v)>pool){await say(a,v.name+" · unaffected");continue}
+   const tell=(b,text)=>hush(dark.has(v.uuid),()=>say(b,text));
+   if(immunityReason(a,v,action,custom)){await tell(v,v.name+" - Sleep - immune");continue}
+   if(undead(v)||hd(v)>4||hd(v)===4&&v.system.training.hdBonus>=3||hd(v)>pool){await tell(a,v.name+" · unaffected");continue}
    pool-=hd(v);
    await effect(a,v,action,x,custom);
   }
@@ -1002,10 +1044,11 @@ export async function resolve(a,x,tokens,author=game.user.id){
   await effect(a,v,action,x,perTarget,area,Math.floor(missiles/targets.length)+(i<missiles%targets.length?1:0),requests);
  }
  }finally{await publishSaves(a,name,requests)}
- }finally{running.delete(a.uuid);if(brimming===a.uuid)brimming=""}
+ }finally{running.delete(a.uuid);dark=new Set();if(brimming===a.uuid)brimming=""}
 }
 
-async function effect(a,b,action,x,custom,area,missiles,requests){
+const effect=(a,b,...rest)=>hush(dark.has(b.uuid),()=>affect(a,b,...rest));
+async function affect(a,b,action,x,custom,area,missiles,requests){
  const {name,rank}=action;
  if(submerged(b)&&(areas[name]?.element==="fire"||custom?.mode==="damage"&&custom.damageType==="fire"))return say(b,name+" - no effect underwater.");
  const charm=["Charm Person","Charm Person or Mammal","Charm Monster","Suggestion","Domination","Mass Suggestion","Mass Charm"].includes(name)||custom?.second==="Eyebite"&&custom.variant==="Charm";
@@ -1990,17 +2033,19 @@ export async function detonate(a,e,cast){
  const ids=e.getFlag(ns,"blastTargets");
  if(!game.user.isGM||!Array.isArray(ids)||cast.caster!==a.uuid)return;
  const original=(await Promise.all(ids.slice(0,100).map(id=>fromUuid(id)))).filter(v=>v?.documentName==="Actor");
- const pool=[...new Map([...original,...Array.from(game.user.targets??[],t=>t.actor).filter(Boolean)].map(v=>[v.uuid,v])).values()];
+ const blast=e.getFlag(ns,"blastTemplate"),inside=addUnseen(a,{template:blast,seen:[]},[]).tokens;
+ const pool=[...new Map([...original,...inside.map(t=>t.actor),...Array.from(game.user.targets??[],t=>t.actor).filter(Boolean)].map(v=>[v.uuid,v])).values()];
  const selected=await foundry.applications.api.DialogV2.prompt({
   window:{title:"Delayed Blast Fireball - detonation"},
-  content:"<p>Check occupants within 20 ft. Original targets are checked. GM targets are also listed.</p>"+pool.map((v,i)=>'<label style="display:block"><input type="checkbox" name="victim" value="'+i+'" '+(original.includes(v)?"checked":"")+'> '+esc(v.name)+'</label>').join(""),
+  content:"<p>Check occupants within 20 ft. Original targets are checked. Others now in the area and GM targets are also listed.</p>"+pool.map((v,i)=>'<label style="display:block"><input type="checkbox" name="victim" value="'+i+'" '+(original.includes(v)?"checked":"")+'> '+esc(v.name)+'</label>').join(""),
   ok:{label:"Detonate",callback:(_,btn)=>Array.from(btn.form.querySelectorAll("input:checked"),el=>pool[el.value])},rejectClose:false
  });
+ if(!selected?.length&&blast)await playSpell(spellFx(a,[],{name:cast.name,element:"fire"},blast));
  if(!selected?.length)return say(a,"Delayed Blast Fireball - no targets confirmed. GM resolves manually if needed.");
  const rank=cast.rank,name=cast.name,requests=[],action={name,rank,cast,kind:"wizard",level:7};
  if(e.getFlag(ns,"blastXP"))watchSpell(a,action,selected);
  const custom=compileRule(firstRule("wizard.7.delayed-blast-fireball"),rank);
- await playSpell(spellFx(a,selected.map(b=>sourceOf(b)).filter(Boolean),{name,element:"fire"},e.getFlag(ns,"blastTemplate")));
+ await playSpell(spellFx(a,selected.map(b=>sourceOf(b)).filter(Boolean),{name,element:"fire"},blast));
  custom.rolled=await dice(a,custom.value,name);
  try{
   for(const b of selected){

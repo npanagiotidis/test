@@ -130,6 +130,11 @@ export async function prepare(a,x,name){
  }
  return {...x,declare:s.key,time,label};
 }
+// play.mjs connects this while the two modules still load each other, so it has no first value.
+var addDark;
+const unseen=(a,x,tokens)=>addDark?.(a,x,tokens)??{x,tokens};
+/** `fn` adds the creatures that an area spell catches out of the caster's sight, at the moment it goes off. */
+export function connectUnseen(fn){addDark=fn}
 export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
  const c=member(a),b=c?.parent,s=state(b);
  if(x.rollPlan){
@@ -241,6 +246,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
   if(!game.users.get(author)?.isGM)check(c===b.combatant&&(!p||p.status==="done"&&p.x.name==="Attack"&&name==="Attack"),"Wait for your declared turn or ask the GM.");
  }
  check(name!=="Other"||x.psi,"Other requires an open declaration phase.");
+ ({x,tokens}=unseen(a,x,tokens));
  return tracked(a,tokens,name,()=>{
   if(c&&name==="Attack"&&!x.pursuit&&!x.extra)validateStrike(b,c,x);
   return resolve(a,x,tokens,author);
@@ -286,7 +292,8 @@ export async function execute(b,resolve,fallback=[]){
   await consumeDeclaredPotion(a.items.get(p.x.potion),user,p.x);
   await c.update({[path]:JSON.stringify({...p,status:"done"})});
  });
- return tracked(a,targets,p.label,async()=>{
+ const full=unseen(a,p.x,targets);
+ return tracked(a,full.tokens,p.label,async()=>{
   // The queued preflight runs before the history snapshot and combat log.
   const user=game.users.get(p.author);
   check(user&&a.testUserPermission(user,"OWNER"),"Declaration owner changed.");
@@ -307,7 +314,7 @@ export async function execute(b,resolve,fallback=[]){
     await postCard({content:foundry.utils.escapeHTML(a.name+" - Stand Up"),...(c.hidden?{whisper:[game.user.id]}:{})});
    }
    else if(p.x.name==="Other"&&!p.x.id&&!p.x.psi)await postCard({content:foundry.utils.escapeHTML(a.name+" · "+p.label),...(c.hidden?{whisper:[game.user.id]}:{})});
-   else await resolve(a,p.x,targets,p.author);
+   else await resolve(a,full.x,full.tokens,p.author);
    await c.update({[path]:JSON.stringify({...p,status:"done"})});
   }finally{acting=null}
  },()=>{

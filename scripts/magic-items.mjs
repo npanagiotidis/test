@@ -220,7 +220,7 @@ async function activate(i,user,expected,req,approved){
   }
  const cost=plan?.p.cost??s.chargeCost;
   const left=s.charges-cost;
-  const content="<b>"+esc(i.name)+"</b> - "+esc(i.actor.name)+"<br>"+esc(plan?plan.p.name+" / "+plan.targets.map(b=>b.name).join(", "):s.power||"Activated")+"<br>Charges "+left+" / "+s.chargeMax+" (spent "+cost+")";
+  const content="<b>"+esc(i.name)+"</b> - "+esc(i.actor.name)+"<br>"+esc(plan?plan.p.name+" / "+plan.shown:s.power||"Activated")+"<br>Charges "+left+" / "+s.chargeMax+" (spent "+cost+")";
   if(potion)return drink(i,potion,api,expected,left,content);
   await i.update({...plan?.patch,"system.charges":left});
   check(i.system.charges===left,"Charge update cancelled.");

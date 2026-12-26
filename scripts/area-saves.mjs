@@ -1,5 +1,5 @@
 import {onLead} from "./station.mjs";
-import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
+import {postCard,postRoll,saveCard,hush} from "./chat-cards.mjs";
 import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp.mjs";
 import {saveMade,sureSave} from "./faith-rules.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
@@ -122,7 +122,7 @@ export async function receiveSave(msg,userId,apply){
   linkSaveCard({id,i});
   try{
    if(current.ticket)watchSpell(a,current.ticket,[b]);
-   result.amount=await apply(a,b,card.name,row,ok)??null;
+   result.amount=await hush(row.dark,()=>apply(a,b,card.name,row,ok))??null;
    if(saveWorked()){
     result.xpEffect=true;
     if(!current.rows.some(v=>v.xpCredited&&v.state==="done"))result.xpCredited=true;

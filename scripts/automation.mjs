@@ -162,6 +162,7 @@ export async function areaTargets(a,name,rank,template=null,options={}){
  const result=await aimer(plan);
  if(!result)return null;
  const {targets}=result;
- check(targets.length&&canvas.scene===scene&&targets.every(t=>canvas.tokens.get(t.id)===t&&t.visible),"Check targets and scene.");
- return result;
+ check((targets.length||result.template)&&canvas.scene===scene&&targets.every(t=>canvas.tokens.get(t.id)===t&&t.visible),"Check targets and scene.");
+ // The GM's window adds the creatures in the area that are not in this list.
+ return {...result,seen:[...new Set([...plan.pool,...canvas.tokens.placeables.filter(t=>t.visible)])].map(t=>t.id)};
 }

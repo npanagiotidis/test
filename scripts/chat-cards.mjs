@@ -1,10 +1,18 @@
 // Every message the system posts is stamped here, and shown as a parchment card with a colored result band.
 const ns="adnd2e-native";
 const stamp=({card=true,...data})=>({...data,flags:{...data.flags,[ns]:{...data.flags?.[ns],card}}});
+let hushed=0;
+/** Posts everything that `fn` says to the GMs alone, for creatures the players do not see. */
+export async function hush(on,fn){
+ if(!on)return fn();
+ hushed++;
+ try{return await fn()}finally{hushed--}
+}
+const toGMs=data=>hushed?{...data,whisper:game.users.filter(u=>u.isGM).map(u=>u.id)}:data;
 /** ChatMessage.create for the system's own messages. `card` may name {title, ok, verdict, lines}; otherwise the text is read. */
-export const postCard=(data,options)=>ChatMessage.create(stamp(data),options);
+export const postCard=(data,options)=>ChatMessage.create(toGMs(stamp(data)),options);
 /** Roll#toMessage for the system's own rolls. */
-export const postRoll=(roll,data,options)=>roll.toMessage(stamp(data),options);
+export const postRoll=(roll,data,options)=>roll.toMessage(toGMs(stamp(data)),hushed?{...options,messageMode:"gmroll"}:options);
 
 /** The band and the numbers of a saving throw, the same wherever it is rolled. `check` names a roll that is no saving throw. */
 export function saveCard({title,ok,natural,bonus=0,target,check=""}){
