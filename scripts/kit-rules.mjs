@@ -1,4 +1,5 @@
 // What a character kit changes in the rolls of the game, all by itself. Powers with a button are in kit-powers.mjs.
+import {schoolNames} from "./wizard-schools.mjs";
 import {calling,callingLevel,learned} from "./calling.mjs";
 import {inSpheres} from "./spheres.mjs";
 import {score,animal} from "./core.mjs";
@@ -44,6 +45,7 @@ const talents=["Pick pockets","Open locks","Find / remove traps","Move silently"
 const quiet=[{key:"quiet",label:"Quiet ways, 10% more XP per level",options:()=>["Learned","Not learned"]}];
 const horse=["Horseman's mace","Horseman's flail","Horseman's pick"];
 const picks={
+ "Faith:Azuth":[{key:"school",label:"School of wizard spells",from:2,options:()=>schoolNames}],
  "Fighter:Cavalier":[{key:"sword",label:"Chosen sword",from:3,options:swords},{key:"horse",label:"Horseman's weapon",from:5,options:()=>horse}],
  "Fighter:Savage":[{key:"gift",label:"Tribal power",options:()=>["Alarm","Animal Friendship","Detect Evil","Detect Magic"]}],
  "Paladin:Militarist":[{key:"weapon",label:"Preferred weapon",options:a=>known(a)}],
@@ -87,14 +89,14 @@ export function pick(a,key){
 }
 /** Selects for the sheet. Players choose once, the GM may change it. */
 export function pickRows(a,gm=true){
- return (picks[kitKey(a)]??[]).filter(p=>callingLevel(a)>=(p.from??1)).map(({key,label,options})=>{
+ return (picks[kitKey(a)||"Faith:"+calling(a).name]??[]).filter(p=>callingLevel(a)>=(p.from??1)).map(({key,label,options})=>{
   const value=pick(a,key),list=options(a);
   return {key,label,locked:!!value&&!gm,options:[...new Set([...(value?[value]:[]),...list])].map(name=>({name,selected:name===value}))};
  });
 }
 export function pickPatch(a,key,value,gm){
  const row=pickRows(a,gm).find(p=>p.key===key);
- if(!row||value&&!row.options.some(o=>o.name===value))throw Error("Choose an option of this kit.");
+ if(!row||value&&!row.options.some(o=>o.name===value))throw Error("Choose an option of this kit or priesthood.");
  if(row.locked)throw Error("Only the GM may change this choice.");
  if(value&&["first","second"].includes(key)&&pick(a,key==="first"?"second":"first")===value)throw Error("Choose two different skills.");
  const rest=(a.system.identity.kitPicks??[]).filter(v=>!v.startsWith(key+"="));

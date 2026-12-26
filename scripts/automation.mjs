@@ -2,6 +2,7 @@ import {firstRule,firstHint} from "./first-circle.mjs";
 import {conductive} from "./underwater.mjs";
 import {types as damageTypes} from "./damage.mjs";
 import {conditions} from "./conditions.mjs";
+import {plainId} from "./prayed-spells.mjs";
 const ns="adnd2e-native",key="spellRules";
 const check=(v,msg)=>{if(!v)throw Error(msg)};
 const esc=v=>foundry.utils.escapeHTML(String(v));
@@ -17,7 +18,7 @@ export function registerRules(){
  }});
 }
 const rules=()=>game.settings?.get?.(ns,key)??{};
-export const ruleFor=id=>id?rules()[id]??firstRule(id):undefined;
+export const ruleFor=given=>{const id=plainId(given);return id?rules()[id]??firstRule(id):undefined};
 const number=(n,min,max)=>{
  const v=Number(n);
  check(n!==""&&Number.isInteger(v)&&v>=min&&v<=max,"Check rule numbers and limits.");
@@ -53,7 +54,7 @@ export function ruleHint(r){
 }
 export async function configureRule(entry,rank,manual=false){
  check(game.user.isGM,"GM only.");
- const id=entry.id;
+ const id=plainId(entry.id);
  const r=ruleFor(id)??{mode:"record",save:"",category:"spell",condition:"stunned",value:"1d6",cap:0,mod:0,base:0,per:0,unit:1,time:entry.level??1,shared:true,note:""};
  const field=(k,max,min=0)=>`<input type="number" name="${k}" min="${min}" max="${max}" value="${r[k]}" required>`;
  const result=await foundry.applications.api.DialogV2.prompt({

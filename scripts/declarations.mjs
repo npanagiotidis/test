@@ -16,6 +16,7 @@ import {checkCasting,castingBlock,requirements} from "./casting.mjs";
 import {special} from "./maneuvers.mjs";
 import {checkAid} from "./dying.mjs";
 import {ruleFor} from "./automation.mjs";
+import {plainId} from "./prayed-spells.mjs";
 import {naturalSpeed,sequence,routineChoice} from "./monster.mjs";
 import {immobile,afraid} from "./conditions.mjs";
 import {tracked,queue} from "./history.mjs";
@@ -39,7 +40,7 @@ function catalogTime(id){
    if(/^\d+$/.test(time))catalogTimes.set(id,Number(time));
   }
  }
- return catalogTimes.get(id?.replace(/^ranger\./,"priest."));
+ return catalogTimes.get(plainId(id)?.replace(/^ranger\./,"priest."));
 }
 export function castingNote(id){
  return id==="priest.7.fire-storm"?"Fire Storm takes 1 round. Agree on a modifier with the GM to place the spell at the end of the round.":"";

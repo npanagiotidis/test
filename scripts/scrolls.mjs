@@ -2,6 +2,7 @@ import {catalog} from "./catalog.mjs";
 import {classGroup,classLevel} from "./core.mjs";
 import {areaShapes} from "./automation.mjs";
 import {matches} from "./conditions.mjs";
+import {scrollRank} from "./prayed-spells.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)};
 const esc=s=>foundry.utils.escapeHTML(String(s));
 const levels={wizard:[1,3,5,7,9,12,14,16,18],priest:[1,3,5,7,9,11,14]};
@@ -29,6 +30,11 @@ export function risk(a,spell){
  const names=a.system.identity.className.split("/");
  if(names.some(c=>classGroup(c)===spell.kind)){
   const gap=Math.max(0,spell.minimum-classLevel(a,spell.kind));
+  return {gap,chance:gap*5};
+ }
+ const prayed=spell.kind==="wizard"?scrollRank(a,spell.name):null;
+ if(prayed!==null){
+  const gap=Math.max(0,spell.minimum-prayed);
   return {gap,chance:gap*5};
  }
  for(const [name,chance] of [["Bard",15],["Thief",25]])

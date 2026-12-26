@@ -652,8 +652,8 @@
 <div data-prepare-results hidden><p data-empty hidden>No known spells match this name.</p>
 {{#each magic.books}}{{#each levels}}{{#each known}}
 <div data-prepare-option="{{name}}" hidden>
-<div><b>{{name}}</b><br><small>{{../../label}} &middot; L{{../level}} &middot; {{../used}} / {{../max}} slots</small></div>
-<button type="button" data-magic="memorize" data-id="{{id}}" {{#if ../full}}disabled{{else}}{{#if blocked}}disabled{{/if}}{{/if}}>{{#if ../full}}Full{{else}}{{#if blocked}}Specialty only{{else}}Memorize{{/if}}{{/if}}</button>
+<div><b>{{name}}</b><br><small>{{../../label}}{{#if tag}} &middot; {{tag}}{{/if}} &middot; L{{../level}} &middot; {{../used}} / {{../max}} slots</small></div>
+<button type="button" data-magic="memorize" data-id="{{id}}" {{#if ../full}}disabled{{else}}{{#if blocked}}disabled{{/if}}{{/if}}>{{#if ../full}}Full{{else}}{{#if blocked}}{{#if prayed}}{{blocked}}{{else}}Specialty only{{/if}}{{else}}Memorize{{/if}}{{/if}}</button>
 </div>
 {{/each}}{{/each}}{{/each}}</div>
 </div>
@@ -675,6 +675,9 @@
 {{#if complete}} &middot; Discovered{{else}}<button type="button" data-cmd="research" data-arg="{{id}}">Continue &middot; 7 days</button>{{/if}}
 <p>{{description}}</p></div>{{/each}}</details>{{/if}}
 {{#if magic.capped}}<p>Using the level 20 progression.</p>{{/if}}
+{{#with magic.prayed}}<h2>Wizard spells in prayer</h2>
+{{#each picks}}<label>{{label}}<select data-kit-pick="{{key}}" {{#if locked}}disabled{{/if}}><option value="">Choose once</option>{{#each options}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/each}}
+<p>{{#if choose}}Choose the school first. It counts for good.{{else}}You may pray for wizard spells of {{title}} and cast them as a mage of level {{rank}}. They are listed with your prayers and take priest spell slots. No spellbook is needed.{{/if}}{{#if share}} Wizard spells: {{quota}} of at most {{share}}.{{/if}}</p>{{/with}}
 {{#if magic.wizard}}
 <details class="spellbook" {{#if bookOpen}}open{{/if}}><summary>Manage wizard spellbook</summary>
 {{#if magic.spec}}<label>Learning school<select data-play="schoolBonus"><option value="15">Specialty +15%</option><option value="-15">Other allowed school −15%</option></select></label>{{/if}}
@@ -707,7 +710,7 @@
 {{#if spell.position}}<button type="button" class="slot-info" data-cmd="spellInfo" data-arg="{{id}}" title="View {{spell.name}}" aria-label="View {{spell.name}} details">Info</button>{{/if}}</div>
 <select id="{{@root.slotPrefix}}-{{key}}-{{index}}" data-memory-slot="{{key}}" data-index="{{index}}" data-previous="{{id}}" aria-label="{{../../label}}, level {{../level}}, slot {{number}}" {{#unless @root.editable}}disabled{{/unless}} {{#unless options.length}}disabled{{/unless}}>
 <option value="" {{#unless id}}selected{{/unless}}>{{#if id}}Clear slot{{else}}{{#if options.length}}Choose spell&hellip;{{else}}No spells known{{/if}}{{/if}}</option>
-{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{name}}{{#if own}} *{{/if}}</option>{{/each}}
+{{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{name}}{{#if tag}} &middot; {{tag}}{{/if}}{{#if own}} *{{/if}}</option>{{/each}}
 </select>
 </div></div>
 {{/each}}
@@ -715,7 +718,7 @@
 {{#unless known.length}}<small>Learn a spell in the spellbook above.</small>{{/unless}}
 {{else}}
 {{#each prepared}}
-<div data-entry="prepared" data-entry-name="{{name}}" class="row"><span>{{#unless @root.magic.open}}{{#if @root.playerSheet}}{{#if @root.editable}}<button type="button" class="spell-star spell-art" data-spell-star data-id="{{id}}" draggable="true" aria-label="Add {{name}} to hotbar" title="Drag {{name}} to the hotbar or click to add"><img src="{{art}}" alt="" draggable="false"></button>{{/if}}{{/if}}{{/unless}}{{name}} <small class="resolution" data-manual="{{manual}}">{{resolution}}</small> {{#if position}}<button type="button" data-cmd="spellInfo" data-arg="{{id}}">Details</button>{{/if}} <small>{{components}}{{#if focus}} &middot; Concentration{{/if}}</small> <b>&times; {{qty}}</b>{{#if hint}}<br><small>{{hint}}</small>{{/if}}</span>
+<div data-entry="prepared" data-entry-name="{{name}}" class="row"><span>{{#unless @root.magic.open}}{{#if @root.playerSheet}}{{#if @root.editable}}<button type="button" class="spell-star spell-art" data-spell-star data-id="{{id}}" draggable="true" aria-label="Add {{name}} to hotbar" title="Drag {{name}} to the hotbar or click to add"><img src="{{art}}" alt="" draggable="false"></button>{{/if}}{{/if}}{{/unless}}{{name}}{{#if tag}} <small>{{tag}}</small>{{/if}} <small class="resolution" data-manual="{{manual}}">{{resolution}}</small> {{#if position}}<button type="button" data-cmd="spellInfo" data-arg="{{id}}">Details</button>{{/if}} <small>{{components}}{{#if focus}} &middot; Concentration{{/if}}</small> <b>&times; {{qty}}</b>{{#if hint}}<br><small>{{hint}}</small>{{/if}}</span>
 {{#if @root.scribe}}{{#if canScribe}}<button type="button" data-cmd="scribe" data-arg="{{id}}">Scribe Scroll</button>{{/if}}{{/if}}{{#if @root.play.gm}}<button type="button" data-magic="casting" data-id="{{id}}">V/S/M</button>{{/if}}{{#if counter}}<small>Cast on selected creatures in one area. Counterspell targets one caster.</small><button type="button" data-magic="counter" data-id="{{id}}">Counterspell</button>{{/if}}{{#if configurable}}<button type="button" data-magic="configure" data-id="{{id}}">Rule</button>{{/if}}{{#if area}}<button type="button" data-magic="area" data-id="{{id}}">Area</button>{{/if}}<button type="button" data-magic="cast" data-id="{{id}}">{{#if manual}}Cast with GM{{else}}Cast{{/if}}</button></div>
 {{/each}}
 {{/if}}

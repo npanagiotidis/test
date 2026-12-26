@@ -7,6 +7,7 @@ import {tomeEnds} from "./tome-effects.mjs";
 import {tracked,includeActor} from "./history.mjs";
 import {plan,findMember} from "./tactics.mjs";
 import {castBar} from "./kit-rules.mjs";
+import {plainId} from "./prayed-spells.mjs";
 const ns="adnd2e-native",key="castingRequirements";
 const esc=s=>foundry.utils.escapeHTML(String(s));
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -17,7 +18,8 @@ const round=()=>game.combat?.started?game.combat.round:0;
 const clock=()=>game.time?.worldTime??0;
 const note=(a,s)=>postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(s)});
 const known=new Set(Object.values(presets).flatMap(g=>Object.values(g).flat()));
-export function requirements(name,kind,id){
+export function requirements(name,kind,given){
+ const id=plainId(given);
  const group=presets[kind==="wizard"?"wizard":"priest"];
  const tome=tomeByName.get(name);
  if(tome){const own=setting()[id];return {components:own?.components??tome.components,focus:own?.focus??!!tome.options.focus}}
@@ -36,7 +38,7 @@ export async function configureCasting(s){
    const el=btn.form.elements;
    return {components:["V","S","M"].filter(k=>el[k].checked).join(""),focus:el.focus.checked};
   }},rejectClose:false});
- if(chosen)await game.settings.set(ns,key,{...setting(),[s.id]:chosen});
+ if(chosen)await game.settings.set(ns,key,{...setting(),[plainId(s.id)]:chosen});
 }
 export function inSilence(a){
  if(a.system.magic.silenced||a.effects.some(e=>e.active&&e.getFlag(ns,"kind")===silence))return true;

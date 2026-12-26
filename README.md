@@ -1,8 +1,17 @@
-# AD&D 2e Native 1.23.1
+# AD&D 2e Native 1.24.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Priests who cast wizard spells in 1.24.0
+
+- Six priesthoods of Faiths & Avatars pray for wizard spells as their book says: Akadi (elemental air), Grumbar (earth), Istishia (water), Kossuth (fire), Azuth (one chosen school) and Leira (illusions).
+- The permitted wizard spells are listed with the prayers on the Magic page. They take priest spell slots and need no spellbook. Cast them like any other spell.
+- Priests of the four elements cast as a mage of the same level. At most three quarters of their slots may hold wizard spells. Spells of level 8 and 9 need a Wisdom of 18 and an Intelligence of 16 or 18, and take slots of level 6 or 7.
+- Priests of Azuth and Leira begin at level 2 and cast as a mage of half their level. A priest of Azuth chooses the school once on the Magic page. Only the GM can change it.
+- These priests also read the wizard scrolls their book allows.
+- A Cleric/Mage keeps the spellbook apart from the prayers. Wild magic stays with wild mages.
 
 ### Bladesinger's defense fixed in 1.23.1
 

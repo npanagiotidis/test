@@ -43,6 +43,7 @@ import {treatMagic,setBleeding} from "./treatment.mjs";
 import {caption,preview} from "./injuries.mjs";
 import {relocate} from "./load.mjs";
 import {publishSaves,registerSaves} from "./area-saves.mjs";
+import {prayedRank} from "./prayed-spells.mjs";
 import {areaTargets,areaShapes,compileRule,configureRule,ruleFor,stunDice} from "./automation.mjs";
 import {sequence,routineChoice,power} from "./monster.mjs";
 import {findMember,unable,movement,plan} from "./tactics.mjs";
@@ -298,6 +299,8 @@ const powerClass={"Lay on Hands":"Paladin","Cure disease (weekly)":"Paladin","De
 export const sourceSpell=(a,kind)=>kind==="ranger"?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Ranger")-7))):
  kind==="priest"&&!has(a,"Cleric")&&!has(a,"Druid")&&has(a,"Paladin")?casterLevel(a,Math.max(1,Math.min(9,classLevel(a,"Paladin")-8))):
  classLevel(a,kind==="wizard"&&has(a,"Bard")?"Bard":kind);
+/** The level a prepared spell is cast at. */
+export const spellRank=(a,spell)=>spell.prayed?prayedRank(a):sourceSpell(a,spell.kind);
 function hd(b){return b.system.training.hd||level(b)}
 function undead(b){return b.system.training.creature==="Undead"}
 import {trainingFor} from "./proficiencies.mjs";
@@ -477,7 +480,7 @@ function identify(a,x){
  if(x.id){
   const spell=lookup(a,x.id);
   requireThat(spell,"Spell is not memorized or preparation is still open.");
-  return {...spell,cost:"spell",rank:sourceSpell(a,spell.kind)+castingBonus(a,spell)};
+  return {...spell,cost:"spell",rank:spellRank(a,spell)+castingBonus(a,spell)};
  }
  if(x.innate){
   requireThat(innate(a).includes(x.name),"Innate power unavailable.");
@@ -794,7 +797,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   if(x.counter){
    const pending=plan(findMember(b)),other=pending.x.scroll?scrollSpell(b,pending.x):lookup(b,pending.x.id);
    if(!other)return say(a,"Counterspell - target spell no longer prepared");
-   const need=dispelTarget(rank,pending.x.scroll?other.rank:sourceSpell(b,other.kind));
+   const need=dispelTarget(rank,pending.x.scroll?other.rank:spellRank(b,other));
    const ok=await dice(a,"1d20","Counterspell - need "+need+"+")>=need;
    if(ok){watchSpell(a,action,targets);await interrupt(b);spellWorked()}
    return say(a,"Counterspell - "+b.name+" - "+other.name+(ok?" interrupted":" continues"));

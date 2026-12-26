@@ -30,7 +30,7 @@ function signature(a){
 }
 export function watchSpell(a,action,targets){
  if(!eligible(a)||!Number.isInteger(action.level)||action.level<1||action.level>9)return;
- const only=earning(a,(n,g)=>action.kind==="wizard"?g==="wizard"||n==="Bard":g==="priest"||n==="Paladin"||n==="Ranger");
+ const only=earning(a,(n,g)=>action.kind==="wizard"&&!action.prayed?g==="wizard"||n==="Bard":g==="priest"||n==="Paladin"||n==="Ranger");
  if(!only)return;
  const data={level:action.level,kind:action.kind,name:action.name};
  active.spell={a,only,data,targets:targets.map(t=>[t,signature(t)])};
