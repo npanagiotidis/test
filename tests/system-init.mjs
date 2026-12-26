@@ -21,7 +21,7 @@ globalThis.foundry={abstract:{TypeDataModel:class{}},data:{fields},utils:{escape
 for(const file of manifest.esmodules)await import("../"+file);
 assert.ok(hooks.has("init"));
 for(const init of hooks.get("init"))await init();
-assert.equal(settings.size,68);
+assert.equal(settings.size,71);
 assert.equal(menus.get("adventures").restricted,true);
 assert.equal(settings.get("abilityBar").scope,"client");
 assert.equal(settings.get("deathRule").default,"legacy");
@@ -39,7 +39,7 @@ for(const [id,key,shift,restricted] of [["battle","KeyB",true,false],["party","K
  assert.equal(!!k.editable[0].modifiers?.includes("Shift"),shift);
  assert.equal(k.restricted,restricted);
 }
-for(const key of ["bestiary080","spellLibrary090","equipmentLibrary094","magicLibrarySetup","ravenloftChecks"])assert.equal(settings.get(key).scope,"world");
+for(const key of ["bestiary080","spellLibrary090","equipmentLibrary094","magicLibrarySetup","magicaSetup","ravenloftChecks"])assert.equal(settings.get(key).scope,"world");
 console.log("Init registered",settings.size,"settings,",keys.size,"shortcuts and",sheets.length,"sheets");
 for(const [kind,types] of Object.entries(manifest.documentTypes)){
  const model=CONFIG[kind];

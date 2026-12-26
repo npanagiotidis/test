@@ -13,6 +13,7 @@ import {registerBattle} from "./battle.mjs";
 import {registerBestiary} from "./bestiary.mjs";
 import {registerWorkshop} from "./workshop.mjs";
 import {registerMagicLibrary} from "./magic-library.mjs";
+import {registerMagica} from "./magica.mjs";
 import {registerRelics} from "./relics.mjs";
 import {registerIntelligent} from "./intelligent.mjs";
 import {registerRecharge} from "./recharge.mjs";
@@ -337,6 +338,7 @@ Hooks.once("init", () => {
   registerIntelligent();
   registerRelics();
   registerMagicLibrary();
+  registerMagica();
   registerArtUpgrade();
   registerCharacterTokens();
   registerTravelParty();

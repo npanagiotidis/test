@@ -1,6 +1,7 @@
 import {postCard} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
-import {groups,enchanted} from "./magic-tables.mjs";
+import {groups,enchanted as fromTables} from "./magic-tables.mjs";
+import {randomMagica} from "./magica.mjs";
 import {chest,vault,moveItem,transferable} from "./loot.mjs";
 import {generatedCopy,concealed} from "./magic-items.mjs";
 
@@ -52,6 +53,7 @@ async function art(roll){
  const [,f,k]=[[10,"1d10",10],[25,"3d6",10],[40,"1d6",100],[50,"1d10",100],[60,"2d6",100],[70,"3d6",100],[80,"4d6",100],[85,"5d6",100],[90,"1d4",1000],[95,"1d6",1000],[99,"2d4",1000],[100,"2d6",1000]].find(([max])=>d<=max);
  return valuable(await pick(["Engraved brooch","Filigree necklace","Jeweled bracelet","Carved ivory cameo","Silver chalice","Enamel diadem"],roll),await roll(f)*k,"art");
 }
+const enchanted=async(n,roll,choose)=>await randomMagica(n,roll)??fromTables(n,roll,choose);
 async function magicDrops(code,roll,choose){
  const out=[];
  const count=code==="potions"?await roll("1d8"):code==="scrolls"?await roll("1d4"):code==="pair"?2:code==="arms"?1:code==="nonweapon"?5:parseInt(code,10);
