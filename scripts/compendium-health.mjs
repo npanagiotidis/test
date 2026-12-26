@@ -16,13 +16,13 @@ const specs=[
   ()=>equipmentCatalog.map(r=>[idFor(r),r.name])],
  ["magic-items","Magic Items","Item","magicLibrarySetup","complete","libraryKey",setupMagicLibrary,
   ()=>library.map(r=>[r.key,r.title])],
- ["encyclopedia-magica","Encyclopedia Magica","Item","magicaSetup","complete","libraryKey",setupMagica,
+ ["encyclopedia-magica","Encyclopedia Magica","Item","magicaSetup","complete1190","libraryKey",setupMagica,
   async()=>(await magicaLibrary()).list.map(r=>[r.key,r.title])]
 ].map(([slug,title,type,key,done,flag,setup,catalog])=>({id:"world.adnd2e-"+slug,title,type,key,done,flag,setup,catalog}));
 const active=()=>game.user?.isGM&&game.user.id===game.users.activeGM?.id;
 function check(){if(!active())throw Error("Only the active GM can maintain world packs.")}
 const state=s=>game.settings.get(ns,s.key);
-const completed=(s,status,pack)=>status===s.done||(!pack&&(s.key==="bestiary080"&&["complete","complete081","complete096","complete110","complete180","complete190","complete1110"].includes(status)||s.key==="spellLibrary090"&&status==="complete"));
+const completed=(s,status,pack)=>status===s.done||(!pack&&(s.key==="bestiary080"&&["complete","complete081","complete096","complete110","complete180","complete190","complete1110"].includes(status)||["spellLibrary090","magicaSetup"].includes(s.key)&&status==="complete"));
 const normalize=s=>String(s??"").trim().toLowerCase();
 export function warnMissing(){
  if(!active())return;

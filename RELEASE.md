@@ -1,6 +1,13 @@
-## AD&D 2nd Edition Native 1.18.0
+## AD&D 2nd Edition Native 1.19.0
 
-Foundry VTT 14. When the GM first opens the world after updating, the system adds the Encyclopedia Magica compendium. Your other compendiums stay as they are. Back up the world first.
+Foundry VTT 14. When the GM first opens the world after updating, the system adds the rest of the Encyclopedia Magica. Your other compendiums stay as they are. Back up the world first.
+
+### The rest of Encyclopedia Magica volume III in 1.19.0
+
+- **869 more magic items**, 6,436 in all. They come from pages 972 to 1247, which were missing in 1.18.0: the rest of the rings, robes, rods, rope, scarabs, scepters, scrolls, shields, slippers, spears and spellbooks. All four volumes are now in.
+- **Shields, spears, slings and sickles** work as equipment, with their bonus where the book gives one.
+- **Existing worlds** receive only the new items when the GM opens the world. Your own changes stay, and items you deleted do not come back. Ten names that ended in "I" instead of "II" are corrected, unless you renamed them.
+- **Random treasure** from the Encyclopedia Magica now covers rods too. Scrolls stay with the DMG tables, because those name their spells.
 
 ### Encyclopedia Magica in 1.18.0
 
@@ -9,7 +16,6 @@ Foundry VTT 14. When the GM first opens the world after updating, the system add
 - **Where:** the Magic Item Compendium window now searches both books, with a choice of source. A new compendium, "AD&D 2E - Encyclopedia Magica", is made when the GM first opens the world. It can take a few minutes: keep Foundry open. If it stops, it goes on at the next login. Players cannot see it.
 - **Random treasure** can come from the Encyclopedia Magica too: Game Settings, "Random treasure from the Encyclopedia Magica". It is off at first. Artifacts are never rolled.
 - **The GM still decides** what most powers do. The items were read from scanned pages, so check an unusual number against the book. About 500 weapons and armors have no bonus because none was found in their entry, and their sheet says so.
-- **Not included yet:** pages 972 to 1250 of volume III (rings after "Invisibility Negation", robes, rods, scrolls, shields and part of the spellbooks). The DMG items cover the standard ones.
 - The book's descriptions are not part of this download. Each item points to its volume and page.
 
 ### Party token for travel maps in 1.17.0
@@ -341,6 +347,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.18.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.19.0/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

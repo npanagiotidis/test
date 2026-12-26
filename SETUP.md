@@ -1,4 +1,4 @@
-# AD&D 2e Native 1.18.0 | Foundry VTT 14
+# AD&D 2e Native 1.19.0 | Foundry VTT 14
 
 [Installation and recovery](#installation-and-recovery) · [Οδηγός στα ελληνικά](#greek)
 
@@ -25,7 +25,7 @@ After the update, compare an existing character's level, XP, equipment and prepa
 | Spells | 713 | Observer |
 | Equipment | 137 | Observer |
 | Magic Items | 466 | GM only |
-| Encyclopedia Magica | 5,567 | GM only |
+| Encyclopedia Magica | 6,436 | GM only |
 
 The Monsters pack groups 842 General AD&D, 254 Forgotten Realms and 294 Ravenloft profiles by setting and initial letter. A category icon indicates that the profile has no individual portrait. Check the original entry and GM review notes before play.
 

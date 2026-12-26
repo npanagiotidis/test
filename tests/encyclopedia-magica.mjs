@@ -30,7 +30,10 @@ const make=type=>({documentClass:{
   to.push(...docs);return docs;
  },
  async updateDocuments(updates,{pack}){
-  for(const u of updates)packs.get(pack).docs.find(d=>d.id===u._id).system.description=u["system.description"];
+  for(const {_id,...u} of updates){
+   const d=packs.get(pack).docs.find(x=>x.id===_id);
+   for(const [k,v] of Object.entries(u))if(k==="name")d.name=v;else d.system[k.slice(7)]=v;
+  }
   return updates;
  }}});
 globalThis.CONFIG={Folder:make("Folder"),Item:make("Item")};
@@ -45,7 +48,7 @@ assert.equal(settings.get("magicaTreasure").default,false);
 
 // Every row becomes a valid item, with the lowest and the highest rolls.
 const {list,byKey}=await magicaLibrary();
-assert.equal(list.length,5567);assert.equal(byKey.size,list.length);
+assert.equal(list.length,6436);assert.equal(byKey.size,list.length);
 assert.equal(new Set(list.map(e=>e.title.toLowerCase())).size,list.length);
 const kinds=["Undead","Dragon","Giant","Orc","Troll","Lycanthrope","Reptile","Goblin","Ogre","Dwarf","Mammal","Bird","Gnoll","Kobold","Hobgoblin","Bugbear","Titan","Gnome","Woodland","Other","Half-Orc","Ogre mage"];
 for(const e of list){
@@ -104,6 +107,7 @@ state.magicaTreasure=true;
 const found=await rollMagicItem({group:45,curse:0,charges:"table"},roll);
 assert.match(found.item.system.notes,/Encyclopedia Magica/);assert.equal(found.alias,"Unidentified wand");
 assert.equal(await randomMagica(21,roll),null);
+assert.equal((await randomMagica(41,roll)).alias,"Unidentified rod");
 assert.match((await rollMagicItem({group:35,curse:0,charges:"table"},roll)).item.system.notes,/^DMG/);
 assert.ok((await generate("S","pp",roll)).items.some(i=>/Encyclopedia Magica/.test(i.item.system.notes)));
 state.magicaTreasure=false;
@@ -115,14 +119,33 @@ assert.equal(state.magicaSetup,"creating");
 interrupt=0;
 await Promise.all([setupMagica(),setupMagica()]);
 const pack=packs.get("world.adnd2e-encyclopedia-magica"),flag=d=>d.flags["adnd2e-native"].libraryKey;
-assert.equal(state.magicaSetup,"complete");
-assert.equal(pack.docs.length,5567);assert.equal(new Set(pack.docs.map(flag)).size,5567);
+assert.equal(state.magicaSetup,"complete1190");
+assert.equal(pack.docs.length,6436);assert.equal(new Set(pack.docs.map(flag)).size,6436);
 assert.ok(pack.docs.every(d=>managedArt(d.img)||d.img));
 const folder=id=>pack.folders.contents.find(f=>f.id===id);
 const place=d=>{const f=folder(d.folder);return f.folder?folder(f.folder).name+" / "+f.name:f.name};
 assert.equal(place(pack.docs.find(d=>d.name==="Surtr's Flaming Sword")),"Weapons / Sword");
 assert.equal(new Set(pack.folders.contents.map(f=>f.name+"|"+f.folder)).size,pack.folders.contents.length);
-pack.docs.pop();await setupMagica();assert.equal(pack.docs.length,5566);
+pack.docs.pop();await setupMagica();assert.equal(pack.docs.length,6435);
+
+// A world made by 1.18.0 receives only the pages that were missing then.
+const late=d=>Number(flag(d).slice(4,8))>=4581;
+const dropped=pack.docs.filter(d=>late(d)).length;
+pack.docs=pack.docs.filter(d=>!late(d));
+const kept=pack.docs.pop(),early=pack.docs.length;
+const skull=pack.docs.find(d=>d.name==="Skull Mask II"),mine=pack.docs.find(d=>d.name==="Retaliator II");
+skull.name="Skull Mask I";mine.name="My sword";
+state.magicaSetup="complete";
+await setupMagica();
+assert.equal(skull.name,"Skull Mask II");assert.equal(skull.system.power,"Skull Mask II");assert.equal(mine.name,"My sword");
+assert.equal(dropped,869);assert.equal(pack.docs.length,early+dropped);
+assert.ok(!pack.docs.some(d=>flag(d)===flag(kept)));
+assert.equal(state.magicaSetup,"complete1190");
+assert.equal(place(pack.docs.find(d=>d.name==="Rod of Smiting")),"Rods / Rod");
+assert.equal(place(pack.docs.find(d=>d.name==="Copper Shield")),"Armor and shields / Shield");
+const shield=await built("Copper Shield");
+assert.equal(shield.type,"armor");assert.equal(shield.system.armorValue,3);
+assert.equal((await built("Ring of Protection +2, 5' radius")).system.worksLike,"Ring of Protection +2 (5 ft radius)");
 
 // A private module adds the book's words once and leaves edited entries alone.
 const [a,b,c]=pack.docs;
