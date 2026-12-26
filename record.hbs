@@ -371,7 +371,7 @@
 {{#if play.form}}<span>{{play.form}} · AC {{s.combat.armorClass}} · MV {{s.resources.movement}} · {{s.training.formAttacks}} attacks</span><button type="button" data-cmd="local" data-arg="formDamage">Roll {{s.training.formDamage}}</button><button type="button" data-cmd="local" data-arg="revert">Return to normal</button>{{/if}}
 {{#if play.quiet}}<label>Approach<select data-play="approach"><option value="0">Normal</option><option value="4">Quiet · eligible group</option><option value="2">Quiet · opening a door</option></select></label><button type="button" data-cmd="local" data-arg="surprise">Opponent surprise</button>{{/if}}
 </div>
-{{#if kitView}}<h2>{{kitView.name}} &middot; Kit</h2>
+{{#if kitView}}<h2>{{kitView.name}}</h2>
 {{#if kitView.actions.length}}<div class="powers">
 {{#each kitView.actions}}<button type="button" data-cmd="kit" data-arg="{{id}}" title="{{#if off}}{{off}}{{else}}{{hint}}{{/if}}" {{#if off}}disabled{{/if}}><i class="fa-solid {{icon}}"></i> {{name}}{{#if off}} &middot; {{off}}{{/if}}</button>{{/each}}
 </div>{{/if}}
@@ -425,6 +425,14 @@
 {{#if special}}<b>Specialist</b>{{#if ../play.gm}}<button type="button" data-cmd="prof" data-arg="unspecialize" data-id="{{name}}">Undo specialty</button>{{/if}}{{/if}}
 {{#if canSpecialize}}<button type="button" data-cmd="prof" data-arg="specialize" data-id="{{name}}">Specialize · +{{extra}} slot(s)</button>{{/if}}
 {{#if ../play.gm}}<button type="button" data-cmd="prof" data-arg="removeWP" data-id="{{name}}">Remove</button>{{/if}}</div>{{/each}}
+{{#with prof.style}}<h2>Bladesong fighting style</h2>
+<p>An elven way to fight with one small or medium weapon and no shield. 2 weapon slots: AC +1, or +1 to hit, or attack and parry in the same round. One more slot each makes the defense or the attack +2. Change the stance on the Abilities page or the icon bar.</p>
+{{#if weapon}}<div class="row"><strong>{{weapon}}</strong> Defense +{{#if ac}}2{{else}}1{{/if}} · {{#if best}}attack as the kit{{else}}attack +{{#if hit}}2{{else}}1{{/if}}{{/if}}
+{{#if addAC}}<button type="button" data-cmd="prof" data-arg="singAC">Better defense · 1 slot</button>{{/if}}
+{{#if addHit}}<button type="button" data-cmd="prof" data-arg="singHit">Better attack · 1 slot</button>{{/if}}
+{{#if ../play.gm}}{{#if ac}}<button type="button" data-cmd="prof" data-arg="unsingAC">Undo defense</button>{{/if}}{{#if hit}}<button type="button" data-cmd="prof" data-arg="unsingHit">Undo attack</button>{{/if}}<button type="button" data-cmd="prof" data-arg="unsing">Remove</button>{{/if}}</div>
+{{else}}{{#if learn}}<div class="row"><select aria-label="Weapon of the bladesong" data-pick="song">{{#each choices}}<option>{{this}}</option>{{/each}}</select>
+<button type="button" data-cmd="prof" data-arg="sing">Learn · 2 slots</button></div>{{else}}<small>Needs training with a one-handed melee weapon and 2 free weapon slots.</small>{{/if}}{{/if}}{{/with}}
 <h2>Non-weapon · {{prof.nwLeft}} available</h2>
 <label>Proficiency · total slots · ability and modifier
 <select data-pick="nw">{{#each prof.options}}{{#unless free}}<option value="{{name}}">{{name}} · {{cost}}{{#if cross}} (includes +1){{/if}} · {{#if ability}}{{ability}} ({{mod}}){{else}}passive{{/if}}</option>{{/unless}}{{/each}}</select></label>
@@ -492,7 +500,10 @@
 <option value="shield">Shield Punch</option>{{#if play.combat}}<option value="parry">Parry</option>{{/if}}
 {{#if moves.canDual}}<option value="dual">Two-Weapon Fighting</option>{{/if}}<option value="grapple">Grapple</option>
 <option value="lock">Wrestling &middot; Lock</option><option value="escape">Wrestling &middot; Escape</option><option value="release">Release hold</option>
+{{#each moves.archery}}<option value="{{id}}" data-hint="{{hint}}">{{name}}</option>{{/each}}
 </select></label>
+<small data-shot-hint hidden></small>
+<label data-move="quick" hidden>Arrows this round<input type="number" min="2" max="8" value="3" data-input="shots"></label>
 <div data-move="called" hidden><label>Aim at<select data-input="region">{{#each moves.regions}}<option>{{this}}</option>{{/each}}</select></label><small>Attack -4, initiative +1. Arms and legs correspond to front and hind limbs on beasts.</small></div>
 <div data-move="dual" hidden><label>Off hand<select data-input="offhand">{{#each moves.offhands}}<option value="{{id}}">{{name}}</option>{{else}}<option value="">No eligible weapon</option>{{/each}}</select></label><small>Equip the main weapon only. Carry a smaller, lighter weapon or a dagger outside a bag. No shield.</small></div>
 <div data-move="trip" hidden><div class="row"><label><input type="checkbox" data-input="stationary">Stationary</label><label><input type="checkbox" data-input="quadruped">4+ legs</label><label><input type="checkbox" data-input="unaware">Unaware</label></div></div>

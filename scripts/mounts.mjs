@@ -90,6 +90,25 @@ export function mountAction(a,cmd,v,api){
   return api.say(a,"Prone. Skip remaining actions this round and spend the next round getting up.");
  });
 }
+/** An arrow wounds a mount: its charge breaks unless it is trained for war, and the rider must stay in the saddle. */
+export async function jolt(a,target,api){
+ const horse=target.document??target,s=horse.parent,p=pairs(s).find(v=>v.mount===horse.id);
+ if(!p)return api.say(a,horse.name+" carries no rider here. A wounded animal breaks its charge unless it is trained for war.");
+ if(p.trained)return api.say(a,horse.name+" is trained for war and charges on.");
+ const d=s.tokens.get(p.rider),rider=d?.actor;
+ if(!rider)return;
+ const c=game.combat?.started?game.combat.combatants.find(v=>v.actor?.uuid===rider.uuid):null,raw=c?.getFlag(ns,"plan"),plan=raw?JSON.parse(raw):null;
+ if(plan?.status==="pending"&&plan.x.charge)await c.update({["flags."+ns+".plan"]:JSON.stringify({...plan,status:"interrupted"})});
+ await api.say(a,horse.name+" shies. The charge of "+rider.name+" is broken.");
+ const skill=skills(rider).sort((x,y)=>y.limit-x.limit)[0];
+ if(skill&&checkResult(skill.limit,await api.dice(rider,"1d20",skill.label+" / stay in the saddle"),0).success)return api.say(rider,rider.name+" keeps the saddle.");
+ const limit=score(rider,"dexterity"),die=await api.dice(rider,"1d20","Dexterity check to stay mounted, need "+limit+" or less");
+ if(die!==20&&die<=limit)return api.say(rider,rider.name+" keeps the saddle.");
+ await s.setFlag(ns,"mounts",pairs(s).filter(v=>v.rider!==d.id));
+ await rider.toggleStatusEffect("prone",{active:true});
+ await api.adjust(a,rider,-await api.dice(rider,"1d4","Thrown from the mount"));
+ return api.say(rider,rider.name+" is hurled to the ground.");
+}
 export function follow(d,change,options={}){
  if(!active()||options.mountSync||!["x","y","elevation"].some(k=>k in change))return;
  const s=d.parent,p=pairs(s).find(v=>contains(v,d.id));

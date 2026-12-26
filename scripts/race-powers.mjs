@@ -77,7 +77,7 @@ export function racePowers({api,need,add,hd,hp,fighting,early,drop,give,secret,p
    if(!(await percent(a,goal,"Disarm a magical trap")).ok)return;
    return api().say(a,"The trap is harmless for "+plural(await api().dice(a,"1d4"+(l>=3?"+"+Math.floor(l/3):""),"Disarmed - rounds"),"round")+".");
   }}],
-  "Elf:Bladesinger":[{id:"song",name:"Sing the blade",icon:"fa-wand-magic-sparkles",hint:"No attack this round, only casting (+2 casting time): AC better by half your level and 1 against blows from the front",targets:"self",check:({a})=>need(pick(a,"weapon")&&worn(a,"weapon"),"Choose your weapon on the Abilities page and hold it."),run:async({a,l,schedule})=>{
+  "Elf:Bladesinger":[{id:"song",name:"Sing the blade",icon:"fa-wand-magic-sparkles",hint:"No attack this round, only casting (+2 casting time): AC better by half your level and 1 against blows from the front",targets:"self",check:({a})=>need(pick(a,"weapon")&&worn(a,"weapon"),"Hold your chosen weapon. It is chosen in the Character Builder or on the Abilities page."),run:async({a,l,schedule})=>{
    await noAttack(a,schedule);
    const n=Math.floor(l/2)+1;
    await give(a,a,"Bladesong",[add("combat.armorClass",-n)],1,"sword");

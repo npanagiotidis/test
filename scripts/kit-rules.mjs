@@ -96,6 +96,7 @@ export function pickPatch(a,key,value,gm){
  const row=pickRows(a,gm).find(p=>p.key===key);
  if(!row||value&&!row.options.some(o=>o.name===value))throw Error("Choose an option of this kit.");
  if(row.locked)throw Error("Only the GM may change this choice.");
+ if(value&&["first","second"].includes(key)&&pick(a,key==="first"?"second":"first")===value)throw Error("Choose two different skills.");
  const rest=(a.system.identity.kitPicks??[]).filter(v=>!v.startsWith(key+"="));
  return {"system.identity.kitPicks":value?[...rest,key+"="+value]:rest};
 }

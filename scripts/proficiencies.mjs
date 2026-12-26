@@ -7,6 +7,7 @@ import {fourthEffect} from "./fourth-circle.mjs";
 import {classGroup} from "./core.mjs";
 import {calling,callingClass,callingLevel,learned,weaponRule} from "./calling.mjs";
 import {boltRate,checkMod} from "./kit-rules.mjs";
+import {bestHit,maySing,singsWith,styleCost} from "./elven-style.mjs";
 
 // PHB 34, 37, 38. Group codes: general, warrior, priest, rogue, wizard.
 const budgets={psion:[2,5,4,3,3],warrior:[4,3,2,3,3],wizard:[1,6,5,4,3],priest:[2,4,3,4,3],rogue:[2,4,3,3,4]};
@@ -165,7 +166,7 @@ function entries(a,data){
   return {...s,...v,free:!!v.free,spent:(v.free?0:slots)+v.rank,target:s.ability?score(a,s.ability)+s.mod+v.rank:null};
  }).filter(Boolean);
  const selected=specialties(data),gift=selected.find(n=>gifted(b,n));
- const wpUsed=data.weapons.length+selected.reduce((sum,n)=>sum+(n===gift?0:costOf(b,n)),0);
+ const wpUsed=data.weapons.length+selected.reduce((sum,n)=>sum+(n===gift?0:costOf(b,n)),0)+styleCost(data);
  const nwUsed=Math.ceil(known.reduce((n,v)=>n+v.spent,0));
  let wpLeft=b.wp-wpUsed,nwLeft=b.nw-nwUsed;
  // Some kits may pay for one kind of training with the slots of the other.
@@ -176,23 +177,37 @@ function entries(a,data){
  const trained=data.weapons.map(name=>({name,legal:legal(b,name),special:selected.includes(name),
   canSpecialize:mayMaster(b,name,selected)&&!selected.includes(name),extra:!gift&&gifted(b,name)?0:costOf(b,name)}));
  const choices=weaponNames.filter(n=>legal(b,n)&&!data.weapons.includes(n));
- return {...b,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.learned.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.learned.swap?wpLeft:0),
-  invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||selected.length>0&&!a.system.identity.dual&&!specialist(b)};
+ // The bladesong of the elves: two slots, and one more for a better defense or a better attack.
+ const free=wpLeft+left+(b.learned.swapBack?nwLeft:0),song=data.bladesong??"",may=maySing(a),fits=data.weapons.filter(singsWith);
+ const style=may||song?{weapon:song,ac:!!data.bladesongAC,hit:!!data.bladesongHit,choices:song?[]:fits,learn:may&&!song&&fits.length>0&&free>=2,
+  addAC:may&&!!song&&!data.bladesongAC&&free>0,addHit:may&&!!song&&!data.bladesongHit&&free>0&&!bestHit(a),best:bestHit(a)}:null;
+ return {...b,style,trained,choices,known,options,wpUsed,nwUsed,left,wpLeft:wpLeft+left+(b.learned.swapBack?nwLeft:0),nwLeft:nwLeft+left+(b.learned.swap?wpLeft:0),
+  invalid:left<0||trained.some(v=>!v.legal)||selected.some(n=>!data.weapons.includes(n))||!!song&&!data.weapons.includes(song)||selected.length>0&&!a.system.identity.dual&&!specialist(b)};
 }
 export const proficiencyView=a=>entries(a,a.system.proficiencies);
 export function purchase(a,action,key,detail="",gm=false){
  const p=a.system.proficiencies;
- const data={weapons:[...p.weapons],specialty:p.specialty,additionalSpecialties:specialties(p).slice(1),nonweapon:p.nonweapon.map(({name,detail,rank})=>({name,detail,rank}))};
+ const data={weapons:[...p.weapons],specialty:p.specialty,additionalSpecialties:specialties(p).slice(1),nonweapon:p.nonweapon.map(({name,detail,rank})=>({name,detail,rank})),
+  bladesong:p.bladesong??"",bladesongAC:!!p.bladesongAC,bladesongHit:!!p.bladesongHit};
  const view=entries(a,data);
- const correction=gm&&["removeWP","removeNW","unspecialize","decrease"].includes(action);
+ const correction=gm&&["unsing","unsingAC","unsingHit","removeWP","removeNW","unspecialize","decrease"].includes(action);
  const v=view.known.find(x=>x.index===Number(key));
  detail=detail.trim().slice(0,60);
  if(gm&&["removeWP","unspecialize"].includes(action)){
-  if(action==="removeWP")data.weapons=data.weapons.filter(n=>n!==key);
+  if(action==="removeWP"){
+   data.weapons=data.weapons.filter(n=>n!==key);
+   if(data.bladesong===key)Object.assign(data,{bladesong:"",bladesongAC:false,bladesongHit:false});
+  }
   else if(!specialties(data).includes(key))throw Error("Choose a specialized weapon.");
   const [first="",...rest]=specialties(data).filter(n=>n!==key);
   data.specialty=first;data.additionalSpecialties=rest;
- }else if(action==="removeNW"&&gm&&v&&v.index>=0)data.nonweapon.splice(v.index,1);
+ }else if(gm&&action==="unsing"&&data.bladesong)Object.assign(data,{bladesong:"",bladesongAC:false,bladesongHit:false});
+ else if(gm&&action==="unsingAC"&&data.bladesongAC)data.bladesongAC=false;
+ else if(gm&&action==="unsingHit"&&data.bladesongHit)data.bladesongHit=false;
+ else if(action==="sing"&&view.style?.learn&&view.style.choices.includes(key))data.bladesong=key;
+ else if(action==="singAC"&&view.style?.addAC)data.bladesongAC=true;
+ else if(action==="singHit"&&view.style?.addHit)data.bladesongHit=true;
+ else if(action==="removeNW"&&gm&&v&&v.index>=0)data.nonweapon.splice(v.index,1);
  else if(action==="decrease"&&gm&&v?.rank>0)data.nonweapon[v.index].rank--;
  else if(action==="train"&&view.choices.includes(key))data.weapons.push(key);
  else if(action==="specialize"&&view.trained.some(t=>t.name===key&&t.canSpecialize)){

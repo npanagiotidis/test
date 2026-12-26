@@ -12,6 +12,7 @@ import {findMember,plan} from "./tactics.mjs";
 import {intercept,shielded} from "./defenses.mjs";
 import {resolveFumble} from "./criticals.mjs";
 import {anatomy} from "./injuries.mjs";
+import {archeryView,checkShot,isShot,resolveShot} from "./archery.mjs";
 const ns="adnd2e-native",size=v=>Math.max(0,["T","S","M","L","H","G"].indexOf(v||"M"));
 const titles={called:"Called Shot",disarm:"Disarm",trip:"Trip",shield:"Shield Punch",parry:"Parry",dual:"Two-Weapon Fighting",grapple:"Grapple",lock:"Wrestling lock",escape:"Escape",release:"Release"};
 const regions=["Head","Torso","Abdomen","Right arm","Left arm","Right leg","Left leg","Tail"];
@@ -38,7 +39,7 @@ export function offhands(a){
 }
 export function maneuverView(a){
  const g=info(a);
- return {regions,canDual:canDual(a),offhands:offhands(a),hold:g?(g.holder?"Holding ":"Held by ")+g.name+(g.lock?" (locked)":""):""};
+ return {archery:archeryView(a),regions,canDual:canDual(a),offhands:offhands(a),hold:g?(g.holder?"Holding ":"Held by ")+g.name+(g.lock?" (locked)":""):""};
 }
 export function calledLocation(b,region){
  const body=anatomy(b),n=regions.indexOf(region);
@@ -56,9 +57,10 @@ export function dualMods(a){
 export function special(a,x,tokens){
  const k=x.technique;
  if(!k)return;
- check(x.name==="Attack"&&!x.id&&!x.routine&&!x.extra&&!x.charge&&!x.brace&&!x.pursuit&&!x.mode&&!a.system.training.transformed&&Object.hasOwn(titles,k),"Choose one maneuver with normal attack mode.");
+ check(x.name==="Attack"&&!x.id&&!x.routine&&!x.extra&&!x.charge&&!x.brace&&!x.pursuit&&!x.mode&&!a.system.training.transformed&&(Object.hasOwn(titles,k)||isShot(k)),"Choose one maneuver with normal attack mode.");
  const b=tokens[0]?.actor,w=worn(a,"weapon"),shield=worn(a,"shield");
  check(Number.isSafeInteger(x.bonus)&&Math.abs(x.bonus)<=90,"Invalid attack modifier.");
+ if(isShot(k))return checkShot(a,x,tokens);
  check(k==="parry"?!tokens.length:tokens.length===1&&b&&b.uuid!==a.uuid,"Target one opponent.");
  const label=titles[k]+(k==="called"?" - "+x.region:k==="parry"?" - AC -"+parryBonus(a):"");
  let speed=Number(a.system.combat.weaponSpeed)||0;
@@ -111,6 +113,8 @@ async function bind(a,b,lock,grant){
 export async function resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,hit}){
  const k=x.technique,{label}=special(a,x,tokens),b=tokens[0]?.actor,w=worn(a,"weapon");
  const tell=text=>say(a,label+" - "+a.name+(b?" vs "+b.name:"")+" - "+text);
+ if(schedule.combat&&isShot(k))check(schedule.used<schedule.maximum,"No attacks remaining.");
+ if(isShot(k))return resolveShot(a,x,tokens,schedule,{grant,adjust,dice,say,hit});
  if(k==="release"){await unbind(a,b);return tell("Hold released")}
  if(schedule.combat)check(schedule.used<schedule.maximum,"No attacks remaining.");
  if(k==="parry"){

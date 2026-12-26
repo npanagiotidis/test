@@ -104,6 +104,7 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
     return {
       proficiencies:new fields.SchemaField({
         weapons:new fields.ArrayField(text(),{initial:[]}),specialty:text(),additionalSpecialties:new fields.ArrayField(text(),{initial:[]}),
+        bladesong:text(),bladesongAC:new fields.BooleanField({initial:false}),bladesongHit:new fields.BooleanField({initial:false}),
         nonweapon:new fields.ArrayField(new fields.SchemaField({name:text(),detail:text(),rank:integer(0,{min:0})}),{initial:[]})
       }),
       training: new fields.SchemaField({
@@ -120,7 +121,7 @@ class AdndCharacterData extends foundry.abstract.TypeDataModel {
         formAttacks:integer(1,{min:1}),formDamage:text("1d6"),
         spentPSP:integer(0,{min:0}),stout:integer(-1),armor:text("Leather"),enemy:text(),creature:text(),summoned:text("No"),
         used:new fields.ArrayField(text(),{initial:[]}),usedLong:new fields.ArrayField(text(),{initial:[]}),
-        kitPlace:text(),kitMarks:new fields.ArrayField(text(),{initial:[]}),
+        kitPlace:text(),stance:text(),quiver:new fields.ArrayField(text(),{initial:[]}),kitMarks:new fields.ArrayField(text(),{initial:[]}),
         ...Object.fromEntries(Array.from({length:8},(_,i)=>["p"+i,integer(0,{min:0})]))
       }),
       psionics:new fields.SchemaField({
