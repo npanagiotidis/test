@@ -31,11 +31,11 @@ export function caught(plan,point){
 }
 /** What the others need to draw the spell: in scene pixels, without the names of the targets. */
 export function templateData(plan,point,targets){
- const {shape,length,width,source}=plan,origin=shape==="aura"||directed(shape)?source.center:point,n=targets.length||1;
+ const {shape,length,width,source}=plan,origin=shape==="aura"||directed(shape)?source.center:point,at=targets.length?targets.map(t=>t.center):[origin];
  return {shape,length,width,x:origin.x,y:origin.y,angle:directed(shape)?Math.atan2(point.y-origin.y,point.x-origin.x):0,
-  mx:targets.reduce((s,t)=>s+t.center.x,0)/n,my:targets.reduce((s,t)=>s+t.center.y,0)/n};
+  mx:at.reduce((s,p)=>s+p.x,0)/at.length,my:at.reduce((s,p)=>s+p.y,0)/at.length};
 }
-function walled(from,to){
+export function walled(from,to){
  try{return !!CONFIG.Canvas.polygonBackends.move.testCollision(from,to,{type:"move",mode:"any"})}
  catch{return false}
 }
@@ -114,10 +114,10 @@ export function placeArea(plan){
    }
    const tooMany=n>(plan.most??Infinity);
    find(".aim-hint").textContent=!point?(aimed?"Point the spell with the mouse, then click.":"Move the area over the map, then click.")
-    :!n?"Nobody is caught here."
+    :!n?(list.length?"Everyone is left out.":"You see nobody here.")+" You can still cast."
     :tooMany?name+" affects up to "+plan.most+" creatures. Click a name to leave it out."
     :"Catches "+n+(friends?" · "+friends+(friends===1?" is a friend":" are friends"):"")+(out?" · out of range, ask the GM":"")+(fixed&&!aura?". Click the map to move it.":".");
-   cast.disabled=!n||!fixed||tooMany;
+   cast.disabled=!fixed||tooMany;
   }
   function world(e){
    if(canvas.canvasCoordinatesFromClient)return canvas.canvasCoordinatesFromClient({x:e.clientX,y:e.clientY});

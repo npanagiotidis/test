@@ -1,8 +1,15 @@
-# AD&D 2e Native 1.27.1
+# AD&D 2e Native 1.27.2
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Area spells cast blind, 1.27.2
+
+- **A player can cast an area spell where they see nobody**, for example into darkness. The panel says only that they see nobody there. It never shows that someone unseen is in the area.
+- **The spell still strikes whoever is there**, also beside creatures the player does see. Wands and staves do the same. In combat, unseen creatures are those in the area when the spell goes off.
+- The saves and damage of unseen monsters go to the GM alone. Creatures behind a wall and tokens the GM has hidden are not struck. Spells with a limit take in unseen creatures only as far as the limit allows.
+- Cast on an empty area, the spell is spent and its animation plays.
 
 ### After live tests, 1.27.1
 

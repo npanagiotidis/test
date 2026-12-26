@@ -427,23 +427,28 @@ export function sourceOf(a){
  const active=a.getActiveTokens?.()??[];
  return a.token?.object??globalThis.canvas?.tokens?.controlled?.find(t=>t.actor===a)??active[0]??null;
 }
+/** An area placed earlier follows the creatures it was placed on. `keep` only notes where they are now. */
+export function settle(template,spots,from,keep=false){
+ const t={...template},at=spots.map(s=>s.center??s);
+ if(!at.length)return t;
+ const x=at.reduce((s,p)=>s+p.x,0)/at.length,y=at.reduce((s,p)=>s+p.y,0)/at.length,mx=x-t.mx,my=y-t.my,o=from?.center??from;
+ t.mx=x;t.my=y;
+ if(keep)return t;
+ if(["circle","square"].includes(t.shape)){t.x+=mx;t.y+=my}
+ else if(o){
+  const aim={x:t.x+Math.cos(t.angle)*t.length+mx,y:t.y+Math.sin(t.angle)*t.length+my};
+  t.x=o.x;t.y=o.y;
+  if(t.shape!=="aura")t.angle=Math.atan2(aim.y-t.y,aim.x-t.x);
+ }
+ return t;
+}
 /** Everything the players' windows need to draw one casting. Null without a drawn scene. */
 export function spellFx(a,tokens,{name,school="",element="",kind="",count=1},template=null){
  if(typeof PIXI==="undefined"||!globalThis.canvas?.ready||!canvas.scene)return null;
  const grid=canvas.scene.grid,scale=grid.size/(grid.distance*(feetPer[String(grid.units??"").trim().toLowerCase()]??1));
  const spot=t=>{const o=t?.object??t;return o?.center&&o.id?{id:o.id,x:o.center.x,y:o.center.y,r:Math.max(o.w||grid.size,o.h||grid.size)/2}:null};
  const from=spot(sourceOf(a)),spots=tokens.map(spot).filter(Boolean),t=cleanTemplate(template);
- if(t&&spots.length){
-  // A declared spell goes off later in the round. It follows the creatures it was declared against.
-  const mx=spots.reduce((s,p)=>s+p.x,0)/spots.length-t.mx,my=spots.reduce((s,p)=>s+p.y,0)/spots.length-t.my;
-  if(["circle","square"].includes(t.shape)){t.x+=mx;t.y+=my}
-  else if(from){
-   const aim={x:t.x+Math.cos(t.angle)*t.length+mx,y:t.y+Math.sin(t.angle)*t.length+my};
-   t.x=from.x;t.y=from.y;
-   if(t.shape!=="aura")t.angle=Math.atan2(aim.y-t.y,aim.x-t.x);
-  }
- }
- return {scene:canvas.scene.id,name,school,element,kind,scale,count,from,spots,template:t,seed:Math.floor(Math.random()*2**31)};
+ return {scene:canvas.scene.id,name,school,element,kind,scale,count,from,spots,template:t&&settle(t,spots,from),seed:Math.floor(Math.random()*2**31)};
 }
 export function registerSpellFx(){
  game.settings.register(ns,"spellAnimations",{name:"Spell animations",hint:"Show an animation on the map when a spell is cast. Each player chooses for their own screen.",scope:"client",config:true,type:Boolean,default:true});

@@ -27,7 +27,7 @@ const run=fx=>{
 // Every area spell and every other spell of the library can be drawn, with and without a caster in sight.
 for(const [name,[shape,length,width]] of Object.entries(areaShapes)){
  assert.equal(Array.isArray(lookOf({name,shape})),true);
- run({...base,name,template:area(shape,(length||50)*10,(width||10)*10)});run({...base,name,from:null,template:area(shape)});run({...base,name,template:null});
+ run({...base,name,template:area(shape,(length||50)*10,(width||10)*10)});run({...base,name,from:null,template:area(shape)});run({...base,name,template:null});run({...base,name,spots:[],template:area(shape)});
 }
 const all=[...new Set(Object.values(catalog).flat(2).map(n=>n.replace(/^!/,"")))];
 assert.ok(all.length>400);

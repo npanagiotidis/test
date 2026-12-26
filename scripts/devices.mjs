@@ -1,8 +1,9 @@
-import {postCard,postRoll} from "./chat-cards.mjs";
+import {postCard,postRoll,hush} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {fireWard} from "./potions.mjs";
 import {areaTargets,areaShapes} from "./automation.mjs";
 import {playSpell,spellFx,cleanTemplate} from "./spell-fx.mjs";
+import {addUnseen,cleanSeen} from "./unseen.mjs";
 import {classGroup} from "./core.mjs";
 import {shielded,imageTarget,magicImpact} from "./defenses.mjs";
 import {resisted,deviceSpell,unaffected} from "./resistance.mjs";
@@ -47,31 +48,32 @@ export async function chooseDevice(i){
  if(!p)return {};
  const placed=choice.area&&p.shape?await areaTargets(i.actor,p.name,8,p.shape):{targets:[...game.user.targets],template:null};
  if(!placed)return null;
- const {targets,template}=placed;
- check(targets.length&&targets.every(t=>t.actor&&t.visible),"Select visible targets first.");
- return {power:p.name,itemName:i.name,scene:canvas.scene.id,targets:targets.map(t=>t.id),...(template?{template}:{})};
+ const {targets,template,seen}=placed;
+ check((targets.length||template)&&targets.every(t=>t.actor&&t.visible),"Select visible targets first.");
+ return {power:p.name,itemName:i.name,scene:canvas.scene.id,targets:targets.map(t=>t.id),...(template?{template,seen}:{})};
 }
 function resolve(i,req,user){
  const options=list(i),p=options.find(v=>v.name===req.power);
  check(p&&req.itemName===i.name&&i.system.charges>=p.cost,"Check item, power and remaining charges.");
- check(req.scene===canvas.scene?.id&&Array.isArray(req.targets)&&req.targets.length>0&&req.targets.length<=(p.shape?200:1),"Check the scene and number of targets.");
- const targets=req.targets.map(id=>{
+ check(req.scene===canvas.scene?.id&&Array.isArray(req.targets)&&(req.targets.length>0||p.shape&&cleanTemplate(req.template)&&cleanSeen(req.seen))&&req.targets.length<=(p.shape?200:1),"Check the scene and number of targets.");
+ const chosen=req.targets.map(id=>{
   const t=canvas.tokens.get(id);
   check(t?.actor&&(user.isGM||!t.document.hidden),"Target unavailable.");
-  return t.actor;
+  return t;
  });
- check(new Set(targets.map(b=>b.uuid)).size===targets.length,"Select each actor only once.");
- return {p,targets};
+ check(new Set(chosen.map(t=>t.actor.uuid)).size===chosen.length,"Select each actor only once.");
+ const {template,tokens,dark}=p.shape?addUnseen(i.actor,req,chosen,list=>list.every(t=>t.actor.system.combat?.saves?.rod>0)):{template:null,tokens:chosen,dark:[]};
+ return {p,template,tokens,dark,targets:tokens.map(t=>t.actor),shown:chosen.map(t=>t.actor.name).join(", ")||"Area"};
 }
 export async function approveDevice(i,req,user){
- const {p,targets}=resolve(i,req,user);
+ const {p,targets,dark}=resolve(i,req,user);
  const ok=await foundry.applications.api.DialogV2.confirm({window:{title:"Magic item activation"},defaultYes:false,rejectClose:false,
-  content:"<p>"+esc(user.name+" / "+i.actor.name+" / "+i.name+" / "+p.name+" ("+p.cost+" charges)")+"</p><p>"+esc(targets.map(b=>b.name).join(", "))+"</p><p>Confirm eligibility, range and targets.</p>"});
+  content:"<p>"+esc(user.name+" / "+i.actor.name+" / "+i.name+" / "+p.name+" ("+p.cost+" charges)")+"</p><p>"+esc(targets.map(b=>b.name+(dark.includes(b.uuid)?" (unseen by the caster)":"")).join(", ")||"Nobody in the area")+"</p><p>Confirm eligibility, range and targets.</p>"});
  check(ok,"Activation declined.");
  return targets.map(b=>b.uuid);
 }
 export function planDevice(i,req,user,api,approved){
- const {p,targets}=resolve(i,req,user),a=i.actor;
+ const {p,targets,template,tokens,dark,shown}=resolve(i,req,user),a=i.actor;
  check(user.isGM||targets.every((b,j)=>approved?.[j]===b.uuid),"GM approval required.");
  check(!api.isDead(a)&&!api.blocked(a),"Unable to use this item.");
  const patch={},now=game.time.worldTime;
@@ -93,12 +95,12 @@ export function planDevice(i,req,user,api,approved){
   if(!p.save||unaffected(a,b,deviceSpell(p)))return null;
   const {target,bonus}=api.illnessSave(b,"rod",0);
   check(target>0&&Number.isFinite(bonus),"Set the rod/staff/wand save for "+b.name);
-  return {state:"pending",uuid:b.uuid,name:b.name,category:"Rod / Staff / Wand",target,bonus,device:true};
+  return {state:"pending",uuid:b.uuid,name:b.name,category:"Rod / Staff / Wand",target,bonus,device:true,...(dark.includes(b.uuid)?{dark:true}:{})};
  });
- return {p,targets,rows,patch,template:cleanTemplate(req.template),tokens:req.targets.map(id=>canvas.tokens.get(id))};
+ return {p,targets,rows,patch,template,tokens,dark,shown};
 }
 export async function activateDevice(i,plan,api){
- const {p,targets,rows,template,tokens}=plan,a=i.actor,title=i.name+" - "+p.name;
+ const {p,targets,rows,template,tokens,dark=[]}=plan,a=i.actor,title=i.name+" - "+p.name;
  await playSpell(spellFx(a,tokens??[],{name:p.name,element:p.heal?"heal":p.type??"",count:p.missile?2:1},template));
  const speaker=ChatMessage.getSpeaker({actor:a});
  const say=text=>postCard({speaker,content:esc(text)});
@@ -116,16 +118,15 @@ export async function activateDevice(i,plan,api){
   if(loss<=20)await say(a.name+" - GM: apply permanent loss of 1 CHA.");
  }
  const pending=[];
- for(const [j,b] of targets.entries()){
-  if(await blocked(b))continue;
+ const strike=async(b,row)=>{
+  if(await blocked(b))return;
   if(p.missile){
-   if(shielded(b,false)){await say(b.name+" - Shield blocks Magic Missile");continue}
-   if(await imageTarget(b,true,a))continue;
+   if(shielded(b,false)){await say(b.name+" - Shield blocks Magic Missile");return}
+   if(await imageTarget(b,true,a))return;
   }
   if(value)await magicImpact(b,1);
   const ward=fireWard(b,p.type,value,p.formula);
-  if(!p.save){await deal(a,b,ward.damage,p.type,api.adjust);continue}
-  const row=rows[j];
+  if(!p.save){await deal(a,b,ward.damage,p.type,api.adjust);return}
   row.bonus+=ward.bonus;
   if(p.condition){
    const rounds=p.condition==="paralyzed"?await roll("5d4",title+" - duration in rounds"):6;
@@ -135,9 +136,15 @@ export async function activateDevice(i,plan,api){
    row.terror=true;row.risk="Motionless until GM clears terror. Success requires morale at -1.";
   }else Object.assign(row,{damage:ward.damage,damageType:p.type,half:true});
   pending.push(row);
+ };
+ for(const [j,b] of targets.entries())await hush(dark.includes(b.uuid),()=>strike(b,rows[j]));
+ if(!targets.length)return say(title+" - nobody was caught in the area.");
+ for(const hidden of [false,true]){
+  const list=pending.filter(row=>!!row.dark===hidden);
+  if(list.length)await hush(hidden,async()=>{
+   const card=await api.publishSaves(a,title,list);
+   // Monsters roll at once. Players press the button on the card.
+   for(const [k,row] of list.entries())if(!targets.find(b=>b.uuid===row.uuid)?.hasPlayerOwner)await api.rollSave(card?.id,k);
+  });
  }
- if(!pending.length)return;
- const card=await api.publishSaves(a,title,pending);
- // Monsters roll at once. Players press the button on the card.
- for(const [k,row] of pending.entries())if(!targets.find(b=>b.uuid===row.uuid)?.hasPlayerOwner)await api.rollSave(card?.id,k);
 }

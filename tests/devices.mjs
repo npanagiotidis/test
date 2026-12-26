@@ -66,4 +66,13 @@ for(const [name,power] of [["Wand of Frost","Cone of Cold"],["Wand of Lightning"
 }
 i.system.charges=1;i.name="Wand of Fire";
 await assert.rejects(cast("Fireball"),/charges/);assert.equal(i.system.charges,1);
+// A wand fired into the dark also strikes the creature that its user did not see. Its save goes to the GM alone.
+i.system.charges=12;game.combat.round++;c.system.combat={saves:{rod:15}};b.system.combat={saves:{rod:15}};cards.length=rolled.length=0;
+const dark={...req("Fireball"),seen:[b.uuid],template:{shape:"circle",length:400,width:100,x:1,y:1,angle:0,mx:1,my:1}},posted=messages.length;
+game.users.filter=()=>[gm];
+await spend(i,gm,12,dark);
+assert.deepEqual(cards.map(v=>v.rows.map(r=>[r.uuid,!!r.dark])),[[[b.uuid,false]],[[c.uuid,true]]]);
+assert.equal(rolled.length,1);assert.ok(messages.slice(posted).every(m=>!String(m.content).includes(c.name)||m.whisper));
+game.combat.round++;await spend(i,gm,10,{...dark,targets:[],seen:[b.uuid,c.uuid]});assert.equal(cards.length,2);
+assert.throws(()=>planDevice(i,{...dark,targets:[],template:null},gm,api),/number of targets/);
 console.log("Devices: area preview, approval, cancellation, saves, resistance, limits and charges OK");
