@@ -1,8 +1,20 @@
-# AD&D 2e Native 1.22.0
+# AD&D 2e Native 1.23.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Kit choices in the Character Builder and the elven way of fighting in 1.23.0
+
+- **Kit choices in the Character Builder.** The Training step now asks for whatever a kit lets you choose at level 1: a Bladesinger's weapon, a Wyrmslayer's dragon, a Totemic Druid's animal, an Infiltrator's thief skills and so on. Train the weapon first, then choose it. The step does not continue while a choice is open. Existing characters choose on the Abilities page as before.
+- **Bladesong fighting style.** Elves who are warriors, priests, rogues or warrior/mages can learn it with a small or medium one-handed melee weapon they are trained in, in the Character Builder or on the Proficiencies page. It costs 2 weapon slots and gives three stances, one at a time: AC +1, +1 to hit, or attack and parry in the same round. One more slot makes the AC bonus +2, another makes the bonus to hit +2.
+- **Stances in play.** The "Bladesong" button on the icon bar and the Abilities page changes the stance with the declarations of a round. The weapon must be in hand and no shield. A parry turns aside one melee blow or thrown weapon each round, if a roll to hit the attacker succeeds.
+- **Bladesingers** may learn the style too, with the same or another weapon. The defense and the parry help them. Their kit already gives the highest bonus to hit, so the attack stance adds nothing.
+- **Trick shots.** Elves with a bow find seven shots among the combat maneuvers: double-arrow, foot, hanging-tree, quick-draw, stapling, trick and broken-charge. Their penalties, extra arrows, pinned foes and falling riders are worked out for you. Quick-draw arrows are all shot on your turn.
+- **Bow as a club.** Any archer can strike with the bow in melee. The bow must save or break.
+- **Gather missiles.** After a fight, a button rolls which of a character's arrows and bolts can be used again.
+
+Parrying with a bow, level limits and extra proficiencies for old elves stay with the GM. Other characters work as before.
 
 ### Kits of dwarves, elves, gnomes and halflings in 1.22.0
 

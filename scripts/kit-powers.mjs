@@ -1,15 +1,17 @@
 // Powers of character kits that need a button: rages, songs, omens and weekly gifts. The rolls they change are in kit-rules.mjs.
 import {postRoll} from "./chat-cards.mjs";
 import {callingLevel,spendUse,usedLong} from "./calling.mjs";
-import {score,defense} from "./abilities.mjs";
-import {worn,weaponDamage} from "./items.mjs";
-import {proficiencyView} from "./proficiencies.mjs";
+import {score,defense,physical} from "./abilities.mjs";
+import {worn,weaponDamage,equipmentAC} from "./items.mjs";
+import {proficiencyView,trainingFor} from "./proficiencies.mjs";
 import {animal} from "./core.mjs";
 import {envenom,applyIllness} from "./afflictions.mjs";
-import {immune} from "./conditions.mjs";
+import {immune,immobile} from "./conditions.mjs";
 import {deal} from "./damage.mjs";
+import {stances,stanceOf,stancePatch,stanceText,knowsStyle,parries} from "./elven-style.mjs";
+import {gather,strewn} from "./archery.mjs";
 import {racePowers} from "./race-powers.mjs";
-import {kitKey,kitEffect,berserk,killing,nimble,isBug,isGiant,marked,metNow,foeMark,encounterMark,checkMod,checkPercent,pick,placeOf,strikeMarks,signed} from "./kit-rules.mjs";
+import {kitKey,kitEffect,berserk,killing,nimble,isBug,isGiant,marked,metNow,foeMark,encounterMark,checkMod,checkPercent,pick,placeOf,strikeMarks,strikeMods,signed} from "./kit-rules.mjs";
 const ns="adnd2e-native",day=1440;
 const need=(v,m)=>{if(!v)throw Error(m)};
 const flag=(e,k)=>e?.getFlag?.(ns,k);
@@ -535,6 +537,22 @@ export async function strain(a){
  return true;
 }
 
+// Buttons that do not depend on a kit: the bladesong style, an arrow through the clothes and arrows left on the field.
+const common=[
+ {id:"stance",from:0,name:"Bladesong stance",icon:"fa-hand-fist",hint:"Defense, attack, or attack and parry. Choose it with the declarations of the round.",targets:"self",free:true,options:stances,hide:a=>!knowsStyle(a),
+  label:a=>"Bladesong: "+stanceOf(a),run:async({a,x})=>{
+   await a.update(stancePatch(a,x.variant,game.users?.get?.(x.author)?.isGM));
+   return api.say(a,a.name+" - bladesong, "+x.variant.toLowerCase()+": "+stanceText(a,x.variant)+".");
+  }},
+ {id:"tear",from:0,name:"Tear free",icon:"fa-link-slash",hint:"Pull loose from the arrow in your clothes. Takes all attacks of the round.",targets:"self",hide:a=>!kitEffect(a,"Pinned"),run:async({a,schedule})=>{
+  need(!schedule.combat||!schedule.used,"You have already attacked this round.");
+  if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.maximum});
+  await drop(a,"Pinned");
+  return api.say(a,a.name+" tears free.");
+ }},
+ {id:"gather",from:0,name:"Gather missiles",icon:"fa-magnifying-glass",hint:"After the fight: which arrows and bolts can be used again",targets:"self",hide:a=>!strewn(a),off:()=>fighting()?"After the fight":"",run:({a})=>gather(a,api)}
+];
+const rowsOf=a=>[...(table[kitKey(a)]??[]),...common];
 const ready=(a,p,l)=>l>=(p.from??1)&&!p.hide?.(a);
 const amount=(p,l)=>typeof p.uses[0]==="function"?p.uses[0](l):p.uses[0];
 const costKey=p=>({day:"kit:",week:"long:w:kit:",month:"long:m:kit:"})[p.uses[1]]+p.id;
@@ -550,14 +568,14 @@ const usedUp=p=>"Used "+({day:"today",week:"this week",month:"this month",encoun
 /** Buttons of the kit, ready to show. */
 export function kitActions(a){
  const l=callingLevel(a);
- return (table[kitKey(a)]??[]).filter(p=>ready(a,p,l)).map(p=>{
+ return rowsOf(a).filter(p=>ready(a,p,l)).map(p=>{
   const n=left(a,p,l),max=p.uses&&amount(p,l),off=p.off?.(a)||(n>0?"":usedUp(p));
   return {id:p.id,name:p.label?.(a)??p.name,icon:p.icon,hint:p.hint+(p.uses?" · "+(max>1?n+" of "+max+" left":"once")+" per "+p.uses[1]:""),off,free:!!p.free};
  });
 }
 /** The power behind a request, or undefined. */
 export function kitPower(a,id){
- const p=(table[kitKey(a)]??[]).find(v=>v.id===id);
+ const p=rowsOf(a).find(v=>v.id===id);
  return p&&ready(a,p,callingLevel(a))?{...p,name:p.label?.(a)??p.name}:undefined;
 }
 export const kitSelf=p=>p.targets==="self";
@@ -628,9 +646,11 @@ async function sanctioned(a,b){
  return row[1]?"":a.name+" ignores "+b.name+" (Song of Sanction).";
 }
 /** A hit may still be dodged, caught or knocked aside. Returns what happened, or "". */
-export async function kitEvade(a,b,{projectile,category,mode}){
+export async function kitEvade(a,b,{projectile,category,mode,rear=false}){
  const k=kitKey(b);
- if(!k||mode==="backstab"||immobileNow(b))return "";
+ if(mode==="backstab"||immobileNow(b))return "";
+ if(!rear&&(!projectile||category==="Thrown")&&await parry(a,b))return b.name+" turns the blow of "+a.name+" aside.";
+ if(!k)return "";
  if(kitEffect(b,"Dodging giants")&&isGiant(a))return await stands(b,"paralyzation",0)?b.name+" dodges the blow of "+a.name+".":"";
  if(!projectile||!["Bard:Blade","Bard:Jongleur"].includes(k)||k==="Bard:Jongleur"&&!nimble(b))return "";
  if(category==="Thrown"){
@@ -641,6 +661,17 @@ export async function kitEvade(a,b,{projectile,category,mode}){
  if(!juggle)return "";
  const goal=juggle.target+checkMod(b,"skill","Juggling"),roll=await api.dice(b,"1d20","Deflect the missile, need "+goal+" or less");
  return roll!==20&&roll<=goal?b.name+" knocks the missile aside.":"";
+}
+/** The bladesong turns one blow a round aside: a roll to hit the attacker with the weapon in hand. */
+async function parry(a,b){
+ if(!parries(b)||immobile(b)||!(hp(b).value>0))return false;
+ const mark="parry"+(round()||"");
+ if(fighting()&&metNow(b,mark))return false;
+ if(fighting())await b.update(encounterMark(b,mark));
+ const w=worn(b,"weapon"),x={category:w.system.category,projectile:false,gear:w,mode:"",ability:physical(b,"Melee").hit,training:trainingFor(b,w).hit};
+ const bonus=x.ability+x.training+b.system.training.attack+(b.system.combat.loadHit||0)+(w.system.attackBonus||0)+(w.system.magicBonus||0)+strikeMods(b,a,x).hit;
+ const goal=b.system.combat.thac0-equipmentAC(a)-bonus,die=await api.dice(b,"1d20","Bladesong parry, need "+goal);
+ return die===20||die!==1&&die>=goal;
 }
 const immobileNow=b=>["paralyzed","stunned","sleep","unconscious","held"].some(k=>kitEffect(b,k));
 /** After an attack roll: what is used up, and what the defender's spin does. */

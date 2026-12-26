@@ -6,6 +6,8 @@ import {attackFlags} from "./combat-feedback.mjs";
 import {innateMR} from "./core.mjs";
 import {kitBarred,kitEvade,kitAfterRoll,kitAfterHit} from "./kit-powers.mjs";
 import {strikeMods} from "./kit-rules.mjs";
+import {styleHit} from "./elven-style.mjs";
+import {shotPatch} from "./archery.mjs";
 import {mountId} from "./mounts.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
@@ -115,6 +117,8 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const shelter=handCover(a,b);
  const kit=strikeMods(a,b,{category,projectile,gear:naturalName?null:gear,natural:!!naturalName,mode:x.mode,mounted:!!mountId(a),ability:ability.hit,training:training.hit,
   fire:elementDice.filter(v=>v.key==="fire").reduce((n,v)=>n+Number(/^(\d+)d/.exec(v.formula)?.[1]??1),0)});
+ const style=naturalName?0:styleHit(a,gear,projectile);
+ if(style){kit.hit+=style;kit.notes.push("Bladesong style +"+style)}
  const extra=boost+kit.hit+unsteady+shelter+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
  const roll=await new Roll(luckDie(a)+" + ("+(x.bonus+extra)+")").evaluate();
  const natural=roll.dice[0].total,needed=(gear?.conjured?.thac0??a.system.combat.thac0)-ac;
@@ -124,6 +128,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  const critical=criticalHit(natural,roll.total,needed);
  chain.again=critical==="extra";
  const hit=natural>=(gear?.conjured?.surely??20)||(natural!==1&&roll.total>=needed);
+ context.report?.({natural,total:roll.total,needed,hit});
  if(resolved?.ammo){
   const quantity=resolved.ammo.system.quantity-1;
   chain.empty=quantity===0;
@@ -133,6 +138,8 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
    else await resolved.stones.delete();
   }
   await resolved.ammo.update({"system.quantity":quantity,"system.equipped":quantity>0});
+  const strewn=["Bow","Crossbow"].includes(category)&&!resolved.stones&&shotPatch(a,resolved.ammo,hit);
+  if(strewn)await a.update(strewn);
  }
  if(gear?.conjured&&await spendConjured(a)===0){chain.empty=true;await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(gear.name+" - none left. Spell ended.")})}
  if(schedule.combat&&!x.extra)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.used+1});
@@ -145,7 +152,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  await postRoll(roll,{speaker,card,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML(situation+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+modifiers+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
  if(natural===1)await wear(a,gear);
  if(natural===1)await resolveFumble(a,context.item&&!context.item.id?null:gear,!!naturalName||a.system.training.transformed);
- const evaded=hit&&b?await kitEvade(a,b,{projectile,category,mode:x.mode}):"";
+ const evaded=hit&&b?await kitEvade(a,b,{projectile,category,mode:x.mode,rear:!!x.rear}):"";
  await kitAfterRoll(a,b,hit&&!evaded,{projectile,natural:!!naturalName});
  if(evaded){chain.again=false;logEvent(a,b,{kind:"attack",label:naturalName||gear?.name||"Attack",natural,hit:false,critical:false,note:"Avoided"});await postCard({speaker,content:foundry.utils.escapeHTML(evaded)});return}
  const sourceWeapon=gear?.conjured?conjuredForce(gear,b):resolved?.shillelagh||resolved?.stones?{kind:gear.system.kind,magicBonus:1}:naturalName?{kind:x.criticalKind}:boost?{...gear.system,magicBonus:(gear.system.magicBonus??0)+boost}:gear?.system??{kind:x.damageType};
@@ -163,6 +170,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   if(natural!==1&&shieldAC>0&&roll.total>=needed-shieldAC)await wear(b,shieldItem);
   return;
  }
+ if(x.harmless){chain.again=false;return true}
  if(!damage)return postCard({speaker,content:"No damage dice supplied."});
  if(touch){chain.again=false;return !!b&&b.system.resources.hitPoints.max>0}
  let injury,damageMode=critical;
@@ -180,7 +188,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
    if(!injury)await postCard({speaker,content:"Unknown damage type. GM resolves the injury."});
   }
  }
- const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,kitDamage:kit.damage,critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
+ const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,kitDamage:kit.damage+(x.trickDamage??0),critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
  if(!b||b.system.resources.hitPoints.max<=0)return postCard({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
  const bluntMagic=kind.split("/").includes("B")&&Math.max(sourceWeapon?.magicBonus||0,resolved?.ammo?.system?.magicBonus||0)>0&&b.flags?.["adnd2e-native"]?.bestiaryId==="straskel-0-0"&&b.system.monster?.damageRates?.B===50;
  const silver=silverHit(b,sourceWeapon,resolved?.ammo?.system);

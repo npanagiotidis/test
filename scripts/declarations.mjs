@@ -201,7 +201,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
     x={name,stand:true,declare:s.key,time:0,label:"Stand Up"};
    }
    const attack=name==="Attack",other=name==="Other";
-   check(!attack||x.breath||tokens.length<=1,"Select at most one target.");
+   check(!attack||x.breath||tokens.length<=1||x.technique==="double"&&tokens.length===2,"Select at most one target.");
    check(!other||typeof x.label==="string"&&x.label.trim()&&x.label.length<=60,"Enter an action.");
    if(x.charge||x.brace){
     const w=a.system.training.transformed?null:worn(a,"weapon");

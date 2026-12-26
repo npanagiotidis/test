@@ -213,7 +213,7 @@ async function choose(a,key,value){
 /** Choices, circumstances and powers of the kit for the Abilities page. */
 export function kitView(a){
  const picks=pickRows(a,game.user.isGM),place=placeRow(a),actions=kitActions(a);
- return picks.length||place||actions.length?{name:calling(a).name,picks,place,actions}:null;
+ return picks.length||place||actions.length?{name:a.system.identity.kit?calling(a).name+" \u00b7 Kit":"Combat arts",picks,place,actions}:null;
 }
 export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
  static DEFAULT_OPTIONS={classes:["native-record"],position:{width:940,height:780},window:{resizable:true}};
@@ -349,6 +349,8 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
    const sync=()=>{
     for(const node of root.querySelectorAll("[data-move]"))node.hidden=!node.dataset.move.split(" ").includes(technique.value);
     const button=root.querySelector('[data-cmd="attack"]');
+    const hint=technique.selectedOptions[0]?.dataset?.hint??"",line=root.querySelector("[data-shot-hint]");
+    if(line){line.textContent=hint;line.hidden=!hint}
     if(!root.querySelector("[data-quick-strike]"))button.textContent=technique.value?"Use "+technique.selectedOptions[0].textContent:"Attack - auto damage on hit";
    };
    technique.addEventListener("change",sync);
@@ -476,7 +478,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
       return;
      }
      const pick=k=>root.querySelector("[data-pick="+k+"]")?.value;
-     const key=arg==="train"?pick("wp"):arg==="learn"?pick("nw"):id;
+     const key=arg==="train"?pick("wp"):arg==="learn"?pick("nw"):arg==="sing"?pick("song"):id;
      const data=purchase(a,arg,key,root.querySelector("[data-detail]")?.value,game.user.isGM);
      return await a.update({"system.proficiencies":data});
     }

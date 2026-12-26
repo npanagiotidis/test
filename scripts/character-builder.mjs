@@ -6,6 +6,7 @@ import {advancement} from "./advancement.mjs";
 import {paths} from "./careers.mjs";
 import {proficiencyView,purchase} from "./proficiencies.mjs";
 import {catalog} from "./gear.mjs";
+import {pickRows,pickPatch} from "./kit-rules.mjs";
 import {train as trainMind} from "./psionics.mjs";
 
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -27,7 +28,7 @@ export function eligible(a){
 export function draft(a){
  check(eligible(a),"Use a new level 1 character with no race, class, XP, HP or training.");
  const s=a.toObject().system;
- return {revision:a._stats?.modifiedTime,original:JSON.stringify(s),name:a.name,race:"",alignment:s.identity.alignment||"N",className:"",kit:"",faith:"",
+ return {revision:a._stats?.modifiedTime,original:JSON.stringify(s),name:a.name,race:"",alignment:s.identity.alignment||"N",className:"",kit:"",faith:"",picks:[],
   scores:stats.map(k=>s.abilities[k].value),method:"Manual",prof:empty(),psi:noPsionics(),cart:[],fundsRoll:null,scoreRolls:[],
   existingMoney:Object.values(s.resources.coins).some(n=>n>0),noFunds:false};
 }
@@ -49,7 +50,7 @@ export function details(d){
  check(alignments.includes(d.alignment),"Choose an alignment.");
  const selected=options(base,d.race,d.alignment).find(c=>c.name===d.className);
  check(selected&&!selected.issue,selected?.issue||"Choose an eligible class.");
- const identity={race:d.race,alignment:d.alignment,className:d.className,kit:d.kit,faith:d.faith,level:1,experience:0};
+ const identity={race:d.race,alignment:d.alignment,className:d.className,kit:d.kit,faith:d.faith,kitPicks:d.picks??[],level:1,experience:0};
  const abilities=structuredClone(base);
  for(const [k,n] of Object.entries(races[d.race].mods))abilities[k].value+=n;
  check(!(d.kit&&d.faith),"Choose a kit or a priesthood, not both.");
@@ -67,8 +68,17 @@ export function details(d){
 export function train(d,cmd,key,detail=""){
  const {preview}=details(d);
  // Removal affects only this uncommitted draft.
- d.prof=purchase(preview,cmd,key,detail,["removeWP","removeNW","unspecialize","decrease"].includes(cmd));
+ d.prof=purchase(preview,cmd,key,detail,["removeWP","removeNW","unspecialize","decrease","unsing","unsingAC","unsingHit"].includes(cmd));
+ // A choice falls with the training it was made for.
+ d.picks=(d.picks??[]).filter(v=>kitPicks({...d,picks:[]}).some(p=>p.options.some(o=>p.key+"="+o.name===v)));
 }
+/** Choices a kit asks for at level 1. An archer's own bow is chosen in play, after a month of care. */
+export const kitPicks=d=>pickRows(details(d).preview).filter(p=>p.key!=="bow");
+export function choosePick(d,key,value){
+ d.picks=pickPatch(details(d).preview,key,value,true)["system.identity.kitPicks"];
+}
+/** Choices still to be made among those that have something to choose from. */
+export const openPicks=d=>kitPicks(d).filter(p=>p.options.length&&!p.options.some(o=>o.selected));
 /** Psionic picks of a new psionicist. Taking one back is free until the character is finished. */
 export const psionicist=d=>d.className.split("/").includes("Psionicist");
 export function trainPsionics(d,action,name){
@@ -90,6 +100,8 @@ export function validate(d){
  check(d.name.trim()&&d.name.trim().length<=100,"Enter a character name (up to 100 characters).");
  const model=details(d),money=budget(d);
  check(!model.prof.invalid,"Check proficiency slots and restrictions.");
+ const open=openPicks(d);
+ check(!open.length,"Choose: "+open.map(p=>p.label).join(", ")+".");
  check(money.gp!==null&&Number.isSafeInteger(money.left)&&money.left>=0,"Roll starting funds or skip them. Check the equipment total.");
  check(!money.items.length||!d.existingMoney&&!d.noFunds,"Clear equipment before skipping funds.");
  return model;
@@ -109,7 +121,7 @@ export async function finish(a,d,{visionEffect,rollLineage}){
   const range=d.race==="Halfling"?await rollLineage(a):sightRange(d.race);
   const race=ancestry(d.race);
   if(range)race.effects.push(visionEffect(range));
-  const delta={name,"system.identity.race":d.race,"system.identity.alignment":d.alignment,"system.identity.className":d.className,"system.identity.kit":d.kit,"system.identity.faith":d.faith,
+  const delta={name,"system.identity.race":d.race,"system.identity.alignment":d.alignment,"system.identity.className":d.className,"system.identity.kit":d.kit,"system.identity.faith":d.faith,...(d.picks?.length?{"system.identity.kitPicks":[...d.picks]}:{}),
    "system.identity.paths":m.rows.length>1?m.rows:[],"system.combat.thac0":m.combat.thac0,"system.proficiencies":structuredClone(d.prof),...(psionicist(d)?{"system.psionics.powers":structuredClone(d.psi.powers),"system.psionics.disciplines":[...d.psi.disciplines],"system.psionics.defenses":[...d.psi.defenses]}:{}),
    "system.resources.hitPoints.max":hp,"system.resources.hitPoints.value":hp,"system.training.hitDiceLog":m.rows.length===1?String(hpRolls[0].total):"",
    "system.training.initialCon":m.preview.system.abilities.constitution.value,"system.training.exceptional":strength?.total??0};

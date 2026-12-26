@@ -7,7 +7,7 @@ export function readAttack(root){
  const number=k=>Number(root.querySelector('[data-input="'+k+'"]').value)||0;
  const value=k=>root.querySelector('[data-input="'+k+'"]')?.value;
      const maneuver=value("maneuver"),checked=k=>!!root.querySelector("[data-input="+k+"]")?.checked;
-     return {name:"Attack",side:value("side"),height:value("height"),screen:value("screen"),technique:value("technique"),region:value("region"),offhand:value("offhand"),stationary:checked("stationary"),quadruped:checked("quadruped"),unaware:checked("unaware"),charge:maneuver==="charge",brace:maneuver==="brace",pursuit:maneuver==="pursuit",mode:value("mode"),ac:number("ac"),bonus:number("bonus"),
+     return {name:"Attack",side:value("side"),height:value("height"),screen:value("screen"),technique:value("technique"),...(value("technique")==="quick"?{shots:Number(value("shots"))}:{}),region:value("region"),offhand:value("offhand"),stationary:checked("stationary"),quadruped:checked("quadruped"),unaware:checked("unaware"),charge:maneuver==="charge",brace:maneuver==="brace",pursuit:maneuver==="pursuit",mode:value("mode"),ac:number("ac"),bonus:number("bonus"),
       pointBlank:value("pointBlank"),ignoreShield:!!root.querySelector("[data-ignore-shield]")?.checked,denyDex:!!root.querySelector("[data-deny-dex]")?.checked,strBow:!!root.querySelector("[data-str-bow]")?.checked,rear:!!root.querySelector("[data-rear]")?.checked,projectile:!!root.querySelector("[data-projectile]")?.checked,enchanted:!!root.querySelector("[data-enchanted]")?.checked,
       weapon:value("weapon"),damageType:value("damageType")||"",kind:value("kind"),damageRoll:value("damageRoll")||"",extra:!!root.querySelector("[data-extra]")?.checked};
 }

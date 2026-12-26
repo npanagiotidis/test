@@ -95,7 +95,7 @@ export function pickTarget(group,roll){
  throw Error("Invalid target roll.");
 }
 export async function missileTarget(a,t,x){
- if(!enabled("battlefield")||!enabled("meleeFire")||!t||x.technique==="called"||!canvas.ready||!feetPerUnit())return t;
+ if(!enabled("battlefield")||!enabled("meleeFire")||!t||["called","staple","trick"].includes(x.technique)||!canvas.ready||!feetPerUnit())return t;
  const target=doc(t);
  if(!game.user.isGM)throw Error("An active GM is required for firing into melee.");
  if(target.hidden||!target.id||target.parent?.id!==canvas.scene.id)return t;

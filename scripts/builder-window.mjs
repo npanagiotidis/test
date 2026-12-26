@@ -1,6 +1,6 @@
 import {stats,races,raceIssue,options,alignments,sightRange,saves} from "./core.mjs";
 import {calling,callingNotes} from "./calling.mjs";
-import {draft,baseScores,callings,details,train,gear,cost,budget,validate,finish,psionicist,trainPsionics,noPsionics} from "./character-builder.mjs";
+import {draft,baseScores,callings,details,train,gear,cost,budget,validate,finish,psionicist,trainPsionics,noPsionics,kitPicks,choosePick,openPicks} from "./character-builder.mjs";
 import {learnOptions} from "./psionic-sheet.mjs";
 import {disciplines,power,picksLeft} from "./psionics.mjs";
 import {visionEffect,rollLineage} from "./traits.mjs";
@@ -63,15 +63,30 @@ function psionics(d){
  chosen.map(n=>row(n+" / "+rank[power(n).rank],btn("psiForget","Remove",n))).join("")+
  '<small>One science, three devotions and one defense mode at level 1. What you leave open can be learned on the sheet.</small></section>';
 }
+// Choices of the kit. A weapon has to be trained before it can be chosen.
+function kitSection(d){
+ const rows=kitPicks(d);
+ if(!rows.length)return "";
+ return '<section class="cb-choices"><h3>Choices of the kit</h3>'+rows.map(p=>p.options.length?label(p.label,"pick:"+p.key,opt("","Choose",p.options.some(o=>o.selected)?"-":"")+p.options.map(o=>opt(o.name,o.name,o.selected?o.name:"")).join("")):
+  row(p.label+": train a suitable weapon first","")).join("")+'<small>A choice counts for good. After creation only the GM can change it.</small></section>';
+}
+function bladesong(p){
+ const s=p.style;
+ if(!s)return "";
+ const stage=(name,on,add,cmd,undo)=>row(name+(on?" +2":" +1"),on?btn(undo,"Undo"):btn(cmd,"+1 / 1 slot","",!add));
+ return '<h3>Bladesong fighting style</h3>'+(s.weapon?row(s.weapon+" / 2 slots",btn("unsing","Remove",s.weapon))+stage("Defense: AC",s.ac,s.addAC,"singAC","unsingAC")+(s.best?row("Attack: the kit already gives the best bonus",""):stage("Attack: to hit",s.hit,s.addHit,"singHit","unsingHit"))+row("Attack and parry: one blow a round is turned aside on a hit roll",""):
+  s.learn?'<div class="cb-line">'+label("Weapon for the style","song",s.choices.map(n=>opt(n,n)).join(""))+btn("sing","Learn / 2 slots")+'</div>':'<p>Needs a trained one-handed melee weapon and 2 more weapon slots.</p>')+
+ '<small>One stance counts at a time. Change it during play. No shield.</small>';
+}
 function training(d){
  const p=details(d).prof;
  if(!p.enabled)return '<p>This class has no automatic proficiency budget. Review training with the GM.</p>';
  const choices=p.options.filter(o=>!o.free);
  return '<div class="cb-totals" role="status">Weapon slots left '+p.wpLeft+' &middot; Nonweapon slots left '+p.nwLeft+' &middot; Shared INT slots '+p.left+'</div>'+
- '<small>Both counts include the shared INT slots. '+(!p.wpLeft||!p.nwLeft?'Remove a choice to free up spent slots.':'')+'</small><div class="cb-training"><section>'+
+ '<small>Both counts include the shared INT slots. '+(!p.wpLeft||!p.nwLeft?'Remove a choice to free up spent slots.':'')+'</small>'+kitSection(d)+'<div class="cb-training"><section>'+
  '<h3>Weapon proficiencies</h3><div class="cb-line">'+label("Weapon","wp",p.choices.map(n=>opt(n,n)).join(""))+btn("train","Train","",!p.wpLeft||!p.choices.length)+'</div>'+
  p.trained.map(t=>row(t.name+(t.special?" / Specialist":""),(t.canSpecialize?btn("specialize","Specialize +"+t.extra,t.name,p.wpLeft<t.extra):t.special?btn("unspecialize","Undo specialty",t.name):"")+btn("removeWP","Remove",t.name))).join("")+
- '</section><section><h3>Nonweapon proficiencies</h3><div class="cb-line">'+label("Skill / cost","nw",choices.map(o=>opt(o.name,o.name+" / "+o.cost)).join(""))+'<label>Detail (optional)<input name="detail" maxlength="60" placeholder="Language, terrain..."></label>'+btn("learn","Learn","",!p.nwLeft)+'</div>'+
+ bladesong(p)+'</section><section><h3>Nonweapon proficiencies</h3><div class="cb-line">'+label("Skill / cost","nw",choices.map(o=>opt(o.name,o.name+" / "+o.cost)).join(""))+'<label>Detail (optional)<input name="detail" maxlength="60" placeholder="Language, terrain..."></label>'+btn("learn","Learn","",!p.nwLeft)+'</div>'+
  p.known.map(t=>row(t.name+(t.detail?" / "+t.detail:"")+(t.free?" (free)":"")+(t.target!=null?" / "+t.target+" or less":""),(t.ability?btn("improve","+1",t.index,!p.nwLeft):"")+(t.rank?btn("decrease","-1",t.index):"")+(t.index>=0?btn("removeNW","Remove",t.index):""))).join("")+
  '</section></div><p>Unused slots remain available on your sheet. Training does not add items to your inventory.</p>'+psionics(d);
 }
@@ -93,6 +108,8 @@ function review(d){
  '<h3>Base saves</h3><p>'+saves.map((k,i)=>["Death","Rod","Petrification","Breath","Spell"][i]+" "+m.combat.saves[k]).join(" &middot; ")+'</p>'+
  row("Weapons",esc(m.prof.trained.map(t=>t.name+(t.special?" *":"")).join(", ")||"None"))+
  row("Skills",esc(m.prof.known.map(t=>t.name+(t.detail?" ("+t.detail+")":"")+(t.rank?" +"+t.rank:"")).join(", ")||"None"))+
+ kitPicks(d).map(p=>row(p.label,esc(p.options.find(o=>o.selected)?.name??"Choose later on the Abilities page"))).join("")+
+ (m.prof.style?.weapon?row("Bladesong style",esc(m.prof.style.weapon+" / defense +"+(m.prof.style.ac?2:1)+(m.prof.style.best?"":" / attack +"+(m.prof.style.hit?2:1)))):"")+
  (psionicist(d)?row("Psionics",esc([...d.psi.disciplines.map(k=>disciplines[k][0]),...d.psi.powers.map(p=>p.name),...d.psi.defenses].join(", ")||"Choose on the sheet")):"")+
  row("Equipment",esc(cash.items.map(i=>i.name).join(", ")||"None"))+
  row("Funds",d.noFunds||d.existingMoney?"Unchanged":cash.left/100+" gp left")+
@@ -129,6 +146,11 @@ export function openBuilder(actor){
    };
    root.onchange=e=>{
     const k=e.target.name;
+    if(k?.startsWith("pick:")){
+     try{choosePick(d,k.slice(5),e.target.value)}
+     catch(error){ui.notifications.warn(error.message)}
+     return void refresh();
+    }
     if(!["race","alignment","className","kit","faith"].includes(k))return;
     d[k]=e.target.value;
     if(k==="race"||!options(baseScores(d),d.race,d.alignment).some(o=>o.name===d.className&&!o.issue))d.className="";
@@ -157,11 +179,15 @@ export function openBuilder(actor){
        const m=details(d);
        const chosen=[d.className,d.kit,d.faith].join("|");
        if(d.trainingClass!==chosen){
-        d.prof={weapons:[],nonweapon:[],specialty:""};d.psi=noPsionics();d.cart=[];d.trainingClass=chosen;
+        d.prof={weapons:[],nonweapon:[],specialty:""};d.picks=[];d.psi=noPsionics();d.cart=[];d.trainingClass=chosen;
         if(d.money!==m.money){d.fundsRoll=d.fundsCache?.[m.money]??null;d.money=m.money}
        }
       }
       if(step===2&&details(d).prof.invalid)throw Error("Remove training above the available slots.");
+      if(step===2){
+       const open=openPicks(d);
+       if(open.length)throw Error("Choose for your kit: "+open.map(p=>p.label).join(", ")+".");
+      }
       if(step===3)validate(d);
       if(step===4){
        const hp=await finish(actor,d,{visionEffect,rollLineage});
@@ -189,7 +215,7 @@ export function openBuilder(actor){
      else if(cmd==="psi")trainPsionics(d,arg,read(arg==="learn"?"psiPower":"psiDiscipline"));
      else if(cmd==="psiForget")trainPsionics(d,"forget",arg);
      else if(cmd==="psiDrop")trainPsionics(d,"dropDiscipline",arg);
-     else train(d,cmd,cmd==="train"?read("wp"):cmd==="learn"?read("nw"):arg,read("detail"));
+     else train(d,cmd,cmd==="train"?read("wp"):cmd==="learn"?read("nw"):cmd==="sing"?read("song"):arg,read("detail"));
      await refresh();
     }catch(error){ui.notifications.warn(error.message)}
     finally{this.busy=false;root.inert=false}

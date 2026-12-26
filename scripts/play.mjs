@@ -602,7 +602,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(name==="Attack"&&declared==="dual"&&x.technique!=="dual")x={...x,bonus:x.bonus+dualMods(a)[0]};
  if(name==="Attack"&&x.technique){
   const schedule=playView(a,x.technique==="called"&&x.projectile);
-  return await resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,hit:(input,item,label,location)=>attack(a,input,tokens,schedule,adjust,"",injurySave,weaponHit(a),{item,label,location})});
+  return await resolveSpecial(a,x,tokens,schedule,{grant,adjust,dice,say,hit:(input,item,label,location,o={})=>attack(a,input,o.tokens??tokens,schedule,adjust,"",injurySave,o.quiet?null:weaponHit(a),{item,label,location,report:o.report})});
  }
  if(name==="Attack"&&x.pursuit)requireThat(game.users.get(author)?.isGM,"GM only.");
  if(name==="Attack"&&x.breath){
