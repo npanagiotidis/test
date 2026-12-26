@@ -72,6 +72,9 @@ export function placeArea(plan){
   old.hidden=!targeted.length;
   old.textContent="Use my "+(targeted.length===1?"target":targeted.length+" targets")+" instead";
   document.body.append(panel);
+  // Beside the sidebar, so that the middle of the map stays free.
+  const edge=document.querySelector("#sidebar")?.getBoundingClientRect().left;
+  if(edge>400)panel.style.right=window.innerWidth-edge+12+"px";
   const chosen=()=>list.filter(r=>r.on).map(r=>r.t);
   function draw(){
    shade.clear();marks.clear();find(".aim-list").replaceChildren();

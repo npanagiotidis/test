@@ -204,7 +204,7 @@ const acts={
   ring(show,t.x,t.y,R*1.05,hit+30,560,c[1],Math.max(4,R*0.05));
   scorch(show,t,hit+120);
   for(let i=0;i<n;i++){
-   const a=show.rnd(TAU),d=Math.sqrt(show.rnd())*R*0.86,drag=6;
+   const a=i*2.4+show.rnd(0.7),d=Math.sqrt((i+show.rnd())/n)*R*0.84,drag=6;
    show.add("puff",{x:t.x,y:t.y,vx:Math.cos(a)*d*drag,vy:Math.sin(a)*d*drag,drag,lift:-R*0.12,delay:hit+show.rnd(110),life:show.rnd(650,1250),size:[R*0.18,R*show.rnd(0.5,0.78)],colors:c.slice(0,4),alpha:0.62,fade:[0.06,0.7],turn:show.rnd(TAU),spin:show.rnd(-1.6,1.6),add:i%3!==0});
   }
   for(let i=0;i<n*0.45;i++)show.add("smoke",{...inside(show,t,0.75),vy:-R*0.16,delay:hit+show.rnd(420,800),life:show.rnd(1100,1900),size:[R*0.35,R*0.8],colors:[0x4a3a34,0x241c1a],alpha:0.34,fade:[0.3,0.6],turn:show.rnd(TAU),spin:show.rnd(-0.6,0.6),add:false});
@@ -314,7 +314,7 @@ const acts={
    show.add("glow",{x:s.x,y:s.y,delay:hit-100,life:1900,size:[s.r*1.4,s.r*2.7],colors:[c[2],c[3]],alpha:0.42,fade:[0.2,0.5]});
    for(let i=0;i<n;i++){
     const arm=i%3,q=Math.floor(i/3)/(n/3);
-    show.add(i%4?"glow":"star",{x:s.x,y:s.y,orbit:{r:s.r*(0.12+0.86*q),a:arm*TAU/3+q*4.2,w:2.6-q,in:0.12},delay:hit-150+q*420,life:show.rnd(1250,1650),size:[s.r*0.12,s.r*(i%4?0.3:0.17)],colors:rainbow?[c[i%6],c[(i+2)%6]]:i%4?[c[1],c[2],c[3]]:[c[0],c[1]],alpha:i%4?0.6:0.95,fade:[0.2,0.45]});
+    show.add(i%4?"glow":"star",{x:s.x,y:s.y,orbit:{r:s.r*(0.12+0.86*q),a:arm*TAU/3+q*4.2,w:2.6-q,in:0.12},delay:hit-150+q*420,life:show.rnd(1250,1650),size:[s.r*0.12,s.r*(i%4?0.3:0.17)],colors:rainbow?[c[(Math.floor(q*5.99)+arm*2)%6]]:i%4?[c[1],c[2],c[3]]:[c[0],c[1]],alpha:i%4?0.6:0.95,fade:[0.2,0.45]});
    }
    ring(show,s.x,s.y,s.r,hit,1000,rainbow?c[4]:c[1],Math.max(3,s.r*0.03),0.6);
   }
