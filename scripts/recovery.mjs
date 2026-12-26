@@ -1,5 +1,5 @@
 import {stamp} from "./campaign-clock.mjs";
-import {constitution,score,warrior} from "./abilities.mjs";
+import {constitution,hardy,score} from "./abilities.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",day=86400;
 const modes={off:"Off",travel:"Travel",rest:"Rest",bed:"Complete bed rest"};
@@ -64,7 +64,7 @@ export function recoveryTick(a,time,actors,firstMiss){
  if(p.mode==="bed"){
   const consecutive=(start?0:p.streak||0)+eligible;
   const weeks=Math.floor(consecutive/7);
-  if(weeks)bonus=weeks*Math.max(0,constitution(score(a,"constitution"),warrior(a)).hp);
+  if(weeks)bonus=weeks*Math.max(0,constitution(score(a,"constitution"),hardy(a)).hp);
   if(fed===n)streak=consecutive%7;
  }
  const hp=a.system.resources.hitPoints;

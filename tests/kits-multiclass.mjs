@@ -163,9 +163,9 @@ const healer=multi({Fighter:9,Cleric:3},{faith:"Ilmater"}),friend=make("Fighter"
 healer.system.magic.prepared=["priest.1.bless"];
 play.connect(()=>undefined,async()=>false,(t,c,m)=>({target:10,bonus:m}));
 const [power]=grantRows(healer),[grant,id]=power.id.split("@");
-assert.equal(power.hint,"1 of 1 left today");
+assert.equal(power.hint,"2 of 2 left today");
 await play.resolve(healer,{id,grant},[{actor:friend}]);
-assert.deepEqual([healer.system.magic.prepared.length,grantRows(healer)[0].spent],[1,true]);
+assert.deepEqual([healer.system.magic.prepared.length,grantRows(healer)[0].hint],[1,"1 of 2 left today"]);
 
 // Shapechange follows the druid level.
 const shifter=(levels,kit)=>play.playView(multi(levels,{kit})).canShape;

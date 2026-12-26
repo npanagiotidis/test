@@ -1,6 +1,6 @@
 import {postCard} from "./chat-cards.mjs";
 import {stats,saves,races,alignments,raceIssue,options,ancestry,sightRange,progression,classGroup} from "./core.mjs";
-import {exceptional,warrior,constitution} from "./abilities.mjs";
+import {exceptional,hardy,constitution} from "./abilities.mjs";
 import {calling,kitChoices,faithChoices,totals} from "./calling.mjs";
 import {advancement} from "./advancement.mjs";
 import {paths} from "./careers.mjs";
@@ -61,7 +61,7 @@ export function details(d){
  const preview={type:"character",system:{identity,abilities,training:{},proficiencies:d.prof}};
  const rows=paths(identity);
  const dice=rows.map(({name})=>advancement({system:{identity:{...identity,className:name}}}).dice);
- const con=constitution(abilities.constitution.value,warrior(preview));
+ const con=constitution(abilities.constitution.value,hardy(preview));
  const money=Object.keys(funds).find(k=>rows.some(p=>classGroup(p.name)===k));
  return {base,preview,rows,dice,con,money:funds[money],exceptional:exceptional(preview),combat:progression(d.className,1),prof:proficiencyView(preview)};
 }

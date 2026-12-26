@@ -1,6 +1,6 @@
 // Powers of character kits that need a button: rages, songs, omens and weekly gifts. The rolls they change are in kit-rules.mjs.
 import {postRoll} from "./chat-cards.mjs";
-import {callingLevel,spendUse,usedLong} from "./calling.mjs";
+import {callingLevel,ownGrant,spendUse,usedLong} from "./calling.mjs";
 import {score,defense,physical} from "./abilities.mjs";
 import {worn,weaponDamage,equipmentAC} from "./items.mjs";
 import {proficiencyView,trainingFor} from "./proficiencies.mjs";
@@ -11,7 +11,9 @@ import {deal} from "./damage.mjs";
 import {stances,stanceOf,stancePatch,stanceText,knowsStyle,parries} from "./elven-style.mjs";
 import {gather,strewn} from "./archery.mjs";
 import {racePowers} from "./race-powers.mjs";
-import {kitKey,kitEffect,berserk,killing,nimble,isBug,isGiant,marked,metNow,foeMark,encounterMark,checkMod,checkPercent,pick,placeOf,strikeMarks,strikeMods,signed} from "./kit-rules.mjs";
+import {faithPowers} from "./faith-powers.mjs";
+import {godOf} from "./faith-rules.mjs";
+import {castBar,kitKey,kitEffect,berserk,killing,nimble,isBug,isGiant,marked,metNow,foeMark,encounterMark,checkMod,checkPercent,pick,placeOf,strikeMarks,strikeMods,signed} from "./kit-rules.mjs";
 const ns="adnd2e-native",day=1440;
 const need=(v,m)=>{if(!v)throw Error(m)};
 const flag=(e,k)=>e?.getFlag?.(ns,k);
@@ -98,6 +100,11 @@ export async function snapOut(b,kind,name=""){
  await api.say(b,b.name+" - the fear breaks the rage, nothing more.");
  await endRage(b);
  return true;
+}
+/** Gives up every attack of the round. */
+async function noAttack(a,schedule){
+ need(!schedule.combat||!schedule.used,"You have already attacked this round.");
+ if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.maximum});
 }
 const near=(a,key,feet)=>{
  if(!globalThis.canvas?.ready)return false;
@@ -537,8 +544,12 @@ export async function strain(a){
  return true;
 }
 
+const holy=faithPowers({api:()=>api,need,add,hd,hp,fighting,round,drop,give,secret,plural,percent,stands,hostile,noAttack});
+Object.assign(table,holy.table);
+
 // Buttons that do not depend on a kit: the bladesong style, an arrow through the clothes and arrows left on the field.
 const common=[
+ holy.retry,
  {id:"stance",from:0,name:"Bladesong stance",icon:"fa-hand-fist",hint:"Defense, attack, or attack and parry. Choose it with the declarations of the round.",targets:"self",free:true,options:stances,hide:a=>!knowsStyle(a),
   label:a=>"Bladesong: "+stanceOf(a),run:async({a,x})=>{
    await a.update(stancePatch(a,x.variant,game.users?.get?.(x.author)?.isGM));
@@ -553,24 +564,31 @@ const common=[
  {id:"gather",from:0,name:"Gather missiles",icon:"fa-magnifying-glass",hint:"After the fight: which arrows and bolts can be used again",targets:"self",hide:a=>!strewn(a),off:()=>fighting()?"After the fight":"",run:({a})=>gather(a,api)}
 ];
 const rowsOf=a=>[...(table[kitKey(a)]??[]),...common];
-const ready=(a,p,l)=>l>=(p.from??1)&&!p.hide?.(a);
+// The uses of a priest's power are counted with the powers its priesthood grants.
+const ready=(a,p,l)=>(p.granted?!!ownGrant(a,p.name):l>=(p.from??1))&&!p.hide?.(a);
 const amount=(p,l)=>typeof p.uses[0]==="function"?p.uses[0](l):p.uses[0];
 const costKey=p=>({day:"kit:",week:"long:w:kit:",month:"long:m:kit:"})[p.uses[1]]+p.id;
 function left(a,p,l){
+ if(p.granted)return ownGrant(a,p.name)?.left??0;
  if(!p.uses)return Infinity;
  const [,per]=p.uses,max=amount(p,l),key=costKey(p);
  if(per==="day")return max-a.system.training.used.filter(k=>k===key).length;
  if(per==="week"||per==="month")return max-usedLong(a,key);
  return max-Number(metNow(a,per==="round"?"r"+round()+":"+p.id:p.id));
 }
-const spend=(a,p)=>!p.uses?null:["encounter","round"].includes(p.uses[1])?encounterMark(a,p.uses[1]==="round"?"r"+round()+":"+p.id:p.id):spendUse(a,costKey(p));
-const usedUp=p=>"Used "+({day:"today",week:"this week",month:"this month",encounter:"this encounter",round:"this round"})[p.uses[1]];
+const spend=(a,p)=>p.granted?ownGrant(a,p.name).cost&&spendUse(a,ownGrant(a,p.name).cost):!p.uses?null:["encounter","round"].includes(p.uses[1])?encounterMark(a,p.uses[1]==="round"?"r"+round()+":"+p.id:p.id):spendUse(a,costKey(p));
+const usedUp=(p,a)=>"Used "+(p.granted?ownGrant(a,p.name).when:{day:"today",week:"this week",month:"this month",encounter:"this encounter",round:"this round"}[p.uses?.[1]]);
+const tally=(a,p,n,max)=>{
+ const g=p.granted&&ownGrant(a,p.name);
+ if(g)return g.max===Infinity?"":" · "+g.left+" of "+g.max+" left "+g.when;
+ return p.uses?" · "+(max>1?n+" of "+max+" left":"once")+" per "+p.uses[1]:"";
+};
 /** Buttons of the kit, ready to show. */
 export function kitActions(a){
  const l=callingLevel(a);
  return rowsOf(a).filter(p=>ready(a,p,l)).map(p=>{
-  const n=left(a,p,l),max=p.uses&&amount(p,l),off=p.off?.(a)||(n>0?"":usedUp(p));
-  return {id:p.id,name:p.label?.(a)??p.name,icon:p.icon,hint:p.hint+(p.uses?" · "+(max>1?n+" of "+max+" left":"once")+" per "+p.uses[1]:""),off,free:!!p.free};
+  const n=left(a,p,l),max=p.uses&&amount(p,l),off=p.off?.(a)||p.granted&&castBar(a)||(n>0?"":usedUp(p,a));
+  return {id:p.id,name:p.label?.(a)??p.name,icon:p.icon,hint:p.hint+tally(a,p,n,max),off,free:!!p.free};
  });
 }
 /** The power behind a request, or undefined. */
@@ -596,9 +614,9 @@ export async function chooseVariant(a,x){
 export async function useKit(a,x,tokens,{schedule,skills,shock,author}){
  const p=kitPower(a,x.kit),l=callingLevel(a);
  need(p,"This power is not available now.");
- const reason=p.off?.(a);
+ const reason=p.off?.(a)||p.granted&&castBar(a);
  need(!reason,reason);
- need(left(a,p,l)>0,p.uses&&p.name+" - "+usedUp(p));
+ need(left(a,p,l)>0,p.name+" - "+usedUp(p,a));
  if(p.options&&!p.choose)need(p.options.includes(x.variant),"Choose an option first.");
  const targets=[...new Map(tokens.map(t=>[t.actor.uuid,t.actor])).values()],others=targets.filter(b=>b.uuid!==a.uuid);
  if(p.targets==="one")need(others.length===1&&targets.length===1,"Target one other creature.");
@@ -609,6 +627,8 @@ export async function useKit(a,x,tokens,{schedule,skills,shock,author}){
  if(mine)need(tokens.every(t=>!t.center||canvas.grid.measurePath([mine.center,t.center]).distance<=reach),"All targets must be within "+reach+" ft.");
  const ctx={a,l,x:{...x,author},targets:list,b:list[0],tokens:list.map(b=>tokens.find(t=>t.actor.uuid===b.uuid)),schedule,skills:skills??[],shock};
  p.check?.(ctx);
+ // A dialog that is cancelled costs nothing.
+ if(p.prepare)ctx.ready=await p.prepare(ctx);
  const patch=spend(a,p);
  if(patch)await a.update(patch);
  return p.run(ctx);
@@ -622,6 +642,7 @@ export async function kitBarred(a,b,projectile){
  if(!b)return "";
  const calm=kitEffect(a,"Soothed");
  if(calm)return a.name+" is calm and does not attack.";
+ if(projectile&&kitEffect(a,"Misfire"))return a.name+" - the missile goes astray (Misfire).";
  const awe=kitEffect(a,"Keeps away");
  if(awe&&!projectile&&flag(awe,"foe")===b.uuid)return a.name+" keeps away from "+b.name+".";
  for(const e of ["Enraged","Taunted"].map(k=>kitEffect(a,k)))if(e&&flag(e,"foe")!==b.uuid)return a.name+" sees only the one who provoked it.";
@@ -678,6 +699,7 @@ const immobileNow=b=>["paralyzed","stunned","sleep","unconscious","held"].some(k
 export async function kitAfterRoll(a,b,hit,x){
  const patch=strikeMarks(a,b,hit,x);
  if(patch)await a.update(patch);
+ if(godOf(a)==="Eldath"&&fighting()&&!metNow(a,"violent"))await a.update(encounterMark(a,"violent"));
  if(x.projectile&&kitEffect(a,"Careful aim"))await drop(a,"Careful aim");
  const speech=kitEffect(a,"Rousing speech");
  if(speech&&!flag(speech,"spent"))await speech.setFlag(ns,"spent",true);
@@ -701,9 +723,12 @@ export async function kitAfterRoll(a,b,hit,x){
   if(hit){await drop(b,"Defensive spin");await api.say(b,b.name+" is hit and the spin ends.")}
  }
 }
+/** A weapon of magic that does all its harm by its touch. */
+export const kitTouch=(a,b,gear)=>holy.strike(a,b,gear);
 /** After damage was dealt: a Blade's flourish and the joint blow of a Justifier. */
-export async function kitAfterHit(a,b,points){
+export async function kitAfterHit(a,b,points,gear=null){
  if(!b)return;
+ await holy.strike(a,b,gear);
  if(kitEffect(a,"Offensive spin")&&!marked(a,b,"cut")&&score(b,"intelligence")>=5){
   await drop(a,"Offensive spin");
   if(await breaks(b)){
@@ -774,6 +799,7 @@ export async function kitRound(combat,change){
  for(const b of new Set(Array.from(combat.combatants??[],c=>c.actor).filter(Boolean))){
   const e=b.effects?.find(v=>flag(v,"kind")==="Last stand");
   if(e&&(flag(e,"combat")!==combat.id||combat.round>=flag(e,"until")))await endStand(b);
+  await holy.pulse(b,combat);
  }
 }
 /** Gallants get a second try at a save they would die of. */

@@ -1,6 +1,6 @@
 import {callingOf,callingLevel} from "./calling.mjs";
 import {pick} from "./kit-rules.mjs";
-import {inSchool,onlySchool,ofElement} from "./wizard-schools.mjs";
+import {inSchool,onlySchool,ofElement,schoolNames} from "./wizard-schools.mjs";
 // Some specialty priests pray for wizard spells. Each one takes the place of a priest spell and is cast as a mage would.
 // A prayed spell carries its own id, so the book of a Cleric/Mage stays apart from the prayers.
 const mark=".prayed";
@@ -17,6 +17,8 @@ export function prayedBook(a){
  if(!row)return null;
  const rank=mageLevel(a,row);
  if(rank<1)return null;
+ // The anyspell of Mystra: any wizard spell of levels 1 to 5 in the place of a prayer of the 4th level.
+ if(row.any)return {rank,top:5,school:"",allowed:e=>e.kind==="wizard"&&e.level<=5&&schoolNames.some(s=>inSchool(s,e.name)),choose:false,element:"",slot:()=>4,share:()=>Infinity,title:"any school, in 4th-level slots"};
  const wise=score(a,"wisdom")>=18,smart=score(a,"intelligence");
  const best=!row.element||!wise||smart<16?7:smart<18?8:9;
  const top=Math.min(best,opens.filter(n=>n<=rank).length),school=row.school==="choose"?pick(a,"school"):row.school;
@@ -33,7 +35,7 @@ export const prayedRank=a=>prayedBook(a)?.rank??1;
 /** Mage level for reading this wizard spell from a scroll. Null when the priest cannot read it. */
 export function scrollRank(a,name){
  const row=callingOf(a,"Cleric").wizardry;
- if(!row)return null;
+ if(!row||row.any)return null;
  const reads=row.element?ofElement(row.element,name):row.school==="choose"||onlySchool(row.school,name);
  return reads?mageLevel(a,row):null;
 }

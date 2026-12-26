@@ -6,6 +6,7 @@ import {fourthEffect,enclosed} from "./fourth-circle.mjs";
 import {innateMR} from "./core.mjs";
 import {score} from "./abilities.mjs";
 import {deal} from "./damage.mjs";
+import {serves} from "./faith-rules.mjs";
 import {tomeBarred,needsMagicWeapon} from "./tome-effects.mjs";
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -84,6 +85,11 @@ export async function levitationPenalty(a,projectile){
 // One attempt to drain life energy. True when the ward held and no level is lost.
 export async function drainWarded(a,b,api){
  if(fourthEffect(b,"Feign Death")){await api.say(b,b.name+" - Feign Death prevents the energy drain.");return true}
+ if(serves(b,"Kelemvor",7)&&await api.save(b,"paralyzation",1)){
+  await api.say(b,b.name+" - Kelemvor denies the energy drain.");
+  if(undead(a))await deal(b,a,await api.dice(b,"2d6","Wrath of Kelemvor"),"magic",api.adjust);
+  return true;
+ }
  const ward=fourthEffect(b,"Negative Plane Protection");
  if(!ward)return false;
  const ok=await api.save(b,"paralyzation",0);

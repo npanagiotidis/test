@@ -1,16 +1,24 @@
 // What a character kit changes in the rolls of the game, all by itself. Powers with a button are in kit-powers.mjs.
 import {schoolNames} from "./wizard-schools.mjs";
-import {calling,callingLevel,learned} from "./calling.mjs";
+import {calling,callingLevel,isFaith,learned} from "./calling.mjs";
+import {breathGuard,fireproof,godBlock,godBonus,godGuard,godLasting,godOf,godSkill,nextSave,rival,serves} from "./faith-rules.mjs";
 import {inSpheres} from "./spheres.mjs";
-import {score,animal} from "./core.mjs";
+import {score,animal,sightRange} from "./core.mjs";
 import {weaponKey,weaponNames,catalog as goods,baseName} from "./gear.mjs";
 import {catalog as spells} from "./catalog.mjs";
 import {broken} from "./durability.mjs";
 const ns="adnd2e-native";
 const flag=(e,k)=>e?.getFlag?.(ns,k);
 const live=e=>e.active&&!e.duration?.expired;
-export const kitKey=a=>calling(a).key??"";
+/** The key of the kit, or "Faith:" and the god of a specialty priest. */
+export const kitKey=a=>{const row=calling(a);return row.key??(isFaith(row)?"Faith:"+row.name:"")};
 const own=(a,name)=>kitKey(a).endsWith(":"+name)&&!!kitKey(a);
+/** Attacks a round that powers add. */
+export const moreAttacks=a=>(a.effects?.filter?.(live)??[]).reduce((n,e)=>n+(flag(e,"moreAttacks")??0),0);
+/** Twice the attacks, as in the deadly dance of Lliira. */
+export const attackFactor=a=>a.effects?.some?.(e=>live(e)&&flag(e,"twice"))?2:1;
+/** Do the dice of this round's wounds all show their best? */
+export const fullForce=a=>!!a.effects?.some?.(e=>live(e)&&flag(e,"fullDamage"));
 /** The effect of a kit power on this creature. */
 export const kitEffect=(a,kind)=>a?.effects?.find(e=>live(e)&&flag(e,"kind")===kind);
 export const berserk=a=>kitEffect(a,"Berserk rage");
@@ -46,6 +54,9 @@ const quiet=[{key:"quiet",label:"Quiet ways, 10% more XP per level",options:()=>
 const horse=["Horseman's mace","Horseman's flail","Horseman's pick"];
 const picks={
  "Faith:Azuth":[{key:"school",label:"School of wizard spells",from:2,options:()=>schoolNames}],
+ "Faith:Ibrandul":[{key:"scales",label:"Ceremony of the tough skin, unarmored AC 5",from:5,options:()=>["Undergone","Not undergone"]}],
+ "Faith:Mystra":[1,2,3].map(n=>({key:"spell"+n,label:"Immune to spell "+n,from:15,options:()=>[...new Set(titles.values())].sort()})),
+ "Faith:Tempus":[{key:"weapon",label:"Chosen weapon",options:a=>known(a)}],
  "Fighter:Cavalier":[{key:"sword",label:"Chosen sword",from:3,options:swords},{key:"horse",label:"Horseman's weapon",from:5,options:()=>horse}],
  "Fighter:Savage":[{key:"gift",label:"Tribal power",options:()=>["Alarm","Animal Friendship","Detect Evil","Detect Magic"]}],
  "Paladin:Militarist":[{key:"weapon",label:"Preferred weapon",options:a=>known(a)}],
@@ -76,7 +87,7 @@ export const quietWays=a=>pick(a,"quiet")==="Learned"&&["Dwarf:Outcast","Dwarf:P
 /** Percent to move silently for a dwarf with quiet ways, before race, Dexterity and armor. */
 export const shadowSkill=a=>quietWays(a)?[15,21,27,33,40,47,55,62,70,78,86,94,99][Math.min(12,callingLevel(a)-1)]:0;
 /** Feet of infravision a kit gives. */
-export const kitSight=a=>kitKey(a)==="Halfling:Tunnelrat"&&!(a.system.training?.stout>0)?Math.min(60,10*callingLevel(a)):0;
+export const kitSight=a=>serves(a,"Ibrandul")?Math.max(30,sightRange(a.system.identity.race,a.system.training?.stout)+10):serves(a,"Selûne")?30:kitKey(a)==="Halfling:Tunnelrat"&&!(a.system.training?.stout>0)?Math.min(60,10*callingLevel(a)):0;
 /** Is the foe of the kind this character chose? The name, race and kind of creature count. */
 const chosenFoe=(a,b,undead=false)=>{
  const foe=pick(a,"foe");
@@ -89,7 +100,7 @@ export function pick(a,key){
 }
 /** Selects for the sheet. Players choose once, the GM may change it. */
 export function pickRows(a,gm=true){
- return (picks[kitKey(a)||"Faith:"+calling(a).name]??[]).filter(p=>callingLevel(a)>=(p.from??1)).map(({key,label,options})=>{
+ return (picks[kitKey(a)]??[]).filter(p=>callingLevel(a)>=(p.from??1)).map(({key,label,options})=>{
   const value=pick(a,key),list=options(a);
   return {key,label,locked:!!value&&!gm,options:[...new Set([...(value?[value]:[]),...list])].map(name=>({name,selected:name===value}))};
  });
@@ -98,6 +109,7 @@ export function pickPatch(a,key,value,gm){
  const row=pickRows(a,gm).find(p=>p.key===key);
  if(!row||value&&!row.options.some(o=>o.name===value))throw Error("Choose an option of this kit or priesthood.");
  if(row.locked)throw Error("Only the GM may change this choice.");
+ if(value&&/^spell\d$/.test(key)&&row.options.length&&(a.system.identity.kitPicks??[]).some(v=>/^spell\d=/.test(v)&&!v.startsWith(key+"=")&&v.endsWith("="+value)))throw Error("Choose different spells.");
  if(value&&["first","second"].includes(key)&&pick(a,key==="first"?"second":"first")===value)throw Error("Choose two different skills.");
  const rest=(a.system.identity.kitPicks??[]).filter(v=>!v.startsWith(key+"="));
  return {"system.identity.kitPicks":value?[...rest,key+"="+value]:rest};
@@ -106,6 +118,8 @@ export function pickPatch(a,key,value,gm){
 // Where the character is now. The first line counts until another is chosen.
 const mourning={hit:-2,check:-2};
 const places={
+ "Faith:Ibrandul":["Light",{"Darkness or lamplight":{},"Twilight":{hit:-1,save:-1},"Daylight":{hit:-4,save:-4,ac:-4}}],
+ "Faith:Shar":["Light",{"Ordinary light":{},"Darkness":{hit:1,damage:1,save:1},"Full moon":{hit:-1,damage:-1,save:-1}}],
  "Fighter:Savage":["Clothing",{"Tribal dress":{},"Civilized clothes":{hit:-1,damage:-1,skill:-1}}],
  "Fighter:Wilderness Warrior":["Land",{"Away from home":{},"Home terrain":{skills:{Survival:5}}}],
  "Paladin:Equerry":["Bonded mount",{"With the mount":{},"Parted for over a week":{hit:-2,save:-2,check:-2}}],
@@ -197,19 +211,20 @@ export const oneHanded=(a,id)=>String(id).startsWith("wizard.")&&bladeReady(a)?2
 /** How much the kit improves the Armor Class. */
 export function kitAC(a){
  if(!kitKey(a))return 0;
- return Number(lucky(a))+(placeOf(a).ac??0)+(kitKey(a)==="Bard:Jongleur"&&nimble(a)&&wonInitiative(a)?4:0)+(kitKey(a)==="Bard:Thespian"&&wonInitiative(a)?2:0);
+ return Number(lucky(a))+(placeOf(a).ac??0)+(kitKey(a)==="Bard:Jongleur"&&nimble(a)&&wonInitiative(a)?4:0)+(kitKey(a)==="Bard:Thespian"&&wonInitiative(a)?2:0)+(!armorOf(a)&&pick(a,"scales")==="Undergone"&&serves(a,"Ibrandul",5)?5:0);
 }
 const sum=(a,key)=>(a.effects?.filter?.(live)??[]).reduce((n,e)=>n+(flag(e,"kitMod")?.[key]??0),0);
 /** Bonus to saves of one category, always in force. */
 export function kitSave(a,k){
  const care=(a.effects?.filter?.(live)??[]).reduce((n,e)=>n+(flag(e,"kitMod")?.saves?.[k]??0),0);
- return care+(placeOf(a).save??0)+(kitKey(a)==="Bard:Thespian"&&wonInitiative(a)?2:0);
+ return care+nextSave(a)+(placeOf(a).save??0)+(kitKey(a)==="Bard:Thespian"&&wonInitiative(a)?2:0);
 }
 /** Bonus to a d20 check. `type` is ability or skill, `name` the score or proficiency. */
 export function checkMod(a,type,name="",target){
  const place=placeOf(a),k=kitKey(a);
  let n=sum(a,"check")+(place.check??0)+Number(lucky(a));
  if(type==="skill"){
+  n+=godSkill(a,name);
   n+=(place.skill??0)+(place.skills?.[name]??0);
   if(place.landTrack&&name==="Tracking")n-=Math.ceil(score(a,"wisdom")/2);
   if(k==="Fighter:Savage"&&armorOf(a))n-=3;
@@ -233,7 +248,7 @@ export function skillPercent(a,i){
 export function surpriseMods(a){
  const k=kitKey(a),place=placeOf(a);
  const stalk=k==="Ranger:Stalker"&&(armorOf(a)?.system.armorValue??10)<6?0:place.stalk??0;
- return {own:Number(k==="Bard:Jester"||k==="Thief:Smuggler"),foes:-stalk,advantage:!!kitEffect(a,"Tactical advantage")};
+ return {own:k==="Faith:Helm"?2:Number(k==="Bard:Jester"||k==="Thief:Smuggler"),foes:-stalk,advantage:!!kitEffect(a,"Tactical advantage")};
 }
 /** Added to the initiative roll. Lower is earlier. */
 export const initiativeMod=a=>(lucky(a)?-1:0)-(placeOf(a).early??0);
@@ -333,6 +348,8 @@ export function strikeMods(a,b,x){
    if(x.mounted)add("Mounted Militarist",Math.max(0,Math.min(20-l,p.bond?2:1)));
    if(name&&name===pick(a,"weapon"))add("Preferred weapon",0,1);
   }
+  if(rival(a,b))add("Hated clergy",1,1);
+  if(k==="Faith:Tempus"&&name&&name===pick(a,"weapon"))add("Chosen weapon",1,1);
   if(k==="Paladin:Votary"&&marked(a,b,"hated"))add("Hated faith",4);
   if(k==="Paladin:Wyrmslayer"&&isDragon(b)&&evil(b)){
    const foe=pick(a,"dragon");
@@ -376,6 +393,13 @@ export function strikeMods(a,b,x){
  if(fury&&b&&flag(fury,"foe")===b.uuid)add("Fury",2,2);
  const angered=b&&kitEffect(b,"Feralan fury");
  if(angered&&flag(angered,"foe")===a.uuid)add("Furious foe",-2);
+ const guard=b&&!x.projectile&&flag(kitEffect(b,"Peaceful parry"),"guard");
+ if(guard)add("Parried",-guard);
+ const cloak=b&&kitEffect(b,"Shadowcloak");
+ if(cloak)add("Shadowcloak",-3);
+ const fire=b&&x.fire?fireproof(b):0;
+ if(fire)add("Firewalker",0,-x.fire);
+ if(b&&a.system.identity.alignment?.endsWith("G")&&kitEffect(b,"Protection from good"))add("Protection from good",-2);
  if(b&&kitEffect(b,"Good fortune"))add("Good fortune",-1);
  if(b&&kitKey(b)==="Ranger:Greenwood Ranger"&&x.fire)add("Fire against wood",4,x.fire);
  return {hit,damage,notes};
@@ -412,6 +436,9 @@ export function spellBlock(b,name,variant=""){
  name=key(name);
  if(berserk(b)&&(rageProof.has(name)||killing(b)&&dwarfProof.has(name)))return "berserk rage";
  if(fears.has(name)&&fearless(b))return "fearless";
+ const holy=godBlock(b,name,fears,[1,2,3].map(n=>pick(b,"spell"+n)).filter(Boolean));
+ if(holy)return holy;
+ if(name==="symbol"&&variant==="Fear"&&["Bane","Cyric","Iyachtu Xvim"].includes(godOf(b)))return "without fear";
  if(kitKey(b)==="Druid:Hivemaster"&&name==="web")return "webs do not hold a Hivemaster";
  if(kitKey(b)==="Bard:Jester"&&name==="symbol"&&variant==="Insanity")return "already half mad";
  return "";
@@ -437,15 +464,15 @@ export const mastery=(a,name)=>favored(a,name)?2:placeOf(a).quick?0:practiced(a,
 /** Casting time a practiced spell saves. */
 export const quickSpell=(a,name)=>placeOf(a).quick?practiced(a,name):0;
 /** How many times longer the spell lasts. */
-export const lasting=(a,name)=>favored(a,name)?2:1;
+export const lasting=(a,name)=>favored(a,name)?2:godLasting(a,name);
 /** Why this character cannot cast now, or "". */
-export const castBar=a=>kitKey(a)==="Gnome:Rocktender"&&placeOf(a).away?"A Rocktender must touch unhewn rock to cast. Set it on the Abilities page.":"";
+export const castBar=a=>serves(a,"Leira")&&armorOf(a)?"Leira grants no spells to a priest in armor.":kitKey(a)==="Gnome:Rocktender"&&placeOf(a).away?"A Rocktender must touch unhewn rock to cast. Set it on the Abilities page.":"";
 /** Extra healing of a Halfling Healer, 1 per die. */
 export const cureBonus=(a,name)=>kitKey(a)==="Halfling:Healer"?{"Cure Light Wounds":1,"Cure Serious Wounds":2,"Cure Critical Wounds":3}[name]??0:0;
 /** Elven resistance to charm and sleep. Infiltrators lose themselves in their roles. */
 export const resistChance=(b,chance)=>kitKey(b)==="Elf:Infiltrator"?Math.min(chance,Math.max(30,chance-10*(callingLevel(b)-1))):chance;
 /** Priests of the woods, whom woodland creatures cannot charm. */
-export const woodWise=b=>kitKey(b)==="Gnome:Treetender"&&callingLevel(b)>=3||kitKey(b)==="Halfling:Leaftender"&&callingLevel(b)>=5;
+export const woodWise=b=>kitKey(b)==="Gnome:Treetender"&&callingLevel(b)>=3||kitKey(b)==="Halfling:Leaftender"&&callingLevel(b)>=5||serves(b,"Malar",7);
 /** Half-attacks a dwarven Sharpshooter gains, and the bonus to hit. Elven Archers have their own rate, see bowRate. */
 export const boltRate=(a,name)=>kitKey(a)==="Dwarf:Sharpshooter"&&/^(?:Light|Heavy) crossbow$/.test(name)?1:0;
 /** Half-attacks an elven Archer adds with the bow. */
@@ -455,7 +482,7 @@ export const ownBolts=(a,weapon,large)=>!placeOf(a).sharp?"":({"Light crossbow":
 /** Bonus to the save of b against a spell of a. */
 export function spellGuard(a,b,spell,element){
  const name=key(spell.name),k=kitKey(b);
- let n=-mastery(a,spell.name);
+ let n=-mastery(a,spell.name)+godGuard(a,b,spell,element,illusion)+(a.system.identity.alignment?.endsWith("G")&&kitEffect(b,"Protection from good")?2:0);
  if(k==="Fighter:Cavalier"&&mind.has(name))n+=4;
  if(berserk(b)&&rageStrong.has(name))n+=4;
  if(k==="Bard:Jester"&&enchantment.has(name))n+=callingLevel(b);
@@ -464,8 +491,10 @@ export function spellGuard(a,b,spell,element){
  if(kitKey(a)==="Druid:Beastfriend"&&spell.kind!=="wizard"&&animal(b)&&inSpheres({major:["Animal"]},spell.name,spell.level??1))n-=2;
  return n;
 }
-/** Extra damage per die of fire for a creature of wood. */
-export const fireDice=b=>kitKey(b)==="Ranger:Greenwood Ranger"?1:0;
+/** Damage per die of fire: more for a creature of wood, less for a priest of fire. */
+export const fireDice=b=>kitKey(b)==="Ranger:Greenwood Ranger"?1:-fireproof(b);
+/** Bonus of the save against a breath weapon. */
+export const breathMod=(b,kind)=>breathGuard(b,kind)-(kind==="fire"&&fireDice(b)>0?4:0);
 /** Is this creature free of all fear? */
 export function fearless(b){
  if(kitKey(b)==="Fighter:Cavalier"||berserk(b)&&killing(b))return true;
@@ -499,14 +528,15 @@ export function strikeGuard(a,b,row,category){
 }
 /** Levels added to the caster for one spell. */
 export function castingBonus(a,spell){
- const k=kitKey(a);
+ const k=kitKey(a),holy=godBonus(a,spell);
+ if(holy)return holy;
  if(k==="Bard:Loremaster"&&spell.kind==="wizard")return 1;
  return k==="Druid:Hivemaster"&&/^(?:Summon Insects|Giant Insect|Creeping Doom|Insect Plague)$/.test(spell.name)?3:0;
 }
 /** Riddlemasters learn spells more easily. */
 export const learnChance=(a,n)=>kitKey(a)==="Bard:Riddlemaster"?Math.max(n,Math.min(95,n+10)):n;
-/** Dice in a formula such as "10d6+3". Wood burns one point more for each. */
-export const burning=(b,element,formula)=>element!=="fire"||!fireDice(b)?0:Array.from(String(formula).matchAll(/(\d*)d\d+/gi),m=>Number(m[1]||1)).reduce((n,v)=>n+v,0);
+/** Dice in a formula such as "10d6+3". Wood burns one point more for each, a priest of fire one less. */
+export const burning=(b,element,formula)=>element!=="fire"||!fireDice(b)?0:Array.from(String(formula).matchAll(/(\d*)d\d+/gi),m=>Number(m[1]||1)).reduce((n,v)=>n+v,0)*fireDice(b);
 /** Saves of animals against a ranger's empathy. */
 export const empathyMod=a=>kitKey(a)==="Ranger:Explorer"?2:0;
 /** Percent off the chance that the party loses its way. */

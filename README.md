@@ -1,8 +1,19 @@
-# AD&D 2e Native 1.24.3
+# AD&D 2e Native 1.25.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Powers of every priesthood in 1.25.0
+
+- **Buttons.** The special powers of the 42 priesthoods of Faiths & Avatars have their own buttons on the Abilities page and in the ability bar: Helm's mace, Lathander's sunrise, Loviatar's touch of pain, the Hand of Myrkul and about a hundred more. Two powers that share their uses in the book share them here. Uses come back after a rest, three days, a tenday or a month.
+- **Weapons of magic**, such as the moonblade of Selûne or the chilling scythe of Kelemvor, appear in the empty hand. Attack with them as usual.
+- **Touch powers** roll to hit in combat. After a miss the power stays in the hand, and "Touch" tries again once a round.
+- **Powers that go on each round**, such as the kiss of torment, act at the start of every combat round. Saves are automatic.
+- **Counts by itself.** Bonuses to saves, immunities, damage of the god's element, infravision, water breathing, crafts, the stealth of Shaundakul and the thief skills of Mask, the warrior hit points of Tempus and Torm, and the turning rules of Kelemvor, Myrkul and Lathander. Priests of Shar and Ibrandul choose the light around them.
+- **Casting.** Priests of Azuth, and of Mystra from level 7, cast short priest spells 3 faster. Priests of Leira cast nothing in armor. Priests of Mystra may put any wizard spell of levels 1 to 5 in a 4th-level prayer slot.
+- **Corrected.** Several priesthoods had powers missing, or too few uses a day. They now follow the book.
+- **For the GM.** Elementals, servants and other helpers are picked by the GM. What only changes the story, such as a path of moonlight, posts a card and the GM decides. The chance of a Gondsman to open locks follows an average thief of half the level.
 
 ### No XP for wounding allies in 1.24.3
 

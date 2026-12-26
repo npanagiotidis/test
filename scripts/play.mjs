@@ -2,7 +2,8 @@ import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {calling,callingLevel,casterLevel,grantedSpell,priestClass,spendUse} from "./calling.mjs";
 import {connectKits,kitPower,kitSelf,chooseVariant,useKit,snapOut,healLater,kitAdjust,kitWounded,kitRound,secondChance,fullEffect,strain,insectForm} from "./kit-powers.mjs";
-import {bowRate,lasting,cureBonus,resistChance,spellGuard,burning,castingBonus,empathyMod,learnChance,placeOf,checkMod,clearEncounter,kitKey} from "./kit-rules.mjs";
+import {hale} from "./faith-rules.mjs";
+import {attackFactor,moreAttacks,bowRate,lasting,cureBonus,resistChance,spellGuard,burning,castingBonus,empathyMod,learnChance,placeOf,checkMod,clearEncounter,kitKey} from "./kit-rules.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
 import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
@@ -111,7 +112,7 @@ export function blocked(a){
  return a.type==="npc"&&isDead(a)||unable(findMember(a))||a.system.training.bedDays>0||immobile(a)||afraid(a);
 }
 const monsterApi=()=>({armor:b=>equipmentAC(b,false),trim:trimSpells,kill:slay,save,stats:saveStats,grant,say,dice,adjust,interrupt,isDead,score:stat,
- healthy:b=>has(b,"Paladin")&&!calling(b).without.includes("disease")||!!protectedBy(b,"disease"),
+ healthy:b=>has(b,"Paladin")&&!calling(b).without.includes("disease")||!!protectedBy(b,"disease")||hale(b),
  slow:(a,b,rounds)=>effectTools(b,(kind,changes,n)=>grant(a,b,kind,kind+" - "+a.name,changes,n)).grantSlow(rounds),
  disarm:async b=>{
   const weapon=worn(b,"weapon");
@@ -232,7 +233,7 @@ export async function adjust(a,b,amount,source=""){
  if(healing?.blocked)return say(a,b.name+" - healing requires one day of rest or Heal.");
  if(healing)amount=healing.amount;
  let absorbed=0;
- for(const sourceName of ["Tenser's Transformation","Vampiric Touch","Emotion","Emotion Control","Aid","Life Draining","War chant"]){
+ for(const sourceName of ["Tenser's Transformation","Vampiric Touch","Emotion","Emotion Control","Aid","Life Draining","War chant","Endurance of Ilmater","Rage of Malar"]){
   const aid=active(b,sourceName);
   const spent=Math.min(Math.max(0,-amount),aid?.getFlag(ns,"temporary")||0);
   if(spent){
@@ -319,7 +320,7 @@ export function attackSchedule(a,projectile=false){
  const rate=w?.ranges&&(projectile||w.category!=="Melee")?({"1/3":2/3,"1/2":1,"1":2,"2":4,"3":6})[w.ranges.split(" ")[0]]:null;
  const routine=a.type==="npc"&&plan(findMember(a))?.x;
  const strikes=routine?.routine?routineChoice(a,routine).strikes.length:0;
- const half=item?.conjured?.attacks??(strikes?2*strikes:t.transformed?2*t.formAttacks:training.rate??rate??attacks)+(w?.category==="Bow"&&!t.transformed?bowRate(a):0);
+ const half=attackFactor(a)*(item?.conjured?.attacks??(strikes?2*strikes:t.transformed?2*t.formAttacks:training.rate??rate??attacks)+(w?.category==="Bow"&&!t.transformed?bowRate(a):0)+2*moreAttacks(a));
  const phase=isWarrior(a)&&game.combat?.started?attackOffset(t,game.combat.id):0;
  const maximum=attackLimit(half,round+phase,speed);
  const used=key===t.round?t.strikes:0;
@@ -336,7 +337,7 @@ export function playView(a,projectile=!!plan(findMember(a))?.x?.projectile){
  const kit=calling(a),weekly=kit.without.includes("cure")?0:Math.max(0,Math.ceil(classLevel(a,"Paladin")/5)-t.weekly);
  const schedule=attackSchedule(a,projectile);
  const race=family(a.system.identity.race);
- return {chargeMV:movement(a,"Charge"),withdrawMV:movement(a,"Withdraw"),fleeMV:movement(a,"Flee"),life:lifeView(a),...defenseView(a),temporary:["Aid","Vampiric Touch","War chant"].reduce((n,k)=>n+(active(a,k)?.getFlag(ns,"temporary")||0),0),weekly,...schedule,combat:game.combat?.started,gm:game.user.isGM,
+ return {chargeMV:movement(a,"Charge"),withdrawMV:movement(a,"Withdraw"),fleeMV:movement(a,"Flee"),life:lifeView(a),...defenseView(a),temporary:["Aid","Vampiric Touch","War chant","Endurance of Ilmater","Rage of Malar"].reduce((n,k)=>n+(active(a,k)?.getFlag(ns,"temporary")||0),0),weekly,...schedule,combat:game.combat?.started,gm:game.user.isGM,
   form:active(a,"shape")?.name,paladin:has(a,"Paladin"),quiet:["Elf","Halfling"].includes(race),
   canShape:has(a,"Druid")&&(classLevel(a,"Druid")>=7||!!kit.shape),cures:has(a,"Paladin")&&!kit.without.includes("cure"),seeMagic:!!active(a,"Detect Magic"),psion:has(a,"Psionicist"),
   countersong:!!active(a,"Countersong"),diseased:!!affected(a,"disease").length,
@@ -411,7 +412,7 @@ export async function actionLocal(a,cmd,arg,root,saving){
  }
  if(cmd==="disease"){
   requireThat(game.user.isGM,"GM only.");
-  if(has(a,"Paladin")&&!calling(a).without.includes("disease")||protectedBy(a,"disease"))return say(a,"Disease immunity");
+  if(has(a,"Paladin")&&!calling(a).without.includes("disease")||protectedBy(a,"disease")||hale(a))return say(a,"Disease immunity");
   return grant(a,a,"disease","Disease",[],0,"icons/svg/biohazard.svg");
  }
  if(cmd==="encounter"&&game.user.isGM)return a.update({"system.training.song":""});
@@ -452,7 +453,7 @@ export async function actionLocal(a,cmd,arg,root,saving){
 const running=new Set();
 let lookup,save,saveStats,trimSpells;
 export const illnessSave=(a,key,mod)=>saveStats(a,key,mod);
-export function connect(getPrepared,saving,stats,trim){trimSpells=trim;lookup=getPrepared;save=saving;saveStats=stats;connectSpellEffects(saving);connectWards(saving);connectKits({grant,say,dice,save:saving,adjust,interrupt,isDead,shock:shockChance,kill:slay,include:includeActor});connectPsionics({grant,adjust,say,dice,save:saving,stats,kill:slay})}
+export function connect(getPrepared,saving,stats,trim){trimSpells=trim;lookup=getPrepared;save=saving;saveStats=stats;connectSpellEffects(saving);connectWards(saving);connectKits({grant,say,dice,save:saving,adjust,interrupt,isDead,shock:shockChance,kill:slay,include:includeActor,tools:monsterApi,plan:planCompanion,summon:createCompanions});connectPsionics({grant,adjust,say,dice,save:saving,stats,kill:slay})}
 function identify(a,x){
  if(x.kit){
   const power=kitPower(a,x.kit);
@@ -1711,7 +1712,7 @@ async function secondEffect(a,b,action,r,save,guard,grantSpell){
  if(name==="Hold Plant")kind="paralyzed";
  if(name==="Fire Charm")kind="charm";
  if(name==="Contagion"){
-  if(has(b,"Paladin")&&!calling(b).without.includes("disease")||protectedBy(b,"disease"))return report("Disease immunity.");
+  if(has(b,"Paladin")&&!calling(b).without.includes("disease")||protectedBy(b,"disease")||hale(b,"magical"))return report("Disease immunity.");
   kind="disease";
   changes.push(...["strength","dexterity","charisma"].map(k=>add("abilities."+k+".temporary",-2)),add("training.attack",-2));
  }

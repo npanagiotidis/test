@@ -5,6 +5,7 @@ import {fifthChoices,fifthTarget} from "./fifth-circle.mjs";
 import {spellOptions} from "./fourth-circle.mjs";
 import {checkTome,tomeTarget} from "./tome-effects.mjs";
 import {classGroup} from "./core.mjs";
+import {frostborn} from "./faith-rules.mjs";
 import {score,wisdom} from "./abilities.mjs";
 
 const ns="adnd2e-native";
@@ -135,7 +136,7 @@ export function strengthDie(b){
  const groups=b.system.identity.className.split("/").map(classGroup);
  return groups.includes("warrior")?"1d8":groups.some(k=>k==="priest"||k==="rogue")?"1d6":"1d4";
 }
-export const warded=(b,type)=>["fire","cold"].includes(type)&&b?.effects?.some(e=>e.active&&e.getFlag?.(ns,"kind")==="Resist Fire/Resist Cold"&&e.getFlag(ns,"element")===type);
+export const warded=(b,type)=>frostborn(b,type)||["fire","cold"].includes(type)&&b?.effects?.some(e=>e.active&&e.getFlag?.(ns,"kind")==="Resist Fire/Resist Cold"&&e.getFlag(ns,"element")===type);
 export function pulseDice(name,step){
  if(name==="Heat Metal")return [null,"1d4","2d4","2d4","2d4","1d4"][step];
  if(name==="Melf's Acid Arrow"&&step>0)return "2d4";

@@ -1,6 +1,7 @@
 import {onLead} from "./station.mjs";
 import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp.mjs";
+import {saveMade,sureSave} from "./faith-rules.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {ravenEnabled} from "./ravenloft.mjs";
 import {tracked,linkSaveCard} from "./history.mjs";
@@ -28,9 +29,9 @@ function label(row){
  if(row.state==="pending")return row.name+" | "+row.category+" "+row.target+"+ | modifier "+(row.bonus>=0?"+":"")+row.bonus+cost+(row.risk?" | On failure: "+row.risk:"");
  return row.name+" | "+row.state;
 }
-function outcome(row,natural){
+function outcome(row,natural,actor){
  const total=natural+row.bonus;
- return {natural,total,ok:natural===20||(natural!==1&&total>=row.target)};
+ return {natural,total,ok:sureSave(actor)||natural===20||(natural!==1&&total>=row.target)};
 }
 const resultCard=(row,before="")=>saveCard({title:before+row.name,ok:row.ok,natural:row.natural,bonus:row.total-row.natural,target:row.target,check:row.raven?row.category:""});
 /** Rolls one waiting save. Throws when the user may not roll it. */
@@ -42,7 +43,7 @@ export async function rollSaveCard(id,i){
   if(!game.users.activeGM)throw Error("An active GM is required.");
   const actor=await fromUuid(row.uuid);
   if(!allowed(actor,game.user))throw Error("Only the owner or GM can roll.");
-  const roll=await new Roll(luckDie(actor)).evaluate(),result=outcome(row,roll.total);
+  const roll=await new Roll(luckDie(actor)).evaluate(),result=outcome(row,roll.total,actor);
   await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor}),card:resultCard({...row,...result},luckLabel(actor)+card.name+" · "),flavor:esc(luckLabel(actor)+card.name+" - "+row.name+" - Saving Throw"),
    flags:{[ns]:{areaRoll:{id,i}}}},{messageMode:"public"});
  }finally{submitting.delete(key)}
@@ -111,7 +112,8 @@ export async function receiveSave(msg,userId,apply){
   if(!pending(current,current?.rows[i])||game.user!==game.users.activeGM||!allowed(b,msg.author))return;
   const a=row.deathOdor||row.conditionRequest||row.raven||row.illness||row.trap?b:await fromUuid(card.caster);
   if(!a)throw Error("Caster missing. Resolve manually.");
-  const {total,ok}=outcome(row,natural);
+  const {total,ok}=outcome(row,natural,b);
+  if(!row.raven)await saveMade(b);
   const rows=current.rows.map(v=>({...v}));
   const result=rows[i];
   Object.assign(result,{state:"Applying",natural,total,ok});
