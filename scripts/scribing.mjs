@@ -28,7 +28,7 @@ function inspect(a,id){
  check(scribingEnabled()&&a?.type==="character"&&!a.isToken&&game.actors.get(a.id)===a,"Enable Scroll Scribing and use a world character.");
  check(!game.combat?.started&&!blocked(a)&&a.system.resources.hitPoints.value>0,"Scribe outside combat while able to act.");
  const spell=preparedSpell(a,id);
- check(spell&&["wizard","priest"].includes(spell.kind)&&a.system.identity.className.split("/").some(c=>classGroup(c)===spell.kind),"Select an eligible prepared wizard or priest spell.");
+ check(spell&&!spell.prayed&&["wizard","priest"].includes(spell.kind)&&a.system.identity.className.split("/").some(c=>classGroup(c)===spell.kind),"Select an eligible prepared wizard or priest spell.");
  const rank=classLevel(a,spell.kind),minimum=spell.kind==="wizard"?9:7;
  check(rank>=minimum,"Requires "+spell.kind+" level "+minimum+".");
  const rate=game.settings.get(ns,"scribeFee");

@@ -8,9 +8,10 @@ import {areaShapes,compileRule,configureRule,ruleFor,ruleHint} from "./automatio
 import {restPatch} from "./party.mjs";
 import {classLevel,classGroup} from "./core.mjs";
 import {calling,callingOf,grants,prays,priestClass} from "./calling.mjs";
-import {spellLimit,learnChance} from "./kit-rules.mjs";
+import {spellLimit,learnChance,pickRows} from "./kit-rules.mjs";
+import {prayedBook,prayedId,plainId} from "./prayed-spells.mjs";
 import {castHint} from "./spells.mjs";
-import {automatic,dispatch,sourceSpell} from "./play.mjs";
+import {automatic,dispatch,spellRank} from "./play.mjs";
 import {specialist,innate} from "./traits.mjs";
 const classes=a=>a.system.identity.className.split("/");
 const progression={
@@ -79,12 +80,14 @@ const clericPrays=e=>e.cleric||inNewSphere(e)&&!!game.settings?.get?.("adnd2e-na
 for(const e of [...entries])if(e.kind==="priest"&&e.level<=4){
  entries.push({...e,kind:"ranger",id:e.id.replace("priest.","ranger."),extra:!access.Ranger[e.level-1]?.includes(e.position)});
 }
+// Specialty priests who pray for wizard spells get copies of their own.
+const prayers=entries.filter(e=>e.kind==="wizard").map(e=>({...e,id:prayedId(e.id),prayed:true,tag:"wizard spell"+(e.level>7?" of level "+e.level:"")}));
 export function librarySpells(){
  return entries.filter(e=>e.kind!=="ranger").map(e=>({...e,
   classes:e.kind==="wizard"?"Mage, Specialist, Bard":[...(e.cleric?["Cleric"]:[]),...Object.keys(access).filter(c=>access[c][e.level-1]?.includes(e.position)),...(inNewSphere(e)?["Specialty priests"]:[])].join(", ")
  }));
 }
-const byId=new Map(entries.map(e=>[e.id,e]));
+const byId=new Map([...entries,...prayers].map(e=>[e.id,e]));
 const custom=a=>(a.system.magic?.research??[]).filter(v=>v.complete);
 export const spellById=(a,id)=>byId.get(id)??custom(a).find(e=>e.id===id);
 export function spellNameTaken(name){
@@ -141,8 +144,8 @@ function placeSlots(level,m){
  for(const slot of slots){
   const count=used-Number(!!slot.id);
   slot.specialty=level.specialist&&count>=max-1&&specialtyCount===Number(!!slot.spell?.own);
-  slot.options=known.map(e=>({id:e.id,name:e.name,own:e.own,selected:e.id===slot.id,
-   disabled:slot.specialty&&!e.own||count>=max}));
+  slot.options=known.map(e=>({id:e.id,name:e.name,own:e.own,tag:e.tag,selected:e.id===slot.id,
+   disabled:slot.specialty&&!e.own||count>=max||!!e.prayed&&level.quota-Number(!!slot.spell?.prayed)>=level.share}));
  }
  return slots;
 }
@@ -153,7 +156,7 @@ function replaceSlot(m,levels,change){
  if(!slot||slot.id!==previous)throw Error("Spell slot changed. Select again.");
  if(value){
   const option=slot.options.find(o=>o.id===value);
-  if(!option||option.disabled||slot.overflow)throw Error("Check spell level, specialty and available slots.");
+  if(!option||option.disabled||slot.overflow)throw Error("Check spell level, specialty, available slots and the share of wizard spells.");
  }
  const prepared=[...m.prepared];
  if(slot.id)prepared.splice(slot.copy,1,...(value?[value]:[]));
@@ -167,20 +170,22 @@ export function magicView(a,showSlots=false){
  const choices=schoolChoices(a);
  const spec=choices.find(v=>v.primary);
  const priest=priestClass(a);
+ const arcane=priest==="Cleric"?prayedBook(a):null;
  const books=traditions(a).map(kind=>{
-  const wizard=kind==="wizard",row=wizard?null:callingOf(a,kind==="ranger"?"Ranger":priest);
+  const wizard=kind==="wizard",row=wizard?null:callingOf(a,kind==="ranger"?"Ranger":priest),extra=kind==="priest"?arcane:null;
   const levels=capacity(a,kind).map((max,i)=>{
    const available=entries.filter(e=>e.kind===kind&&e.level===i+1&&
      (wizard||prays(row,e,kind==="ranger"?!e.extra:priest==="Cleric"?clericPrays(e):!!access[priest]?.[i]?.includes(e.position))));
    available.push(...custom(a).filter(e=>e.kind===kind&&e.level===i+1));
+   if(extra)available.push(...prayers.filter(e=>extra.slot(e.level)===i+1&&extra.allowed(e)));
    const bonus=wizard&&!!spec;
    const own=e=>bonus&&m.schools.includes(e.id+"="+spec.i);
    if(bonus)max++;
    const known=available.filter(e=>!wizard||m.known.includes(e.id)&&(!bonus||choices.some(c=>!c.barred&&m.schools.includes(e.id+"="+c.i))));
    const prepared=known.filter(e=>m.prepared.includes(e.id)).map(e=>{
     const builtin=automatic(e.name),rule=!builtin&&ruleFor(e.id);
-    return {...e,art:spellArt(e),resolution:spellResolution(e,builtin,rule),manual:rule?.mode==="record"||(!builtin&&!rule&&!summonKind(e.name)),canScribe:["wizard","priest"].includes(kind)&&classes(a).some(c=>classGroup(c)===kind)&&classLevel(a,kind)>=(wizard?9:7),...requirements(e.name,e.kind,e.id),counter:e.name==="Dispel Magic",auto:builtin||!!rule||!!summonKind(e.name),configurable:!builtin&&game.user.isGM,area:Object.hasOwn(areaShapes,e.name),
-     hint:rule?ruleHint(compileRule(rule,sourceSpell(a,e.kind))):summonKind(e.name)?"GM selects a creature from Actors. A summoner token is required.":e.description||castHint(e.name,e.kind),qty:count(m.prepared,e.id)};
+    return {...e,art:spellArt(e),resolution:spellResolution(e,builtin,rule),manual:rule?.mode==="record"||(!builtin&&!rule&&!summonKind(e.name)),canScribe:!e.prayed&&["wizard","priest"].includes(kind)&&classes(a).some(c=>classGroup(c)===kind)&&classLevel(a,kind)>=(wizard?9:7),...requirements(e.name,e.kind,e.id),counter:e.name==="Dispel Magic",auto:builtin||!!rule||!!summonKind(e.name),configurable:!builtin&&game.user.isGM,area:Object.hasOwn(areaShapes,e.name),
+     hint:rule?ruleHint(compileRule(rule,spellRank(a,e))):summonKind(e.name)?"GM selects a creature from Actors. A summoner token is required.":e.description||castHint(e.name,e.kind),qty:count(m.prepared,e.id)};
    });
    const used=prepared.reduce((sum,e)=>sum+e.qty,0);
    const reserved=bonus&&!prepared.some(own);
@@ -190,6 +195,15 @@ export function magicView(a,showSlots=false){
   });
   return {wizard,label:wizard?(specialist(a)??(classes(a).includes("Bard")?"Bard":"Mage"))+" / Spellbook":(kind==="ranger"?"Ranger":priest)+" / Prayers",levels};
  });
+ // The share is a share of all slots, so it can only be checked once every level is known.
+ const pool=arcane&&books.find(b=>b.levels[0]?.kind==="priest"),share=pool?arcane.share(pool.levels.reduce((n,l)=>n+l.max,0)):Infinity;
+ const quota=pool?pool.levels.reduce((n,l)=>n+l.prepared.reduce((sum,e)=>sum+(e.prayed?e.qty:0),0),0):0;
+ if(pool)for(const l of pool.levels){
+  Object.assign(l,{quota,share});
+  for(const e of l.known)if(e.prayed&&quota>=share)e.blocked="Wizard share used";
+ }
+ const prayed=pool?{title:arcane.title,rank:arcane.rank,quota,share:Number.isFinite(share)?share:null,choose:arcane.choose,
+  picks:pickRows(a,game.user.isGM).filter(p=>p.key==="school")}:null;
  if(priest==="Druid"&&classLevel(a,"Druid")===15){
   const pool=books.find(b=>b.label.startsWith("Druid")).levels;
   const left=6-pool.reduce((n,l)=>n+Math.max(0,l.used-l.max)*l.level,0);
@@ -200,8 +214,8 @@ export function magicView(a,showSlots=false){
  }
  const levels=books.flatMap(b=>b.levels);
  if(showSlots&&m.open)for(const l of levels)l.slots=placeSlots(l,m);
- return {books,choices,canRest:game.user.isGM&&a.type==="character",spec:spec?.name,open:m.open,rested:m.rested,ready:levels.reduce((n,l)=>n+l.used,0),
-  limit:levels.reduce((n,l)=>n+l.max,0),over:levels.some(l=>l.free<0),
+ return {books,prayed,choices,canRest:game.user.isGM&&a.type==="character",spec:spec?.name,open:m.open,rested:m.rested,ready:levels.reduce((n,l)=>n+l.used,0),
+  limit:levels.reduce((n,l)=>n+l.max,0),over:levels.some(l=>l.free<0)||quota>share,
   wizard:books.some(b=>b.wizard),capped:a.system.identity.level>20};
 }
 export function preparedSpell(a,id){
@@ -255,7 +269,8 @@ export async function spellAction(a,cmd,id,damage,school,rear=false,quickCast=nu
   if(!level||!spell)throw Error("Select an available spell.");
   const prepared=Array.from(m.prepared);
   if(cmd==="memorize"){
-   if(level.known.find(e=>e.id===id)?.blocked)throw Error("The last slot requires a specialty spell.");
+   const blocked=level.known.find(e=>e.id===id)?.blocked;
+   if(blocked)throw Error(blocked===true?"The last slot requires a specialty spell.":"At most three quarters of the slots may hold wizard spells.");
    if(!m.open||level.full)throw Error("No free slot at this level.");
    return await update({prepared:[...prepared,id]});
   }
@@ -263,7 +278,7 @@ export async function spellAction(a,cmd,id,damage,school,rear=false,quickCast=nu
   if(index<0)throw Error("No prepared copy.");
   prepared.splice(index,1);
   if(cmd==="casting")return await configureCasting(spell);
-  if(cmd==="configure"&&game.user.isGM&&!automatic(spell.name))return await configureRule(spell,sourceSpell(a,spell.kind));
+  if(cmd==="configure"&&game.user.isGM&&!automatic(spell.name))return await configureRule(spell,spellRank(a,spell));
   if(cmd==="unprepare"&&m.open)return await update({prepared});
   if(!["cast","area","counter"].includes(cmd)||m.open||view.over)throw Error("Finish preparation before casting.");
   return await dispatch(a,{id,damage,rear,counter:cmd==="counter",...(quickCast?{quickCast}:{})},cmd==="area");
@@ -312,7 +327,9 @@ export function trimDrainedSpells(a,patch){
   const bonus=kind==="wizard"&&!!specialist(actor);
   capacity(actor,kind).forEach((n,i)=>limits.set(kind+"."+(i+1),n+Number(bonus)));
  }
- const slot=e=>e.kind+"."+e.level;
+ const arcane=priestClass(actor)==="Cleric"?prayedBook(actor):null;
+ const slot=e=>e.prayed?arcane?.allowed(e)?"priest."+arcane.slot(e.level):"":e.kind+"."+e.level;
+ let left=arcane?arcane.share([...limits].reduce((n,[k,v])=>n+(k.startsWith("priest.")?v:0),0)):0;
  const known=magic.known.filter(key=>{
   const e=spellById(a,key);
   return !e||e.kind!=="wizard"||limits.has(slot(e));
@@ -322,6 +339,7 @@ export function trimDrainedSpells(a,patch){
   if(!e)return true;
   const k=slot(e),n=limits.get(k)??0;
   if(!n)return false;
+  if(e.prayed&&--left<0)return false;
   limits.set(k,n-1);
   return true;
  });

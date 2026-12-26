@@ -4,6 +4,7 @@ import {requirements} from "./casting.mjs";
 import {castHint} from "./spells.mjs";
 import {tomeByName} from "./tome-data.mjs";
 import data from "./spell-data.mjs";
+import {plainId} from "./prayed-spells.mjs";
 const ns="adnd2e-native",name="adnd2e-spells",key="spellLibrary090",done="complete170";
 const active=()=>game.user?.isGM&&game.user.id===game.users.activeGM?.id;
 const check=()=>{if(!active())throw Error("Active GM changed. Import paused.")};
@@ -75,7 +76,7 @@ export function registerSpellLibrary(){
  game.settings.register(ns,key,{scope:"world",config:false,type:String,default:""});
  Hooks.once("ready",()=>setupSpells().catch(err=>ui.notifications.warn("Spells: "+err.message)));
 }
-const canonical=id=>id.replace(/^ranger\./,"priest.");
+const canonical=id=>plainId(id).replace(/^ranger\./,"priest.");
 export async function openSpell(id){
  const p=game.packs.get("world."+name);
  const row=p&&Array.from(await index(p)).find(x=>idOf(x)===canonical(id));

@@ -214,7 +214,7 @@ async function choose(a,key,value){
 export function kitView(a){
  const picks=pickRows(a,game.user.isGM),place=placeRow(a),actions=kitActions(a);
  const note=a.system.identity.kit!=="Elf:Bladesinger"?"":!bladeReady(a)?"The blade does not defend you now. Choose your weapon, equip it and put the shield away.":"The blade defends you: AC "+bladeDefense(a)+" better against melee attacks from the front"+(castingOnly()?", in rounds when you cast a spell.":".");
- return picks.length||place||actions.length?{note,name:a.system.identity.kit?calling(a).name+" \u00b7 Kit":"Combat arts",picks,place,actions}:null;
+ return picks.length||place||actions.length?{note,name:a.system.identity.kit?calling(a).name+" \u00b7 Kit":learned(a).title??"Combat arts",picks,place,actions}:null;
 }
 export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
  static DEFAULT_OPTIONS={classes:["native-record"],position:{width:940,height:780},window:{resizable:true}};

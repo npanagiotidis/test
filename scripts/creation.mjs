@@ -53,7 +53,7 @@ export function formulas(a){
  const list=recipes.filter(r=>groups.includes(r.kind)&&classLevel(a,r.kind)>=11);
  check(list.length,"Requires wizard or priest level 11 or higher.");
  return list.map(r=>{
-  const rank=classLevel(a,r.kind),required=r.required.map(name=>spells.find(s=>s.kind===r.kind&&s.name===name&&!s.complete));
+  const rank=classLevel(a,r.kind),required=r.required.map(name=>spells.find(s=>s.kind===r.kind&&!s.prayed&&s.name===name&&!s.complete));
   const edits=[r.base,r.rare].map(id=>({id,item:stock(a,id)}));
   const missing=[...r.required.filter((_,n)=>!required[n]),...edits.filter(e=>!e.item).map(e=>parts[e.id][0])];
   const chance=Math.min(100,60+rank-r.required.length-edits.length-1);

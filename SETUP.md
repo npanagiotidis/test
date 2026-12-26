@@ -1,4 +1,4 @@
-# AD&D 2e Native 1.23.1 | Foundry VTT 14
+# AD&D 2e Native 1.24.0 | Foundry VTT 14
 
 [Installation and recovery](#installation-and-recovery) · [Οδηγός στα ελληνικά](#greek)
 
