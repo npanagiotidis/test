@@ -170,6 +170,28 @@ export function wonInitiative(a){
  const foes=rows.filter(c=>!c.defeated&&c.actor&&side(c)!==side(mine[0]));
  return foes.length>0&&foes.every(c=>!Number.isFinite(c.initiative)||c.initiative>mine[0].initiative);
 }
+/** The weapon of a Bladesinger. With a single suitable weapon trained there is nothing to choose. */
+export function singerWeapon(a){
+ if(kitKey(a)!=="Elf:Bladesinger")return "";
+ const list=picks["Elf:Bladesinger"][0].options(a);
+ return pick(a,"weapon")||(list.length===1?list[0]:"");
+}
+/** The chosen weapon in hand and no shield. */
+export function bladeReady(a){
+ const name=singerWeapon(a);
+ if(!name||a.system.training.transformed)return false;
+ const held=[...(a.items??[])].filter(i=>i.system.equipped&&!i.system.ground&&!i.system.bag&&i.system.quantity!==0&&!broken(i));
+ return held.some(i=>i.type==="weapon"&&weaponKey(i)===name)&&!held.some(i=>i.type==="armor"&&i.system.shield);
+}
+/** The book lets the blade defend in rounds of casting only. This table may keep to that with a setting. */
+export const castingOnly=()=>globalThis.game?.settings?.get?.(ns,"singerCasting")===true;
+/** Half the level and 1 against melee attacks from the front. */
+export const bladeDefense=a=>1+Math.floor(callingLevel(a)/2);
+export function bladeAC(a,{rear=false,projectile=false,casting=false}={}){
+ return !rear&&!projectile&&bladeReady(a)&&(casting||!castingOnly())?bladeDefense(a):0;
+}
+/** Casting with one hand while the other holds the blade takes 2 longer. */
+export const oneHanded=(a,id)=>String(id).startsWith("wizard.")&&bladeReady(a)?2:0;
 /** How much the kit improves the Armor Class. */
 export function kitAC(a){
  if(!kitKey(a))return 0;
@@ -212,7 +234,7 @@ export function surpriseMods(a){
  return {own:Number(k==="Bard:Jester"||k==="Thief:Smuggler"),foes:-stalk,advantage:!!kitEffect(a,"Tactical advantage")};
 }
 /** Added to the initiative roll. Lower is earlier. */
-export const initiativeMod=a=>(lucky(a)?-1:0)-(placeOf(a).early??0)+(kitEffect(a,"Bladesong")?2:0);
+export const initiativeMod=a=>(lucky(a)?-1:0)-(placeOf(a).early??0);
 
 // Reactions depend on who is met. The first line is everybody else.
 const amazon={"A male-dominated society":-3},savage={"Civilized people":-2},peasant={"Peasants":2},noble={"Nobles of your culture":3,"Other nobles":2},clan={"Your own clan":3,"Dwarves of your craft":2,"Your clan, after bad conduct":-3};
@@ -340,8 +362,8 @@ export function strikeMods(a,b,x){
   }
   if(k==="Elf:Bladesinger"&&name){
    const free=!x.gear.system.twoHands&&!a.items?.some(i=>i.type==="armor"&&i.system.shield&&i.system.equipped&&!broken(i));
-   if(name===pick(a,"weapon")&&free)add("Bladesong",...(light.includes(armorOf(a)?.system.category??"None")?[1,1]:[-2]));
-   else if(pick(a,"weapon")&&name!==pick(a,"weapon"))add("Not the chosen weapon",-1-Number(x.category==="Bow"));
+   if(name===singerWeapon(a)&&free)add("Bladesong",...(light.includes(armorOf(a)?.system.category??"None")?[1,1]:[-2]));
+   else if(singerWeapon(a)&&name!==singerWeapon(a))add("Not the chosen weapon",-1-Number(x.category==="Bow"));
   }
   if(kitEffect(a,"War chant")&&k==="Bard:Skald"&&melee&&/broad sword|axe|spear/i.test(name)&&known(a).includes(name))add("Battle chant",0,1);
  }
@@ -366,7 +388,7 @@ export function strikeMarks(a,b,hit,x){
 export function calledPenalty(a,gear){
  const k=kitKey(a),l=callingLevel(a);
  if(k==="Bard:Blade")return Math.min(0,-4+Math.ceil(l/5));
- return k==="Elf:Bladesinger"&&gear&&weaponKey(gear)===pick(a,"weapon")?Math.min(0,-4+Math.floor(l/4)):-4;
+ return k==="Elf:Bladesinger"&&gear&&weaponKey(gear)===singerWeapon(a)?Math.min(0,-4+Math.floor(l/4)):-4;
 }
 export const ambidextrous=a=>["Bard:Blade","Dwarf:Ghetto Fighter"].includes(kitKey(a));
 /** A Swashbuckler disarms with the weapon of choice by a hit at -4. */

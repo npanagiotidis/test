@@ -183,8 +183,21 @@ assert.deepEqual(["Trick shots","Faster fire, standing still"].map(shots),[2,3])
 const singer=choose(kit("Elf:Bladesinger",8),"weapon=Long sword");
 assert.deepEqual([mods(singer,orc,{gear:sword}),mods(singer,orc,{gear:weapon("Spear")}),mods(singer,orc,{category:"Bow",gear:bow})],[[1,1],[-1,0],[-2,0]]);
 assert.deepEqual([rules.calledPenalty(singer,sword),rules.calledPenalty(singer,weapon("Spear"))],[-2,-4]);
-singer.items.push(sword);await use(singer,"song");
-assert.deepEqual([change(singer,"Bladesong","combat.armorClass"),rules.initiativeMod(singer)],[-5,2]);
+// Level 8: AC 5 better against melee from the front, with the chosen weapon and no shield.
+const unarmed=equipmentAC(singer),spellTime=()=>castingTime("wizard.3.fireball","Fireball",singer);
+assert.equal(spellTime(),3);singer.items.push(sword);
+assert.deepEqual([{}, {rear:true},{projectile:true}].map(o=>unarmed-equipmentAC(singer,true,o)),[5,0,0]);assert.equal(spellTime(),5);
+assert.deepEqual([1,2,6,7].map(n=>{singer.system.identity.level=n;return unarmed-equipmentAC(singer)}),[1,2,4,4]);singer.system.identity.level=8;
+assert.match(kitView(singer).note,/AC 5 better/);
+singer.system.identity.kitPicks=[];singer.system.proficiencies.weapons=["Long sword"];assert.equal(unarmed-equipmentAC(singer),5);
+singer.system.proficiencies.weapons=["Long sword","Scimitar"];assert.equal(unarmed-equipmentAC(singer),0);
+singer.system.identity.kitPicks=["weapon=Long sword"];
+game.settings.get=(_,k)=>k==="singerCasting"?true:undefined;assert.equal(unarmed-equipmentAC(singer),0);
+game.combat={started:true,id:"b",round:1,getFlag:()=>({key:"b"}),turns:[]};
+game.combat.combatants=[{actor:singer,parent:game.combat,getFlag:(_,k)=>k==="plan"?JSON.stringify({key:"b",round:1,status:"pending",x:{id:"wizard.3.fireball"}}):undefined}];
+assert.equal(unarmed-equipmentAC(singer),5);game.combat=undefined;game.settings.get=()=>undefined;
+singer.items.push({id:"sh",name:"Shield",type:"armor",system:{shield:"Small",equipped:true,armorValue:0,quantity:1}});
+assert.equal(unarmed-equipmentAC(singer),0);singer.items.pop();
 const ghoul=foe(2,"Undead");ghoul.name="Ghoul 1";
 const slayer=choose(kit("Elf:Undead Slayer"),"foe=Ghoul"),wolf=foe(2,"Undead");wolf.name="Wight";
 assert.deepEqual([mods(slayer,ghoul),mods(slayer,wolf)],[[2,2],[0,0]]);

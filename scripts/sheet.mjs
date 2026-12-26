@@ -47,7 +47,7 @@ import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {visionEffect,rollLineage,features,activate} from "./traits.mjs";
 import {magicView,spellAction,preparedSpell,trimDrainedSpells} from "./magic.mjs";
 import {allClasses,calling,kitChoices,faithChoices,learned,totals} from "./calling.mjs";
-import {pickRows,pickPatch,placeRow,checkMod,checkPercent,kitSave,reactionBonus,reactionShift,reactionGroups,surpriseMods,signed} from "./kit-rules.mjs";
+import {bladeReady,bladeDefense,castingOnly,pickRows,pickPatch,placeRow,checkMod,checkPercent,kitSave,reactionBonus,reactionShift,reactionGroups,surpriseMods,signed} from "./kit-rules.mjs";
 import {kitActions} from "./kit-powers.mjs";
 import {stats,saves,alignments,races,raceIssue,options,progression,ancestry} from "./core.mjs";
 const {api,sheets}=foundry.applications;
@@ -213,7 +213,8 @@ async function choose(a,key,value){
 /** Choices, circumstances and powers of the kit for the Abilities page. */
 export function kitView(a){
  const picks=pickRows(a,game.user.isGM),place=placeRow(a),actions=kitActions(a);
- return picks.length||place||actions.length?{name:a.system.identity.kit?calling(a).name+" \u00b7 Kit":"Combat arts",picks,place,actions}:null;
+ const note=a.system.identity.kit!=="Elf:Bladesinger"?"":!bladeReady(a)?"The blade does not defend you now. Choose your weapon, equip it and put the shield away.":"The blade defends you: AC "+bladeDefense(a)+" better against melee attacks from the front"+(castingOnly()?", in rounds when you cast a spell.":".");
+ return picks.length||place||actions.length?{note,name:a.system.identity.kit?calling(a).name+" \u00b7 Kit":"Combat arts",picks,place,actions}:null;
 }
 export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
  static DEFAULT_OPTIONS={classes:["native-record"],position:{width:940,height:780},window:{resizable:true}};

@@ -95,10 +95,10 @@ game.combat=undefined;delete game.users.get;
 
 // A Bladesinger gains the defense of the style. The bonus to hit of the kit stays the best.
 const blade=learn(elf("Fighter/Mage",8,{kit:"Elf:Bladesinger",kitPicks:["weapon=Long sword"]}),["train","Long sword"],["sing","Long sword"],["singAC"]);
-blade.items.push(sword);assert.equal(style.styleAC(blade),2);
+const open8=equipmentAC(blade);blade.items.push(sword);assert.equal(style.styleAC(blade),2);
+assert.deepEqual([open8-equipmentAC(blade),open8-equipmentAC(blade,true,{projectile:true})],[5,2]);
 assert.equal(proficiencyView(blade).style.addHit,false);
 await use(blade,"stance","Attack");assert.equal(style.styleHit(blade,sword),0);
-await use(blade,"stance","Defense");await use(blade,"song");assert.equal(style.styleAC(blade),0);
 
 // Trick shots.
 const archer=elf("Fighter",5),arrows={id:"arrows",name:"Flight arrow",type:"equipment",system:{ammo:"bow short",damageRoll:"1d6",kind:"P",size:"S",equipped:true,quantity:20,magicBonus:0,damageBonus:0,attackBonus:0,onHit:{}},getFlag(){},async update(p){for(const [k,v] of Object.entries(p))set(this,k,v)}};
