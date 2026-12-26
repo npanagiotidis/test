@@ -5,7 +5,9 @@ import {catalog} from "./gear.mjs";
 // Items of the Encyclopedia Magica. The data file is large, so it loads only when the GM needs it.
 const ns="adnd2e-native",setupKey="magicaSetup",textKey="magicaTexts",treasureKey="magicaTreasure";
 const packId="world.adnd2e-encyclopedia-magica",textModule="encyclopedia-magica-texts";
-const prefix="em-";
+const prefix="em-",done="complete1190";
+// 1.18.0 ended volume III at page 971. Entries from this number on came with the complete volume.
+const added=key=>Number(key.slice(prefix.length+1,prefix.length+5))>=4581;
 const active=()=>!!game.user?.isGM&&game.user.id===game.users.activeGM?.id;
 function gm(){if(!active())throw Error("Active GM only.")}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -40,14 +42,14 @@ const art=Object.entries({
  periaptofhealth:"Periapt",beadofforce:"Bead",goldring:"Earring|Bracelet|Anklet|Armband",carvedbonestatuette:"Icon|Idol|Statue|Figurine|Figurehead|Chess Game|Bone|Tooth|Claw",
  bracersofdefense:"Bracers",gauntletsofogrepower:"Gauntlets|Hand|Black Hand",glovesofswimmingandclimbing:"Gloves",
  "helmoftelepathy.jpeg":"Helmet",wizardhat:"Hat|Cap|Bonnet|Turban",eyesofcharming:"Eyeglasses|Goggles|Lens|Monocle|Eye|Glass|Prism",hatofdisguise:"Mask",
- glassbottle:"Bottle|Vial of Durance",flask:"Flask|Canteen|Waterskin of Pouring",decanterofendlesswater:"Decanter|Pitcher|Flagon",alchemyjug:"Jug|Mug",jar:"Jar|Urn|Canister|Can|Ointment|Pigment|Wax|Inkwell",
+ glassbottle:"Bottle|Vial of Durance",flask:"Flask|Canteen|Waterskin of Pouring",decanterofendlesswater:"Decanter|Pitcher|Flagon",alchemyjug:"Jug|Mug",jar:"Salve|Jar|Urn|Canister|Can|Ointment|Pigment|Wax|Inkwell",
  chest:"Chest|Box|Case|Cask|Barrel|Container|Boat",ironpot:"Cauldron|Kettle|Brazier|Bowl|Tub|Oven of Heating",bowlofcommandingwaterelementals:"Cup|Chalice|Goblet",quiver:"Quiver",
  faeriedust:"Dust|Powder|Pill",blocksofincense:"Incense|Censer",iounstonestrength:"Stone|Coin|Tathlum|Marble|Egg",iounstoneagility:"Ioun Stone",
- broomofflying:"Broom|Brush|Rake",silk:"Carpet|Cloth|Blanket|Banner|Nithian Standard|Tent|Caparison",mirror:"Mirror",shovel:"Shovel",minerspick:"Pick|Mattock",net:"Net",
+ broomofflying:"Broom|Brush|Rake",silk:"Carpet|Cloth|Blanket|Banner|Nithian Standard|Tent|Caparison",mirror:"Mirror",shovel:"Shovel|Sickle",minerspick:"Pick|Mattock",net:"Net",
  silkrope:"Cord|String|Chain|Thread|Irons|Bridle",candle:"Candle|Candle Snuffer|Lamp|Torch|Match",messkit:"Fork|Utensil|Needle|Nail|Awl|Tool Set|Key|Lock",
  bell:"Bell|Chime|Cymbal|Gong",drum:"Drum|Rattle|Percussion",lyre:"Biwa|Harp|Lute|Lyre|Mandolin|Qanun|Violin|Zither|Stringed Instrument|Music Box",panflute:"Pipes|Flute|Recorder|Whistle|Wind Instrument|Bagpipes|Organ",
- crystalball:"Crystal Ball|Globe|Orb|Ball",cubeofforce:"Cube",deckofillusions:"Deck",horseshoesofspeed:"Horseshoes",windfan:"Fan",daernsinstantfortress:"Prison|Cage|Turret|Gate|Door|Stair",
- cloakofthebat:"Feather",silkrobewithgoldembroidery:"Gown|Dress|Vestments of Power|Tunic|Vest",sphereofannihilation:"Sphere",
+ crystalball:"Crystal Ball|Globe|Orb|Ball",cubeofforce:"Cube",deckofillusions:"Deck",horseshoesofspeed:"Horseshoes|Saddle",windfan:"Fan",daernsinstantfortress:"Prison|Cage|Turret|Gate|Door|Stair",
+ cloakofthebat:"Feather",scarabofprotection:"Scarab",shieldkite:"Shield",spear:"Spear",sling:"Sling",ropeofclimbing:"Rope",saw:"Saw",sovereignglue:"Sovereign Glue",silkrobewithgoldembroidery:"Robe|Sash|Scarf|Shirt|Gown|Dress|Vestments of Power|Tunic|Vest",sphereofannihilation:"Sphere",
  longsword:"Sword",dagger:"Dagger",silveredarrow:"Arrow|Arrowhead of Marking",halberd:"Polearm",mace:"Mace|Club",battleaxe:"Axe",warhammer:"Hammer",longbow:"Bow",platearmour:"Barding"
 }).flatMap(([file,names])=>names.split("|").map(name=>[name,file]));
 const byCategory=new Map(art);
@@ -129,12 +131,13 @@ export async function makeMagica(key,die=rollDie){
  return buildMagica(e,die,textFor(await bookTexts(),e));
 }
 
-// Optional source for random treasure. Groups the scanned volumes barely cover stay with the DMG tables.
+// Optional source for random treasure.
 export async function randomMagica(n,die=rollDie){
  if(!game.settings?.get(ns,treasureKey))return null;
  const id=groups.find(([max])=>n<=max)?.[1];
+ // DMG spell scrolls name their spells, so they stay the better loot.
+ if(id===90)return null;
  const list=(await magicaLibrary()).list.filter(e=>e.id===id&&!e.o.a);
- if(list.length<50)return null;
  return makeMagica(list[await die("1d"+list.length)-1].key,die);
 }
 
@@ -166,21 +169,23 @@ const batch=100;
 async function install(repair){
  gm();
  const state=game.settings.get(ns,setupKey);
- if(!repair&&state==="complete")return 0;
+ if(!repair&&state===done)return 0;
  let pack=game.packs.get(packId);
  if(repair)repair.validate(pack);
+ const upgrade=!repair&&state==="complete";
+ if(upgrade&&!pack)return 0;
  if(!pack){
   if(!repair)await game.settings.set(ns,setupKey,"creating");
   gm();
   pack=await foundry.documents.collections.CompendiumCollection.createCompendium({
    name:"adnd2e-encyclopedia-magica",label:"AD&D 2E - Encyclopedia Magica",type:"Item",
    ownership:{PLAYER:"NONE",TRUSTED:"NONE",ASSISTANT:"OWNER",GAMEMASTER:"OWNER"}});
- }else if(!repair&&state!=="creating")throw Error("An unrelated pack already uses this ID. It was left unchanged.");
+ }else if(!repair&&!upgrade&&state!=="creating")throw Error("An unrelated pack already uses this ID. It was left unchanged.");
  if(pack.locked||pack.documentName!=="Item")throw Error("The Encyclopedia Magica pack must be an unlocked Item pack.");
  const {list}=await magicaLibrary(),data=await bookTexts();
  const index=await pack.getIndex({fields:["flags."+ns+".libraryKey"]});
- const done=new Set(Array.from(index,i=>i.flags?.[ns]?.libraryKey).filter(Boolean));
- const pending=list.filter(e=>!done.has(e.key));
+ const present=new Set(Array.from(index,i=>i.flags?.[ns]?.libraryKey).filter(Boolean));
+ const pending=list.filter(e=>!present.has(e.key)&&(!upgrade||added(e.key)));
  if(pending.length>batch)ui.notifications.info("Encyclopedia Magica: adding "+pending.length+" items to the compendiums. Keep Foundry open.");
  const folder=await folders(pack,list);
  for(let i=0;i<pending.length;i+=batch){
@@ -193,8 +198,18 @@ async function install(repair){
   const made=await CONFIG.Item.documentClass.createDocuments(rows,{pack:pack.collection,renderSheet:false,render:false});
   if(made.length!==rows.length)throw Error("Incomplete Encyclopedia Magica. Setup resumes on the next GM login.");
  }
+ if(upgrade){
+  // 1.18.0 read ten names ending in "II" as "I".
+  const titles=new Map(list.filter(e=>/ II(,|$)/.test(e.title)).map(e=>[e.key,e.title]));
+  const updates=Array.from(index).flatMap(i=>{
+   const title=titles.get(i.flags?.[ns]?.libraryKey);
+   return title&&i.name===title.replace(/ II(?=,|$)/," I")?[{_id:i._id??i.id,name:title,"system.power":title}]:[];
+  });
+  gm();
+  if(updates.length)await CONFIG.Item.documentClass.updateDocuments(updates,{pack:pack.collection,render:false});
+ }
  gm();
- await game.settings.set(ns,setupKey,"complete");
+ await game.settings.set(ns,setupKey,done);
  pack.render?.(false);
  if(pending.length>batch)ui.notifications.info("Encyclopedia Magica ready: "+list.length+" items.");
  return pending.length;
@@ -209,7 +224,7 @@ export async function setupMagica(repair=null){
 export async function fillTexts(){
  if(!active())return 0;
  const module=game.modules?.get(textModule),pack=game.packs.get(packId);
- if(!module?.active||!pack||pack.locked||game.settings.get(ns,setupKey)!=="complete"||game.settings.get(ns,textKey)===module.version)return 0;
+ if(!module?.active||!pack||pack.locked||game.settings.get(ns,setupKey)!==done||game.settings.get(ns,textKey)===module.version)return 0;
  const data=await bookTexts(),{byKey}=await magicaLibrary();
  const index=await pack.getIndex({fields:["flags."+ns+".libraryKey"]});
  const ids=Array.from(index).filter(i=>textFor(data,byKey.get(i.flags?.[ns]?.libraryKey)??{key:""})).map(i=>i._id??i.id);
@@ -232,7 +247,7 @@ export async function fillTexts(){
 export function registerMagica(){
  for(const key of [setupKey,textKey])game.settings.register(ns,key,{scope:"world",config:false,type:String,default:""});
  game.settings.register(ns,treasureKey,{name:"Random treasure from the Encyclopedia Magica",
-  hint:"Random magic items come from the Encyclopedia Magica instead of the DMG tables. Artifacts are never rolled. Scrolls and rods stay with the DMG tables.",
+  hint:"Random magic items come from the Encyclopedia Magica instead of the DMG tables. Artifacts are never rolled. Scrolls stay with the DMG tables.",
   scope:"world",config:true,type:Boolean,default:false});
  Hooks.once("ready",()=>setupMagica().then(fillTexts).catch(e=>ui.notifications.warn("Encyclopedia Magica: "+e.message)));
 }

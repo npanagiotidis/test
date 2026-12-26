@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const gm={id:"g",isGM:true},packs=new Map(),warnings=[];
-const state={bestiary080:"complete1122",spellLibrary090:"complete170",equipmentLibrary094:"complete",magicLibrarySetup:"complete",magicaSetup:"complete"};
+const state={bestiary080:"complete1122",spellLibrary090:"complete170",equipmentLibrary094:"complete",magicLibrarySetup:"complete",magicaSetup:"complete1190"};
 let serial=0,interrupt=false;
 globalThis.game={packs,user:gm,users:{activeGM:gm},actors:[],items:[],scenes:[],settings:{get:(_,k)=>state[k],set:async(_,k,v)=>{state[k]=v}}};
 globalThis.Hooks={on(){},once(){}};
@@ -28,7 +28,7 @@ function model(type){
 globalThis.CONFIG={Actor:model("Actor"),Item:model("Item"),Folder:model("Folder")};
 const {inspectPack,recoverPack,iconPlan,migrateIcons,warnMissing,openHealth}=await import("../scripts/compendium-health.mjs");
 warnMissing();assert.equal(warnings.length,1);assert.equal(packs.size,0);
-for(const [slug,count] of [["monsters",1390],["spells",713],["equipment",137],["magic-items",466],["encyclopedia-magica",5567]]){
+for(const [slug,count] of [["monsters",1390],["spells",713],["equipment",137],["magic-items",466],["encyclopedia-magica",6436]]){
  const id="world.adnd2e-"+slug;
  let row=await inspectPack(id);
  assert.equal(row.missing.length,count);
@@ -105,7 +105,7 @@ CONFIG.Item.dataModels=Object.fromEntries(["weapon","armor","equipment","spell",
 const snapshot=JSON.stringify([...packs.values()]);
 const healthy=await inspectInstallation();
 assert.ok(healthy.ok);
-assert.deepEqual(healthy.packs.map(p=>p.matched),[1390,713,137,466,5567]);
+assert.deepEqual(healthy.packs.map(p=>p.matched),[1390,713,137,466,6436]);
 assert.equal(snapshot,JSON.stringify([...packs.values()]));
 p.locked=true;assert.ok((await inspectInstallation()).ok);p.locked=false;
 p.docs.push(p.docs[0]);assert.equal((await inspectInstallation()).ok,false);p.docs.pop();
