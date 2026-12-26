@@ -25,13 +25,24 @@ export function enrich(r,t,m){
  if(k==="shadasp")m.holyImmune=true;
  if(k==="zomblord")m.bloodless=false;
 }
+// A dragon's age sets many numbers at once. It arrives whole, or not at all when the GM changed one of them.
+function ownDragon(doc,before){
+ const {system:s}=doc,m=s.monster,dice=rows=>JSON.stringify((rows??[]).map(r=>[r.name,r.count,r.damage]));
+ const pairs=[[s.training.hd,before.training.hd],[s.training.size,before.training.size],[s.combat.armorClass,before.combat.armorClass],[s.combat.thac0,before.combat.thac0],
+  [s.resources.hitPoints.max,before.resources.hitPoints.max],[m.resistance??0,before.monster.resistance],[m.xp??0,before.monster.xp],[dice(m.attacks),dice(before.monster.attacks)]];
+ return pairs.some(([mine,old])=>mine!==old)||(m.breathDamage??"6d6")!==(before.monster.breathDamage??"6d6")||!!m.breathEnabled!==!!before.monster.breathEnabled;
+}
 // Apply only the fields changed by this revision, preserving GM edits.
 const rowDefaults={shape:"",length:0,width:0,speed:"",criticalKind:"",criticalSize:"",effect:"",allowSave:true,rounds:1,saveMod:0,poisonDamage:"0",drain:1,durationRoll:"",durationTurns:false,durationUnit:"",save:"",delayRoll:"",onSave:"0",damageType:"",chance:100,alternate:false};
 // True when the stored rows still hold the values the catalog gave them.
 const unchanged=(old,rows)=>rows?.length===old.length&&old.every((row,j)=>Object.entries({...rowDefaults,...row}).every(([field,value])=>(rows[j][field]??rowDefaults[field])===value));
 export function patchFor(doc,r,actorData,legacy=true){
- const before=actorData(r,legacy).system,after=actorData(r).system;
- const update={_id:doc.id};
+ const old=actorData(r,legacy),before=old.system;
+ let next=actorData(r);
+ if(next.system.monster.age&&!before.monster.age&&ownDragon(doc,before))next=actorData(r,"1122");
+ const after=next.system,update={_id:doc.id};
+ const width=next.prototypeToken.width;
+ if(width!==old.prototypeToken.width&&doc.prototypeToken?.width===old.prototypeToken.width)Object.assign(update,{"prototypeToken.width":width,"prototypeToken.height":width});
  // A new breath weapon is one unit. Leave it alone if the GM already set one up.
  const newBreath=after.monster.breathEnabled&&!before.monster.breathEnabled,mine=doc.system.monster;
  const blank={breathEnabled:false,breathType:"",breathDamage:"6d6",breathShape:"cone",breathLength:30,breathWidth:10};

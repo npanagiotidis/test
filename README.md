@@ -1,8 +1,20 @@
-# AD&D 2e Native 1.25.1
+# AD&D 2e Native 1.26.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
-Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Dragons by age in 1.26.0
+
+- **Twelve ages for 39 kinds of dragon**, from hatchling to great wyrm: chromatic, metallic, gem and neutral dragons, the dragons of the Realms, seven linnorms and the dracohydra. Open a dragon, go to the Monster page, choose the age and press **Set age**.
+- **What changes:** Hit Dice, average hit points, AC, THAC0, saves, magic resistance, size and token size, damage of every attack, breath weapon, treasure and XP. The sheet lists the spells per level, the caster level and the powers the dragon has by then.
+- **Adults were too weak.** Dragons in the compendium are adults, but they had the base Hit Dice and no damage bonus. An adult red dragon now has 17 Hit Dice instead of 15 and +6 damage on every hit, as in the Monstrous Manual.
+- **Breath weapons** for all linnorms, the dracohydra, Gaumahavi, Eormennoth and the shadow, electrum, steel and neutral dragons. Gold, bronze, copper and dread or flame linnorms have their second breath. Effects that come along with a breath, such as the blinding sand of the yellow dragon, are buttons under special attacks.
+- **Dragon fear** from young adult on. Target the creatures near the dragon and press the button. Those that fail the save have -2 to attack and damage, creatures below 1 Hit Die flee, and those with as many Hit Dice as the dragon do not care.
+- **Tail slap and wing buffet** are extra choices for true dragons that are old enough. They are not part of the full attack.
+- **Old dragons ignore normal arrows and bolts.** Dragons also take no damage from their own element.
+- **Your own changes stay.** The compendium updates by itself, except for dragons whose numbers you changed. Dragons already in your world stay as they are until you press Set age. Attacks and special attacks you added are kept.
+- **For the GM:** the Strength loss from the topaz dragon's breath, the levels lost in the shadow dragon's cloud and the aging breath of the ghost dragon are still applied by hand. Track the three rounds between breaths yourself.
 
 ### Calling for help in 1.25.1
 

@@ -392,6 +392,10 @@
 
 .ledger .combat-review{border-left:3px solid var(--wine);padding:8px 12px;background:#64202d0a;margin:8px 0}
 .ledger .combat-review strong{color:var(--wine)}
+.ledger .dragon-age dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:3px 12px;margin:8px 0}
+.ledger .dragon-age dt{font-weight:bold}
+.ledger .dragon-age dd{margin:0}
+.ledger .dragon-age .row button{margin-top:0;white-space:nowrap;flex:none}
 .ledger .combat-review button{margin-top:5px;height:auto;white-space:normal}
 .ledger small.resolution{display:inline-block;padding:1px 6px;border:1px solid currentColor;border-radius:4px;background:#edf4ee;color:#215443;font:600 11px/1.5 system-ui}
 .ledger small.resolution[data-manual="true"]{color:#772b1d;background:#fff0d6}

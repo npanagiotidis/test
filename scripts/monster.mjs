@@ -7,6 +7,7 @@ import {turnOptions} from "./turning.mjs";
 import {conditions} from "./conditions.mjs";
 import {types as damageTypes} from "./gear-wards.mjs";
 import {specialEffects} from "./monster-effects.mjs";
+import {ageView} from "./dragon-ages.mjs";
 const ns="adnd2e-native";
 export const isMonster=a=>a?.type==="npc"&&!a.getFlag?.(ns,"partyVault");
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -101,7 +102,7 @@ export function monsterView(a){
  // Ravenloft creatures always show their checks. With the rules off, the first click offers to turn them on.
  const checks=gm&&(scene||!ravenOff)?["Fear","Horror","Madness"]:[];
  const lord=gm&&info?.bestiaryId==="zomblord-0-0";
- return {powers:special,profile:reviewFor(a),effectCount:rows.filter(r=>r.effect).length,scene,checks,ravenOff,lord,sourceLink,artNote,review:info?.review?.join?.(", "),turnOptions:turnOptions(m),turnImmune:m.turnAs==="immune",routed:!!m.rout&&m.rout===globalThis.game?.combat?.id,shapes:["cone","line","circle","burst"].map(k=>({k,selected:m.breathShape===k})),immunities,formula:hitDice(t.hd,t.hdBonus),xp,award:m.overrideXP?m.xp:xp,speed:naturalSpeed(a),rows,count:rows.reduce((n,r)=>n+(r.alternate?0:r.count),0)||rows[0]?.count||0};
+ return {age:gm&&!a.pack?ageView(a):null,powers:special,profile:reviewFor(a),effectCount:rows.filter(r=>r.effect).length,scene,checks,ravenOff,lord,sourceLink,artNote,review:info?.review?.join?.(", "),turnOptions:turnOptions(m),turnImmune:m.turnAs==="immune",routed:!!m.rout&&m.rout===globalThis.game?.combat?.id,shapes:["cone","line","circle","burst"].map(k=>({k,selected:m.breathShape===k})),immunities,formula:hitDice(t.hd,t.hdBonus),xp,award:m.overrideXP?m.xp:xp,speed:naturalSpeed(a),rows,count:rows.reduce((n,r)=>n+(r.alternate?0:r.count),0)||rows[0]?.count||0};
 }
 export async function rollMonsterHP(a,silent=false){
  check(game.user.isGM&&isMonster(a),"GM only for NPCs.");

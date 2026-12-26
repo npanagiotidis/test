@@ -126,6 +126,14 @@
 </section>
 {{#if monster.review}}<p><strong>GM review</strong> &middot; {{monster.review}}. Check the original values under Details before play.</p>{{/if}}
 <div class="monster-heading"><div><small>MONSTER RECORD</small><h2>{{person}}</h2></div><div><b>{{monster.award}} XP</b><small>per creature</small></div></div>
+{{#if monster.age}}<section class="combat-review dragon-age">
+<strong>Age</strong>
+<div class="row"><select data-age aria-label="Age category">{{#each monster.age.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select><button type="button" data-cmd="dragonAge">Set age</button></div>
+<small>Fills in Hit Dice, average hit points, AC, THAC0, saves, magic resistance, size, attack damage, breath weapon, fear, treasure and XP. Attacks and special attacks you added stay.</small>
+{{#if monster.age.name}}<dl>{{#each monster.age.facts}}<dt>{{label}}</dt><dd>{{text}}</dd>{{/each}}</dl>
+{{#if monster.age.breathes}}<small>It breathes once every three rounds and makes no other attack in that round. Special attacks with a colon in the name come along with the breath: use them on the same targets.</small>{{/if}}
+{{else}}<p>This dragon was imported before ages were added. Choose an age to bring it up to date.</p>{{/if}}
+</section>{{/if}}
 <div class="monster-stats">
 <label>Hit Dice<input type="number" data-field="training.hd" value="{{base.training.hd}}" min="0" max="100" step="0.25"></label>
 <label>HD bonus<input type="number" data-field="training.hdBonus" value="{{base.training.hdBonus}}"></label>
