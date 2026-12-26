@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {score,shockChance} from "./abilities.mjs";
 import {deal} from "./damage.mjs";
@@ -725,9 +726,9 @@ export function registerPsionics(){
  const warn=e=>ui.notifications.warn(e.message);
  Hooks.on("renderChatMessageHTML",stopButton);
  for(const event of ["createActiveEffect","updateActiveEffect","deleteActiveEffect"])Hooks.on(event,refreshStops);
- Hooks.on("updateWorldTime",()=>settlePsionics().catch(warn));
- Hooks.on("updateCombat",(combat,change)=>{if("round" in change&&combat===game.combat)return preparedPowers().catch(warn)});
- Hooks.on("createChatMessage",async(msg,_,userId)=>{
+ onLead("updateWorldTime",()=>settlePsionics().catch(warn));
+ onLead("updateCombat",(combat,change)=>{if("round" in change&&combat===game.combat)return preparedPowers().catch(warn)});
+ onLead("createChatMessage",async(msg,_,userId)=>{
   const x=msg.getFlag(ns,"psiEnd");
   if(!x||!gm()||msg.author?.id!==userId)return;
   const a=await fromUuid(x.caster);

@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {condition,maxPoints,repairable,stored,unitName,wearEnabled} from "./durability.mjs";
 import {proficiencyView,checkResult} from "./proficiencies.mjs";
@@ -104,7 +105,7 @@ export async function resolveCraft(r,user){
 }
 export function registerCrafting(unable){
  blocked=unable;
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const req=msg.getFlag(ns,"craft");
   if(!req)return;

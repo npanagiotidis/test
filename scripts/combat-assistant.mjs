@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {tokenLabel,combatantLabel} from "./target-labels.mjs";
 import {phase,targetToken,visibleTurns} from "./battle-actions.mjs";
@@ -49,7 +50,7 @@ export function canRedirect(c,p=plan(c)){
  return c.parent.combatant===c&&(gm()||playerAttack(c,p));
 }
 export function listenRedirect(){
- Hooks.on("createChatMessage",async(msg,opts,id)=>{
+ onLead("createChatMessage",async(msg,opts,id)=>{
   if(!gm()||msg.author?.id!==id)return;
   const r=msg.getFlag(ns,"redirectAttack");
   if(!r)return;

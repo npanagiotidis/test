@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {outdoorWeather} from "./weather.mjs";
 import {sightCheck,waterView} from "./underwater.mjs";
@@ -211,7 +212,7 @@ async function moved(d,change,options){
  if(!canvas.ready||d.parent?.id!==canvas.scene.id||!["x","y","elevation","rotation"].some(k=>k in change))return;
  const old=previous.get(d.id),now=point(d);
  previous.set(d.id,now);
- if(!old||!activeScene()||options?.mountSync||options?.teleport||!d.actor||!findMember(d.actor))return;
+ if(!old||!leading()||!activeScene()||options?.mountSync||options?.teleport||!d.actor||!findMember(d.actor))return;
  const withdraw=plan(findMember(d.actor))?.x?.retreat==="Withdraw";
  for(const t of tokens()){
   if(!eligible(t,d))continue;

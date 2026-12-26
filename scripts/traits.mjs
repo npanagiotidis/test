@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {skillPercent,kitSight,shadowSkill} from "./kit-rules.mjs";
 import {postRoll} from "./chat-cards.mjs";
 import {maxPSP as pointsMax,allowance,psionLevel} from "./psionics.mjs";
@@ -42,7 +43,7 @@ async function syncVision(a){
   await item.createEmbeddedDocuments("ActiveEffect",[visionEffect(range)]);
 }
 // A kit may bring sight that grows with the level.
-Hooks.on("updateActor",(a,change)=>{
+onLead("updateActor",(a,change)=>{
  if(change?.system?.identity&&kitSight(a)&&game.user.isGM&&game.users.activeGM===game.user)syncVision(a).catch(err=>console.error("Infravision",a.name,err));
 });
 Hooks.once("ready",async()=>{

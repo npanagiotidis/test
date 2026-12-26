@@ -1,3 +1,4 @@
+import {leading,onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {battleSummary} from "./combat-log.mjs";
 import {stamp} from "./campaign-clock.mjs";
@@ -141,7 +142,7 @@ export function registerEncounters(refresh){
  Hooks.on("preDeleteToken",t=>{
   if(gm())for(const b of game.combats)if(b.scene?.id===t.parent?.id)cache(b);
  });
- Hooks.on("deleteCombat",b=>{
+ onLead("deleteCombat",b=>{
   if(!gm())return;
   const e=capture(b,recent.get(b.id)??saved(b.id));
   queue(async()=>{
@@ -158,7 +159,7 @@ export function registerEncounters(refresh){
  for(const event of ["createCombatant","updateCombatant","deleteCombatant"])Hooks.on(event,c=>{
   const b=c.parent;
   cache(b);
-  if(event==="deleteCombatant"&&gm()&&b?.started&&recent.get(b.id)?.foes.some(f=>f.down)){
+  if(event==="deleteCombatant"&&gm()&&leading()&&b?.started&&recent.get(b.id)?.foes.some(f=>f.down)){
    const record=recent.get(b.id);
    queue(async()=>{if(!locked(saved(b.id))&&game.combats.get(b.id))await save(record)}).catch(e=>ui.notifications.warn(e.message));
   }

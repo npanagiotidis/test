@@ -1,4 +1,5 @@
 // One token for the whole party on a travel map. Players see only what it has passed.
+import {onLead} from "./station.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",flag="travel",mark="travelParty";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -171,12 +172,12 @@ export function registerTravelParty(){
  Hooks.on("updateScene",(scene,change)=>{
   if(canvas.ready&&scene===canvas.scene&&change.flags?.[ns]?.[flag])canvas.perception.update({refreshVision:true});
  });
- Hooks.on("moveToken",(token,movement,operation)=>{
+ onLead("moveToken",(token,movement,operation)=>{
   if(!recorder()||operation.travelSkip||!token.getFlag(ns,mark))return;
   queue(()=>recordMove(token,movement)).catch(report);
  });
  // The journey opens, or goes on from a new place, when the GM shows the token.
- Hooks.on("updateToken",(token,change)=>{
+ onLead("updateToken",(token,change)=>{
   if(change.hidden!==false||!recorder()||!token.getFlag(ns,mark)||!travel(token.parent)?.on)return;
   queue(()=>save(token.parent,[...legsOf(token.parent),leg(token,[here(token)])])).catch(report);
  });

@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {powerName} from "./item-powers.mjs";
 import {wards} from "./gear-wards.mjs";
 import {modifiers} from "./equip-bonuses.mjs";
@@ -93,7 +94,7 @@ export async function syncGear(a){
 export function registerGear(){
  const active=()=>game.user?.isGM&&game.user.id===game.users.activeGM?.id;
  function schedule(a){
-  if(!active()||a?.documentName!=="Actor"||a.pack||!a.system?.training)return;
+  if(!active()||!leading()||a?.documentName!=="Actor"||a.pack||!a.system?.training)return;
   queue(async()=>{if(active()){await restoreBindings(a);await syncGear(a)}}).catch(err=>ui.notifications.warn(err.message));
  }
  for(const op of ["create","update","delete"]){

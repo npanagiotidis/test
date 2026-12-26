@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",key="companionRoster";
 const labels={undead:"Animated dead",summon:"Summon",familiar:"Familiar",animal:"Animal companion"};
@@ -231,7 +232,7 @@ function refresh(){
 }
 export function registerCompanions(){
  game.settings.register(ns,key,{scope:"world",config:false,type:Array,default:[],onChange:refresh});
- const run=b=>expireCompanions(b)?.catch(e=>ui.notifications.warn(e.message));
+ const run=b=>leading()&&expireCompanions(b)?.catch(e=>ui.notifications.warn(e.message));
  for(const event of ["ready","updateWorldTime","userConnected"])Hooks.on(event,()=>{run();if(roster().length)refresh()});
  Hooks.on("updateCombat",(b,change)=>{if("round" in change&&roster().length){run();refresh()}});
  Hooks.on("deleteCombat",b=>run(b));

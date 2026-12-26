@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {campaignParts,hhmm} from "./campaign-clock.mjs";
 import {weatherAt} from "./weather.mjs";
 const ns="adnd2e-native",path="flags."+ns+".";
@@ -95,7 +96,7 @@ export function registerSky(){
  setting("skyRise","Sunrise hour",6,{range:{min:1,max:11,step:1}});
  setting("skySet","Sunset hour",18,{range:{min:13,max:23,step:1}});
  setting("skyNight","Night darkness",0.9,{range:{min:0,max:1,step:0.05}});
- const sync=()=>{if(gm())syncSky().catch(e=>ui.notifications.warn(e.message))};
+ const sync=()=>{if(gm()&&leading())syncSky().catch(e=>ui.notifications.warn(e.message))};
  for(const hook of ["ready","canvasReady","userConnected","updateWorldTime"])Hooks.on(hook,sync);
  Hooks.on("updateScene",(s,c,o)=>{
   if(!o?.skySync&&("active" in c||c.environment?.darknessLevelLock!==undefined||c.flags?.[ns]?.skyKind))sync();

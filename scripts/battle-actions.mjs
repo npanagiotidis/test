@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {tokenLabel} from "./target-labels.mjs";
 import {plan,unable} from "./tactics.mjs";
@@ -29,7 +30,7 @@ export async function delay(c){
  return postCard({whisper:[gm.id,game.user.id],content:foundry.utils.escapeHTML(c.name+(req.delayed?" - Delay Action":" - Cancel Delay")),flags:{[ns]:{battleDelay:req}}});
 }
 export function listenDelay(){
- Hooks.on("createChatMessage",async(msg,opts,id)=>{
+ onLead("createChatMessage",async(msg,opts,id)=>{
   if(game.user!==game.users.activeGM||msg.author?.id!==id)return;
   const req=msg.getFlag(ns,"battleDelay");
   if(!req)return;

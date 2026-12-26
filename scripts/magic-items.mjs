@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {weaponHint} from "./weapon-powers.mjs";
@@ -376,7 +377,7 @@ let api;
 export function registerMagicItems(options={}){
  api=options;
  registerPotions();
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const req=msg.getFlag(ns,"useMagic");
   if(typeof req?.actor!=="string"||typeof req.id!=="string"||(!req.equip&&!Number.isInteger(req.expected)))return;

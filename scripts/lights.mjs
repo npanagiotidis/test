@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",path="flags."+ns+".portableLight",oilPath="flags."+ns+".oilSeconds";
@@ -114,13 +115,13 @@ export async function requestLight(a,item,scene,token){
 }
 export function registerLights(){
  game.settings.register(ns,"lampHours",{scope:"world",config:true,name:"Lantern fuel duration",type:String,default:"table",choices:{table:"PHB Table 63 - 2 h / beacon 30 min",equipment:"PHB equipment - 6 h / beacon 2 h"},hint:"Applies to newly opened flasks. Torches last 30 minutes."});
- for(const event of ["ready","userConnected","updateWorldTime"])Hooks.on(event,()=>settleLights()?.catch(e=>ui.notifications.warn(e.message)));
+ for(const event of ["ready","userConnected","updateWorldTime"])onLead(event,()=>settleLights()?.catch(e=>ui.notifications.warn(e.message)));
  Hooks.on("updateToken",(t,change)=>{
   if(change.flags?.[ns]&&"portableLight" in change.flags[ns]){
    for(const app of Object.values(t.actor?.apps??{}))if(app.rendered&&app.page==="Inventory")app.render({force:true});
   }
  });
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!gm()||msg.author?.id!==userId||!msg.author.active)return;
   const req=msg.getFlag(ns,"lightRequest");
   if(!req)return;

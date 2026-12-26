@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {calling,callingLevel,casterLevel,grantedSpell,priestClass,spendUse} from "./calling.mjs";
 import {connectKits,kitPower,kitSelf,chooseVariant,useKit,snapOut,healLater,kitAdjust,kitWounded,kitRound,secondChance,fullEffect,strain,insectForm} from "./kit-powers.mjs";
@@ -186,7 +187,7 @@ export function rememberAttackRound(combat,change){
 }
 export function registerBleeding(){
  // External token-bar edits bypass the normal damage and sheet handlers.
- Hooks.on("updateActor",(a,patch,options)=>{
+ onLead("updateActor",(a,patch,options)=>{
   if(game.user!==game.users?.activeGM||options?.nativeHP||!["npc","character"].includes(a.type)||
     (patch.system?.resources?.hitPoints?.value??patch["system.resources.hitPoints.value"])==null)return;
   return queue(async()=>{
@@ -197,12 +198,12 @@ export function registerBleeding(){
    await reconcileHP(a,previous,grant,markDeath);
   }).catch(e=>ui.notifications.warn(e.message));
  });
- Hooks.on("updateCombat",(b,change)=>rememberAttackRound(b,change)?.catch(e=>ui.notifications.warn(e.message)));
- Hooks.on("createCombatant",c=>{
+ onLead("updateCombat",(b,change)=>rememberAttackRound(b,change)?.catch(e=>ui.notifications.warn(e.message)));
+ onLead("createCombatant",c=>{
   const b=c.parent;
   if(b===game.combat&&isWarrior(c.actor))return rememberAttackRound(b,{round:b.round})?.catch(e=>ui.notifications.warn(e.message));
  });
- Hooks.on("updateCombat",(combat,change,options)=>bleedRound(combat,change,options,grant,markDeath).then(()=>tickInjuries(combat,change,options)).then(()=>environmentRound(combat,change,options,environmentApi())).then(()=>monsterRound(combat,change,options,monsterApi())).then(()=>kitRound(combat,change)).catch(e=>ui.notifications.warn(e.message)));
+ onLead("updateCombat",(combat,change,options)=>bleedRound(combat,change,options,grant,markDeath).then(()=>tickInjuries(combat,change,options)).then(()=>environmentRound(combat,change,options,environmentApi())).then(()=>monsterRound(combat,change,options,monsterApi())).then(()=>kitRound(combat,change)).catch(e=>ui.notifications.warn(e.message)));
 }
 export function setSheetHP(a,value){
  requireThat(Number.isSafeInteger(value),"Enter whole HP.");
@@ -543,6 +544,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  }
  if(action.name==="First Aid")checkAid(a,tokens);
  if(tokens.some(t=>!t.actor))throw Error("Select tokens with actors.");
+ requireThat(action.name!=="Attack"||x.id||!tokens.some(t=>t.actor===a||a.uuid&&t.actor.uuid===a.uuid),a.name+" is still the target. Choose an opponent.");
  if(!personal&&fixed.has(action.name)&&!tokens.length)throw Error("Select a target first.");
  if(!personal&&!multi.includes(action.name)&&fixed.has(action.name)&&tokens.length>1)throw Error("Select exactly one target.");
  if(x.psi)planPower(a,x.psi,tokens);
@@ -567,7 +569,7 @@ async function dispatchKit(a,x,{name,kit}){
  requireThat(!kit.remote&&tokens.every(t=>t.actor.isOwner)||game.user===game.users.activeGM,"An active GM and scene are required.");
  return tracked(a,tokens,name,()=>resolve(a,x,tokens,game.user.id));
 }
-Hooks.on("createChatMessage",async (msg,options,userId)=>{
+onLead("createChatMessage",async (msg,options,userId)=>{
  if(game.user!==game.users.activeGM||msg.author?.id!==userId)return;
  const x=msg.getFlag(ns,"play");
  if(!x||!Array.isArray(x.targets)||x.targets.length>100||!msg.author?.active)return;

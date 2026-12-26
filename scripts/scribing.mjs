@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {itemArt as catalogArt} from "./magic-art.mjs";
 import {gearArt} from "./core-art.mjs";
@@ -129,7 +130,7 @@ export function registerScribing(unable){
  blocked=unable;
  game.settings.register(ns,key,{name:"Scroll Scribing",hint:"Wizard 9+ or priest 7+. Prepared spells, private GM checks and one day per spell level. GM supplies the materials.",scope:"world",config:true,restricted:true,type:Boolean,default:false,requiresReload:true});
  game.settings.register(ns,"scribeFee",{name:"Scribing fee (gp per spell level)",hint:"Optional house rule in addition to materials. Set to zero to waive the fee.",scope:"world",config:true,restricted:true,type:Number,default:10,range:{min:0,max:10000,step:1}});
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const req=msg.getFlag(ns,"scribe");
   if(!req)return;

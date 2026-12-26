@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {protectedBy} from "./gear-wards.mjs";
@@ -137,5 +138,5 @@ export async function expirePotions(){
 }
 export function registerPotions(){
  for(const event of ["ready","canvasReady","userConnected","updateWorldTime","combatStart","updateCombat","deleteCombat"])
-  Hooks.on(event,()=>{if(gm())queue(expirePotions).catch(e=>ui.notifications.warn(e.message))});
+  onLead(event,()=>{if(gm())queue(expirePotions).catch(e=>ui.notifications.warn(e.message))});
 }

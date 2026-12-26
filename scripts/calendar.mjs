@@ -1,3 +1,4 @@
+import {leading,onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {drinks,countWater} from "./loot.mjs";
 import {recoveryTick,interruptRecovery} from "./recovery.mjs";
@@ -160,7 +161,7 @@ export function bindClock(panel,root,supplies){
 }
 export function registerClock(members,refresh,stacks){
  Hooks.on("combatStart",combat=>interruptRecovery(combat));
- Hooks.on("createCombatant",c=>{if(c.parent?.started)return interruptRecovery(c.parent,[c])});
+ onLead("createCombatant",c=>{if(c.parent?.started)return interruptRecovery(c.parent,[c])});
  registerDate(()=>refresh());
  CONFIG.time.roundTime=60;
  CONFIG.time.turnTime=0;
@@ -168,7 +169,7 @@ export function registerClock(members,refresh,stacks){
   Hooks.on(hook,()=>{refresh()});
  Hooks.on("updateWorldTime",(time,delta)=>{
   refresh();
-  if(delta<=0||!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
+  if(delta<=0||!leading()||!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
   queue(async()=>{
    const notes=[];
    const actors=members().map(m=>m.actor);
