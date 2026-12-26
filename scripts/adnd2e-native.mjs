@@ -184,6 +184,7 @@ const strikeEffects=()=>({
 class AdndNpcData extends AdndCharacterData {
  static defineSchema(){
   return {...super.defineSchema(),monster:new fields.SchemaField({
+   age:integer(0,{min:0,max:12}),
    xp:integer(0,{min:0}),xpAdjustment:integer(0,{min:0,max:100}),
    regen:integer(0,{min:0,max:9999}),moraleAt:integer(0,{min:0,max:100}),rout:text(),tickCombat:text(),tickRound:integer(),wasLow:new fields.BooleanField({initial:false}),
    turnAs:text(),holyLoss:integer(0,{min:0}),holyImmune:new fields.BooleanField({initial:false}),

@@ -32,7 +32,7 @@ async function ensureFolders(pack,rows){
 }
 let running;
 export function setupBestiary(repair=null){
- if(!active()||!repair&&game.settings.get(ns,key)==="complete1122")return;
+ if(!active()||!repair&&game.settings.get(ns,key)==="complete1260")return;
  return running??=install(repair).finally(()=>{running=null});
 }
 async function install(repair){
@@ -40,7 +40,7 @@ async function install(repair){
  check();
  let pack=game.packs.get("world."+name);
  if(repair)repair.validate(pack);
- const state=game.settings.get(ns,key),upgrade=!repair&&["complete","complete081","complete096","complete110","complete180","complete190","complete1110"].includes(state);
+ const state=game.settings.get(ns,key),upgrade=!repair&&["complete","complete081","complete096","complete110","complete180","complete190","complete1110","complete1122"].includes(state);
  if(upgrade&&!pack)return;
  if(!pack){
   if(!repair)await game.settings.set(ns,key,"creating");
@@ -56,7 +56,7 @@ async function install(repair){
 
  const index=await pack.getIndex({fields:["flags."+ns+".bestiaryId"]});
  if(upgrade||!repair&&game.settings.get(ns,key)==="creating"&&index.size){
-  const legacy={complete081:"081",complete096:"096",complete110:"110",complete180:"180",complete190:"190",complete1110:"1110"}[state]??true;
+  const legacy={complete081:"081",complete096:"096",complete110:"110",complete180:"180",complete190:"190",complete1110:"1110",complete1122:"1122"}[state]??true;
   const targets=new Map(rows.filter(r=>{
    const before=actorData(r,legacy).system,after=actorData(r).system;
    return JSON.stringify(before.monster)!==JSON.stringify(after.monster)||JSON.stringify(before.training)!==JSON.stringify(after.training)||before.combat.thac0!==after.combat.thac0||!!before.psionics!==!!after.psionics;
@@ -74,7 +74,7 @@ async function install(repair){
   }
   if(upgrade){
    check();
-   await game.settings.set(ns,key,"complete1122");
+   await game.settings.set(ns,key,"complete1260");
    pack.render?.(false);
    return;
   }
@@ -90,7 +90,7 @@ async function install(repair){
   if(results.length!==docs.length)throw Error("Import interrupted. The next GM login will retry missing entries.");
  }
  check();
- await game.settings.set(ns,key,"complete1122");
+ await game.settings.set(ns,key,"complete1260");
  pack.render?.(false);
  ui.notifications.info("Monsters ready: "+rows.length+" entries in three settings.");
 }

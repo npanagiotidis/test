@@ -9,6 +9,7 @@ import {xpFor} from "./xp-table.mjs";
 import {enrich} from "./raven-bestiary.mjs";
 import {progression} from "./core.mjs";
 import {hitDice} from "./monster.mjs";
+import {applyAges,hasAges,tokenWidth} from "./dragon-ages.mjs";
 export const settings={core:"General AD&D","forgotten-realms":"Forgotten Realms",ravenloft:"Ravenloft"};
 const ns="adnd2e-native",root="systems/"+ns+"/artwork/monsters/";
 const align={"lawful good":"LG","neutral good":"NG","chaotic good":"CG","lawful neutral":"LN","neutral":"N","true neutral":"N","chaotic neutral":"CN","lawful evil":"LE","neutral evil":"NE","chaotic evil":"CE"};
@@ -187,8 +188,8 @@ function describe(r){
  if(plain(defense))parts.push("Defenses: "+defense+".");
  return parts.join(" ")||r.name+" ("+settings[r.world]+"). See the linked entry for the individual profile.";
 }
-// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081", "096", "110", "180", "190" or "1110".
-const imports=[true,"081","096","110","180","190","1110","1122"];
+// legacy rebuilds an earlier import for migration: true (before 0.8.1), "081", "096", "110", "180", "190", "1110" or "1122".
+const imports=[true,"081","096","110","180","190","1110","1122","1260"];
 export function actorData(r,legacy=false){
  const since=v=>!legacy||imports.indexOf(legacy)>=imports.indexOf(v);
  const {name,raw,src}=r;
@@ -212,7 +213,7 @@ export function actorData(r,legacy=false){
  const book=r.books.join(" / ")||settings[r.world];
  const source="https://www.completecompendium.com/appendix/"+r.key+"/";
  const desc=intro[name]||describe(r);
- const combatNotes=["AC "+armor+" | HD "+hit+" | THAC0 "+thaco+" | MR "+(mr||"-")+" | XP "+(xpText||"-"),"Attacks: "+(count||"-")+" | Damage: "+(damage||"-"),...r.actions].join("\n\n");
+ const combatNotes=["AC "+armor+" | HD "+hit+" | THAC0 "+thaco+" | MR "+(mr||"-")+" | XP "+(xpText||"-"),"Attacks: "+(count||"-")+" | Damage: "+(damage||"-"),...(since("1260")&&hasAges(r.id)?r.actions.filter(v=>!/^Adult \(age category/.test(v)):r.actions)].join("\n\n");
  const monster={climate,frequency,organization,activity,diet,intelligence,treasure,appearing,movementModes,sizeDetail,moraleClass,source:book,reference:source,variant:settings[r.world],description:desc,combatNotes,specialAttacks,specialDefenses,
  society:[organization&&"Organization: "+organization,appearing&&"Number appearing: "+appearing].filter(Boolean).join(". "),
  ecology:[diet&&"Diet: "+diet,frequency&&"Frequency: "+frequency,climate&&"Range: "+climate].filter(Boolean).join(". "),
@@ -223,13 +224,15 @@ export function actorData(r,legacy=false){
  if(since("110"))applyAbilities(r,monster,combat);
  if(since("180"))applyAttacks(r,monster);
  if(since("190"))applySupplements(r,monster);
+ const identity={level,alignment:align[alignment.toLowerCase()]??""};
+ const resources={hitPoints:{value:hp,max:hp},movement:Math.max(0,number(movementModes)||0),autoMove:false};
+ if(since("1260"))applyAges(r,combat,training,monster,resources,identity);
  const psionics=since("1110")&&monsterRow(name,training,intelligence);
  const icon=!r.portrait&&bestiaryIcons.get(r.id);
  const img=r.portrait?root+r.portrait:icon||"icons/svg/mystery-man.svg";
  const texture=r.texture?root+r.texture:img;
- const width=({L:2,H:3,G:4})[size]??1;
- const movement=Math.max(0,number(movementModes)||0);
+ const width=tokenWidth(training.size);
  return {name,type:"npc",img,prototypeToken:{name,actorLink:false,texture:{src:texture},width,height:width,disposition:-1},
   flags:{[ns]:{bestiaryId:r.id,world:r.world,art:icon?"symbol":r.artKind,review}},
-  system:{identity:{level,alignment:align[alignment.toLowerCase()]??""},combat,training,monster,...(psionics?{psionics}:{}),resources:{hitPoints:{value:hp,max:hp},movement,autoMove:false}}};
+  system:{identity,combat,training,monster,...(psionics?{psionics}:{}),resources}};
 }

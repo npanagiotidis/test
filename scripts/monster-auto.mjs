@@ -1,3 +1,4 @@
+import {missileProof} from "./dragon-ages.mjs";
 import {strikeBlock,strikeChance,strikeGuard,burning,breathMod} from "./kit-rules.mjs";
 import {hale} from "./faith-rules.mjs";
 import {postCard} from "./chat-cards.mjs";
@@ -28,6 +29,7 @@ export function immunity(b,weapon,ammo,natural=0,hasElements=false){
  if(!isMonster(b)||!b.system.monster)return "";
  const p=b.system.monster,bonus=Math.max(0,weapon?.magicBonus||0,ammo?.magicBonus||0,natural);
  if(p.minimumMagic>bonus&&!silverHit(b,weapon,ammo,natural))return "Requires +"+p.minimumMagic+" or better"+(p.silverBypass?" or silver":"");
+ if(ammo&&!bonus&&missileProof(b))return "Immune to normal missiles";
  const result=damageResult(b,1,weaponType(weapon,ammo));
  if(!hasElements&&result.percent===0)return "Immune to "+result.label+" (0%)";
  return "";
@@ -109,9 +111,12 @@ const labels={charm:"charmed",held:"held fast",death:"death",weaken:"strength ha
 const duration=row=>row.durationRoll?" / "+row.durationRoll+" "+durationLabel(row):"";
 const saveKey=row=>row.save||conditions[row.effect]?.[3]||"paralyzation";
 const gone=(b,api)=>hp(b).value<=0||!!api.isDead?.(b);
+// Hit Dice, or the level of a character.
+const strength=b=>b.type==="npc"?b.system.training.hd||b.system.identity.level:b.system.identity.level;
 // Reasons a creature ignores an attack before any saving throw.
 function unaffected(a,b,row){
- const key=row.effect,id=a.flags?.[ns]?.bestiaryId;
+ const key=row.effect==="dread"?"frightened":row.effect,id=a.flags?.[ns]?.bestiaryId;
+ if(row.effect==="dread"&&strength(b)>=strength(a))return "the fear of a dragon no stronger than itself";
  if(key==="disease"&&(b.system.training.creature==="Undead"||b.system.identity.className?.split("/").includes("Paladin")&&!calling(b).without.includes("disease")||hale(b,row.source)))return "disease";
  if(key==="paralyzed"&&["ghoul-0-0","ghoul-0-1"].includes(id)&&b.system.identity.race==="Elf")return "ghoul paralysis";
  if(["death","rise","odor"].includes(key)&&b.system.training.creature==="Undead")return "death effects";
@@ -130,11 +135,17 @@ export async function effectOn(a,targets,row,api){
    if(!reflectsGaze(b,a,row))await effectOn(b,[a],row,api);
    continue;
   }
-  const reason=unaffected(a,b,row)||strikeBlock(a,b,row);
+  const feared=key==="dread"?{...row,effect:"frightened"}:row;
+  const reason=unaffected(a,b,row)||strikeBlock(a,b,feared);
   if(reason){await api.say(b,b.name+" - immune to "+reason);continue}
+  // Creatures below 1 Hit Die panic at the sight of a dragon.
+  if(key==="dread"&&strength(b)<1){
+   await effectOn(a,[b],{...feared,allowSave:false,durationRoll:"4d6"},api);
+   continue;
+  }
   const [kitChance,why]=strikeChance(a,b,row);
   if(kitChance&&await api.dice(b,"1d100",why+" "+kitChance+"%")<=kitChance){await api.say(b,b.name+" - "+why.toLowerCase());continue}
-  const guard=strikeGuard(a,b,row,cat),saveMod=guard?(row.saveMod??0)+guard:row.saveMod;
+  const guard=strikeGuard(a,b,feared,cat),saveMod=guard?(row.saveMod??0)+guard:row.saveMod;
   if((row.chance??100)<100&&await api.dice(a,"1d100",row.name+" - "+row.chance+"% chance of "+text)>row.chance)continue;
   if(key==="damage"){
    const armor=byArmor.exec(row.poisonDamage);

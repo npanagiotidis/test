@@ -8,7 +8,7 @@ import {setupSpells} from "./spell-library.mjs";
 
 const ns="adnd2e-native";
 const specs=[
- ["monsters","Monsters","Actor","bestiary080","complete1122","bestiaryId",setupBestiary,
+ ["monsters","Monsters","Actor","bestiary080","complete1260","bestiaryId",setupBestiary,
   async()=>(await import("./bestiary-data.mjs")).default.map(r=>[r.id,r.name])],
  ["spells","Spells","Item","spellLibrary090","complete170","spellId",setupSpells,
   ()=>librarySpells().map(r=>[r.id,r.name])],
@@ -22,7 +22,7 @@ const specs=[
 const active=()=>game.user?.isGM&&game.user.id===game.users.activeGM?.id;
 function check(){if(!active())throw Error("Only the active GM can maintain world packs.")}
 const state=s=>game.settings.get(ns,s.key);
-const completed=(s,status,pack)=>status===s.done||(!pack&&(s.key==="bestiary080"&&["complete","complete081","complete096","complete110","complete180","complete190","complete1110"].includes(status)||["spellLibrary090","magicaSetup"].includes(s.key)&&status==="complete"));
+const completed=(s,status,pack)=>status===s.done||(!pack&&(s.key==="bestiary080"&&["complete","complete081","complete096","complete110","complete180","complete190","complete1110","complete1122"].includes(status)||["spellLibrary090","magicaSetup"].includes(s.key)&&status==="complete"));
 const normalize=s=>String(s??"").trim().toLowerCase();
 export function warnMissing(){
  if(!active())return;

@@ -2,8 +2,8 @@
 import {confusionAction} from "./fourth-circle.mjs";
 const ns="adnd2e-native";
 const add=(key,value)=>({key:"system."+key,type:"add",value:String(value)});
-export const specialEffects={slow:["Slowed"],confusion:["Confused"],fumble:["Fumble"],hinder:["-2 to attack and damage"],retch:["-2 to attack"],prone:["Knocked down"],dance:["Irresistible dance"],odor:["Death odor table (1d6)"],rise:["Death, rises as a zombie"]};
-export const specialLabels={slow:"slowed",confusion:"confused",fumble:"fumble",hinder:"-2 to attack and damage",retch:"retching, -2 to attack",prone:"knocked down",dance:"dancing, cannot act",odor:"1d6 on the death odor table",rise:"death, then rises as a zombie"};
+export const specialEffects={slow:["Slowed"],confusion:["Confused"],fumble:["Fumble"],hinder:["-2 to attack and damage"],retch:["-2 to attack"],dread:["Dragon fear: -2 to attack and damage"],prone:["Knocked down"],dance:["Irresistible dance"],odor:["Death odor table (1d6)"],rise:["Death, rises as a zombie"]};
+export const specialLabels={slow:"slowed",confusion:"confused",fumble:"fumble",hinder:"-2 to attack and damage",retch:"retching, -2 to attack",dread:"stricken with fear, -2 to attack and damage",prone:"knocked down",dance:"dancing, cannot act",odor:"1d6 on the death odor table",rise:"death, then rises as a zombie"};
 // The zombie lord's own powers. They need no optional rule and no setup on the sheet.
 const own={shape:"",width:0,rounds:0,saveMod:0,poisonDamage:"0",allowSave:true,drain:1,durationRoll:"",durationTurns:false};
 export const deathOdor={...own,name:"Death odor",length:90,effect:"odor",save:"poison"};
@@ -48,8 +48,8 @@ export async function applySpecial(a,b,row,api){
   await api.slow(a,b,rounds);
   return api.say(b,b.name+" - slowed by "+row.name+time);
  }
- if(key==="hinder"||key==="retch"){
-  const both=key==="hinder";
+ if(["hinder","retch","dread"].includes(key)){
+  const both=key!=="retch";
   await api.grant(a,b,"hindered",row.name+" - "+a.name,[add("training.attack",-2),...(both?[add("training.damage",-2)]:[])],rounds,"icons/svg/downgrade.svg");
   return api.say(b,b.name+" - "+row.name+": -2 to attack"+(both?" and damage":"")+time);
  }

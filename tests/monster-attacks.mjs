@@ -108,13 +108,13 @@ globalThis.CONFIG={Actor:{documentClass:{updateDocuments:async rows=>{for(const 
  updated++;
  for(const [path,value] of Object.entries(u)){
   if(path==="_id")continue;
-  const keys=path.split("."),last=keys.pop();keys.reduce((o,k)=>o[k],doc(u._id))[last]=value;
+  const keys=path.split("."),last=keys.pop();keys.reduce((o,k)=>o[k]??={},doc(u._id))[last]=value;
  }
 }}}}};
 const mine=[{name:"House rule",count:1,damage:"2d6",bonus:0}];
 doc("elfdrow-0-0").system.monster.attacks=structuredClone(mine);
 await setupBestiary();
-assert.equal(state,"complete1122");
+assert.equal(state,"complete1260");
 assert.deepEqual(doc("elfdrow-0-0").system.monster.attacks,mine);
 for(const r of data)if(r.id!=="elfdrow-0-0")assert.deepEqual(doc(r.id).system.monster,actorData(r).system.monster,r.name);
 
@@ -126,7 +126,7 @@ doc("spider-0-3").system.combat.thac0=15;
 const kept=["karliki-0-0","ulithari-0-0"];
 const tentacles=structuredClone(actorData(data.find(r=>r.id==="ulithari-0-0"),"180").system.monster.powers);
 await setupBestiary();
-assert.equal(state,"complete1122");
+assert.equal(state,"complete1260");
 assert.deepEqual(doc("karliki-0-0").system.monster.attacks,mine);
 assert.deepEqual(doc("ulithari-0-0").system.monster.powers,[{...tentacles[0],saveMod:-1}]);
 assert.equal(doc("spider-0-3").system.combat.thac0,15);
@@ -140,11 +140,11 @@ assert.deepEqual([xp("mimic-0-0").xp,xp("spider-0-3").xp,xp("shammoun-0-0").xp,x
 assert.ok(doc("mindflay-0-0").system.psionics);
 xp("shark-0-0").xp=500;Object.assign(xp("treant-0-0"),{xp:900,overrideXP:true});xp("ankheg-0-0").xpAdjustment=2;doc("roper-0-0").system.training.hd=12;
 await setupBestiary();
-assert.equal(state,"complete1122");
+assert.equal(state,"complete1260");
 assert.deepEqual([xp("mimic-0-0").xp,xp("spider-0-3").xp,xp("shammoun-0-0").xp,xp("mongrelm-0-0").xp],[975,420,6000,35]);
 assert.equal(xp("shark-0-0").xp,500);assert.equal(xp("treant-0-0").xp,900);
 assert.deepEqual([xp("ankheg-0-0").xp,xp("ankheg-0-0").overrideXP],[0,false]);
 assert.equal(xp("roper-0-0").xp,12000);
-assert.ok(updated>90&&updated<110,"only the monsters with a wrong award change: "+updated);
+assert.ok(updated>130&&updated<152,"only the monsters with a wrong award and the 43 dragons change: "+updated);
 for(const [line,hd,value] of [["7 HD: 975; 8 HD: 1,400",8,1400],["8 HD: 6,000; (+1000 for each added Hit Die)",8,6000],["5-6 HD: 420; 7-8 HD: 975",7,975],["4+4: 650; 5+5: 975",5,975],["1,400 (5 HD); 3,000 (7 HD)",6,1400],["Normal: 420; 2+4 HD: 650",1,420],["Priests: 975; Others: 650",2,650],["175-975",3,175],["Varies",3,undefined],["975",7,undefined],["270; Chieftain: 650",3,undefined],["Base +5 levels",3,undefined],["Elite (14)",3,undefined]])assert.equal(xpFor(line,hd),value,line);
 console.log("Monster attacks: "+Object.keys(attacks).length+" stat line and "+Object.keys(supplements).length+" supplement profiles, area damage, Armor Class damage, swarms, charm, hold and upgrade of "+updated+" monsters passed");

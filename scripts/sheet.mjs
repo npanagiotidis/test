@@ -41,6 +41,7 @@ import {rules,inventoryRows,relocate,storageView,containers} from "./load.mjs";
 import {bindStash,store} from "./stash.mjs";
 import {equip,worn,equipmentAC,weaponDamage} from "./items.mjs";
 import {conditionRows,conditions} from "./conditions.mjs";
+import {changeAge} from "./dragon-ages.mjs";
 import {setSheetHP,conditionAction,connect,dispatch,castGrant,usePower,actionLocal,playView,blocked} from "./play.mjs";
 import {family,sightRange,innateMR} from "./core.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
@@ -391,6 +392,7 @@ export class NativeSheet extends api.HandlebarsApplicationMixin(sheets.ActorShee
     if(cmd==="ravenEncounter")return await encounter(a,arg);
     if(cmd==="lordPower")return await useLordPower(a,arg);
     if(["monsterPreset","monsterNumbers"].includes(cmd)&&(!game.user.isGM||a.type!=="npc"))throw Error("GM only.");
+    if(cmd==="dragonAge")return await changeAge(a,Number(root.querySelector("[data-age]").value));
     if(cmd==="monsterPreset"){
      const patch=presetPatch(a,root.querySelector("[data-preset]").value);
      return await a.update(Object.fromEntries(Object.entries(patch).map(([k,v])=>["system.monster."+k,v])));
