@@ -26,7 +26,8 @@ const i={name:"Wand of Fire",id:"wand",isOwner:true,actor:a,type:"equipment",
  update(p){for(const [k,v] of Object.entries(p))if(k==="system.charges")this.system.charges=v;else flags[k.split(".").at(-1)]=v}};
 a.items={get:id=>id===i.id?i:null};
 const api={blocked:()=>false,isDead:()=>false,illnessSave:(_,k)=>{assert.equal(k,"rod");return {target:12,bonus:1}},
- adjust:(_,b,n)=>{b.system.resources.hitPoints.value+=n},publishSaves:(_,name,rows)=>cards.push({name,rows})};
+ adjust:(_,b,n)=>{b.system.resources.hitPoints.value+=n},publishSaves:(_,name,rows)=>{cards.push({name,rows});return {id:'card'}},rollSave:(id,i)=>rolled.push([id,i])};
+const rolled=[];b.hasPlayerOwner=true;
 registerMagicItems(api);
 connectAim(()=>({targets:tokens,template:{shape:"circle",length:400,width:100,x:1,y:1,angle:0,mx:1,my:1}}));
 const req=(power,targets=[b.uuid])=>({power,targets,scene:"scene",itemName:i.name});
@@ -45,6 +46,7 @@ await trigger();assert.equal(i.system.charges,12);
 accept=true;await trigger();await trigger();
 assert.equal(i.system.charges,10);assert.equal(cards.length,1);
 const [r1,r2]=cards[0].rows;
+assert.deepEqual(rolled,[['card',1]],'a monster rolls its save at once, a player presses the button');
 assert.equal(r1.damage,18);assert.equal(r2.damage,18);
 assert.equal(await deviceDamage(a,b,r1,true,api.adjust),9);
 c.type="npc";c.system.monster={damageRates:{fire:50}};

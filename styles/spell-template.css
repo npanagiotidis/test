@@ -1,3 +1,5 @@
+/* The icon bar and the hotbar must not cover the map while the area is placed. */
+body.adnd2e-aiming :is(#adnd-ability-bar,#hotbar){display:none!important}
 /* Panel of the area template. The caster sees who is caught and casts from here. */
 #adnd2e-aim{
  position:fixed;z-index:95;right:12px;top:12px;width:min(300px,calc(100vw - 24px));

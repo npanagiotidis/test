@@ -136,5 +136,8 @@ export async function activateDevice(i,plan,api){
   }else Object.assign(row,{damage:ward.damage,damageType:p.type,half:true});
   pending.push(row);
  }
- if(pending.length)await api.publishSaves(a,title,pending);
+ if(!pending.length)return;
+ const card=await api.publishSaves(a,title,pending);
+ // Monsters roll at once. Players press the button on the card.
+ for(const [k,row] of pending.entries())if(!targets.find(b=>b.uuid===row.uuid)?.hasPlayerOwner)await api.rollSave(card?.id,k);
 }
