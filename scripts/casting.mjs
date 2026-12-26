@@ -8,7 +8,7 @@ import {tomeEnds} from "./tome-effects.mjs";
 import {tracked,includeActor} from "./history.mjs";
 import {plan,findMember} from "./tactics.mjs";
 import {castBar} from "./kit-rules.mjs";
-import {allZones,endZone,roundsLeft,tickZones} from "./zones.mjs";
+import {allZones,endZone,roundsLeft,tickZones,zonesBehind} from "./zones.mjs";
 import {plainId} from "./prayed-spells.mjs";
 const ns="adnd2e-native",key="castingRequirements";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -237,6 +237,8 @@ export async function expireSpells(){
    const data=effectData(e);
    if(data&&e.getFlag(ns,"pulse")!=null){
     const {advanceSpellDamage}=await import("./play.mjs");
+    // The clock moves before the round does. An area must drift and let creatures out before it harms anyone again.
+    if(zonesBehind())await tickZones();
     await advanceSpellDamage(b,e,data);
    }
    // An unanswered save card keeps the spell in place.

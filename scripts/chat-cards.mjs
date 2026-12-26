@@ -12,7 +12,7 @@ const toGMs=data=>hushed?{...data,whisper:game.users.filter(u=>u.isGM).map(u=>u.
 /** ChatMessage.create for the system's own messages. `card` may name {title, ok, verdict, lines}; otherwise the text is read. */
 export const postCard=(data,options)=>ChatMessage.create(toGMs(stamp(data)),options);
 /** Roll#toMessage for the system's own rolls. */
-export const postRoll=(roll,data,options)=>roll.toMessage(toGMs(stamp(data)),hushed?{...options,messageMode:"gmroll"}:options);
+export const postRoll=(roll,data,options)=>roll.toMessage(toGMs(stamp(data)),hushed?{...options,messageMode:"gm"}:options);
 
 /** The band and the numbers of a saving throw, the same wherever it is rolled. `check` names a roll that is no saving throw. */
 export function saveCard({title,ok,natural,bonus=0,target,check=""}){

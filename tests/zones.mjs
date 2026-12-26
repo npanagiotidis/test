@@ -4,6 +4,8 @@ const ns="adnd2e-native",hooks={},msgs=[],rolls=[],warnings=[];
 const get=(o,k)=>k.split(".").reduce((r,i)=>r?.[i],o),set=(o,k,v)=>{const p=k.split("."),key=p.pop();let r=o;for(const i of p)r=r[i]??={};r[key]=v};
 class Bag extends Map{find(f){return [...this.values()].find(f)}some(f){return [...this.values()].some(f)}filter(f){return [...this.values()].filter(f)}}
 let uid=0;
+// Nobody waits for the animations here.
+const later=setTimeout;globalThis.setTimeout=f=>later(f,0);
 const gm={id:"gm",isGM:true,targets:new Set()};
 Object.assign(globalThis,{Hooks:{on:(n,f)=>(hooks[n]??=[]).push(f),once:()=>{}},PIXI:{},
  foundry:{applications:{api:{HandlebarsApplicationMixin:x=>class{},DialogV2:{confirm:async()=>true}},sheets:{}},utils:{escapeHTML:String,getProperty:get,deepClone:structuredClone,randomID:()=>"id"+(++uid),fromUuidSync:()=>null},documents:{ActiveEffect:{implementation:{getEffectStart:()=>({combat:game.combat?.id??null})}}}},
@@ -172,6 +174,15 @@ game.combat={id:"c",started:true,round:3,combatants:[],turns:[],getFlag:()=>null
 await cast("wizard.1.grease",square(500,500,200),[]);assert.equal(Z.roundsLeft(zones()[0]),3+zones()[0].rank);
 game.combat.round+=2;await expireSpells();await settled();assert.equal(zones()[0].step,2);
 game.combat.round=99;await expireSpells();await settled();assert.equal(zones().length,0);
+// Foundry moves the clock just before the round. The cloud still drifts on before it harms those it leaves behind.
+game.combat={id:"d",started:true,round:1,combatants:[],turns:[],getFlag:()=>null};
+await walk(caster,[300,300]);await walk(giant,[600,300]);giant.system.resources.hitPoints.value=40;
+await cast("wizard.5.cloudkill",{shape:"line",length:400,width:800,x:300,y:300,angle:0,mx:600,my:300},[giant],5);assert.equal(hp(giant),35);
+game.time.worldTime+=60;const early=expireSpells();for(let i=0;i<10;i++)await null;game.combat.round=2;rolls.push(4);await Promise.all([early,expireSpells()]);await settled();
+assert.deepEqual([hp(giant),zones()[0].template.x],[31,500]);
+game.time.worldTime+=60;const late=expireSpells();for(let i=0;i<10;i++)await null;game.combat.round=3;await Promise.all([late,expireSpells()]);await settled();
+assert.equal(hp(giant),31,"out of the cloud, no more damage");assert.ok(!kind(giant,"Cloudkill"));
+await dismiss(caster,zones()[0].id);await settled();
 // The area ends also when its caster is no longer in the world.
 game.combat=null;await cast("wizard.1.grease",square(500,500,200),[]);actors.delete("Caster");await pass(1);await pass(20);assert.equal(zones().length,0);
 assert.deepEqual(warnings.filter(w=>!/held fast/.test(w)),[]);

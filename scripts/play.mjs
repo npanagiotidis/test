@@ -997,12 +997,12 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(custom?.second==="Control Undead")targets.splice(await dice(a,"1d6","Control Undead - targets"));
  if(custom?.second==="Time Stop"){
   const roll=await new Roll("1d3").evaluate();
-  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Time Stop - apparent rounds for caster"},{messageMode:"blindroll"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:"Time Stop - apparent rounds for caster"},{messageMode:"blind"});
  }
  if(custom?.second==="Vision"||custom?.second==="Spell Turning"){
   const vision=name==="Vision",roll=await new Roll(vision?"2d6":"1d4+6").evaluate();
   const result=vision?(roll.total<=6?"Service demanded":roll.total<=9?"Minor vision":"Vision granted"):"Spell levels available. Used up automatically.";
-  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+result},{messageMode:"blindroll"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+result},{messageMode:"blind"});
   if(vision)return;
   custom.turning=roll.total;
  }
@@ -1015,7 +1015,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
  if(custom?.second==="Teleport")return say(a,"Teleport - "+custom.variant+" - "+arrival(custom.variant,await dice(a,"1d100","Teleport - arrival"))+" GM moves tokens.");
  if(custom?.second==="Augury"||custom?.second==="Divination"){
   const chance=Math.min(100,(name==="Divination"?60:70)+rank),roll=await new Roll("1d100").evaluate();
-  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+chance+"% - "+(roll.total<=chance?"Reveal omen":"No meaningful omen")},{messageMode:"gmroll"});
+  await postRoll(roll,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:name+" - "+chance+"% - "+(roll.total<=chance?"Reveal omen":"No meaningful omen")},{messageMode:"gm"});
   return;
  }
  if(custom?.second==="Flaming Sphere")await managedGrant(grant,action.cast,lasting(a,name))(a,a,name,name,[],custom.rounds);

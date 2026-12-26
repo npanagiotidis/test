@@ -1,8 +1,13 @@
-## AD&D 2nd Edition Native 1.28.0
+## AD&D 2nd Edition Native 1.28.1
 
 Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
 
-### Lasting spell areas, 1.28.0
+### After live tests, 1.28.1
+
+- **Secret rolls stay secret.** Rolls meant for the GM alone were shown to everyone in Foundry 14: the saves of unseen monsters after a blind cast, the omens of Augury and Divination, the hidden results of Vision, Spell Turning and Time Stop, and hidden checks of kits.
+- **Cloudkill** no longer harms a creature once more in the round in which the cloud drifts past it.
+
+### Lasting spell areas in 1.28.0
 
 - **The area stays on the map as long as the spell lasts**, with its own moving look: Web, Entangle, Grease, Stinking Cloud, Cloudkill, Insect Plague, Death Fog, Incendiary Cloud and Mind Fog. Players see it only where the map shows it to them. The GM and the caster's player also see the rounds left. Cast with "Use my targets instead" there is no area, as before.
 - **Whoever enters is caught**, by walking in or through, by being placed there, or when the cloud reaches them. Monsters save at once, players get their button in the chat. Creatures the caster left out are caught only if they step out and come back.
@@ -503,6 +508,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.28.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.28.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

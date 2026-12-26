@@ -37,4 +37,7 @@ assert.deepEqual(sent,[{flavor:"f",flags:{"adnd2e-native":{card}}},options]);
 const {saveCard}=await import("../scripts/chat-cards.mjs");
 assert.deepEqual(saveCard({title:"Mira",ok:true,natural:16,bonus:1,target:12}),{title:"Mira",ok:true,verdict:"Saving throw succeeded",lines:["Needed 12 or more, rolled 16 + 1 = 17"]});
 assert.deepEqual(saveCard({title:"Mira",ok:false,natural:1,target:12,check:"Fear"}),{title:"Mira",ok:false,verdict:"Fear check failed",lines:["Needed 12 or more, rolled 1","Natural 1 always fails"]});
+// Foundry 14 shows a roll to everyone when it does not know the message mode.
+const {readdirSync,readFileSync}=await import("node:fs");
+for(const f of readdirSync("scripts"))if(f.endsWith(".mjs"))for(const [,mode] of readFileSync("scripts/"+f,"utf8").matchAll(/messageMode:"(\w+)"/g))assert.ok(["public","gm","blind","self","ic"].includes(mode),f+": "+mode);
 console.log("Chat cards OK");
