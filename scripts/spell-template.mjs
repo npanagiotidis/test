@@ -59,7 +59,7 @@ export function placeArea(plan){
   count.anchor.set(0.5);
   layer.addChild(shade,marks,count);
   (canvas.interface??canvas.stage).addChild(layer);
-  const windows=[...(foundry.applications.instances?.values?.()??[])].filter(w=>w.hasFrame&&w.rendered&&!w.minimized&&w.minimize&&w.id!=="adnd2e-battle");
+  const windows=[...(foundry.applications.instances?.values?.()??[])].filter(w=>w.hasFrame&&w.rendered&&!w.minimized&&w.minimize);
   for(const w of windows)w.minimize();
   const panel=document.createElement("section");
   panel.id="adnd2e-aim";panel.setAttribute("aria-label","Area of "+name);
@@ -72,6 +72,7 @@ export function placeArea(plan){
   old.hidden=!targeted.length;
   old.textContent="Use my "+(targeted.length===1?"target":targeted.length+" targets")+" instead";
   document.body.append(panel);
+  document.body.classList.add("adnd2e-aiming");
   // Beside the sidebar, so that the middle of the map stays free.
   const edge=document.querySelector("#sidebar")?.getBoundingClientRect().left;
   if(edge>400)panel.style.right=window.innerWidth-edge+12+"px";
@@ -155,6 +156,7 @@ export function placeArea(plan){
    Hooks.off("canvasTearDown",gone);
    cancelAnimationFrame(frame);
    panel.remove();
+   document.body.classList.remove("adnd2e-aiming");
    if(!layer.destroyed)layer.destroy({children:true});
    for(const w of windows)if(w.rendered&&w.minimized)w.maximize();
    resolve(result);

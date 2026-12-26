@@ -1,8 +1,13 @@
-# AD&D 2e Native 1.27.0
+# AD&D 2e Native 1.27.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### After live tests, 1.27.1
+
+- **Wands and staves:** monsters roll their saving throws at once and take the damage. Before, the GM had to press a button for each. Players still press their own button in the chat.
+- **Placing an area in combat:** the Battle Tracker folds to its title bar, and the icon bar and hotbar hide, so that they do not cover the creatures. They come back after Cast or Cancel.
 
 ### Area templates and spell animations in 1.27.0
 

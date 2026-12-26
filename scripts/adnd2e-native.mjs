@@ -35,7 +35,7 @@ import {registerWeather} from "./weather.mjs";
 import {registerMounts} from "./mounts.mjs";
 import {features} from "./traits.mjs";
 import {registerIllness} from "./afflictions.mjs";
-import {publishSaves} from "./area-saves.mjs";
+import {publishSaves,rollSaveCard} from "./area-saves.mjs";
 import {isDead,woundView,registerDeathRules} from "./dying.mjs";
 import {registerLights} from "./lights.mjs";
 import {registerAdventures} from "./adventures.mjs";
@@ -316,7 +316,7 @@ Hooks.once("init", () => {
   registerCompanions();
   registerTurning();
   registerItemSaves(linkSaveCard);
-  registerMagicItems({equip,dispatch,adjust,isDead,blocked,illnessSave,publishSaves});
+  registerMagicItems({equip,dispatch,adjust,isDead,blocked,illnessSave,publishSaves,rollSave:rollSaveCard});
   registerGear();
   registerLights();
   registerExploration();
