@@ -4,6 +4,9 @@ import {conjuredForce,spendConjured} from "./conjured.mjs";
 import {attackBarred,endsOnAttack,wraithImmune,hammerResisted,levitationPenalty,handCover} from "./spell-wards.mjs";
 import {attackFlags} from "./combat-feedback.mjs";
 import {innateMR} from "./core.mjs";
+import {kitBarred,kitEvade,kitAfterRoll,kitAfterHit} from "./kit-powers.mjs";
+import {strikeMods} from "./kit-rules.mjs";
+import {mountId} from "./mounts.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
 import {fourthEffect} from "./fourth-circle.mjs";
 import {logEvent} from "./combat-log.mjs";
@@ -75,6 +78,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(!damage&&b)throw Error(a.type==="npc"?"This creature has no attack here. Add one on its Monster page, equip a weapon or enter damage dice in Combat.":"Equip a weapon or enter damage dice in Combat.");
  const category=gear?.system.category==="Melee"&&gear.system.ranges&&x.projectile?"Thrown":gear?.system.category||x.weapon;
  const projectile=["Bow","Crossbow","Thrown","Sling"].includes(category)||x.projectile||x.enchanted||!!gear?.system.ranges&&category==="Other";
+ await kitBarred(a,null,projectile);
  const water=waterAttack(a,category,projectile,gear,weaponType(gear?.system??{kind:x.damageType},resolved?.ammo?.system),naturalName||a.system.training.transformed);
  let field=battlefield(a,target,x,gear,resolved?.ammo,projectile,context.at,water);
  if(projectile&&target&&!gear?.conjured?.guided){
@@ -89,7 +93,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
   if(!chain.bonus)await provokeAction(a,target,'Missile attack');
  }
  if(field.label)x={...x,rear:field.rear,ignoreShield:field.ignoreShield,denyDex:field.denyDex};
- const barred=await attackBarred(a,b,!projectile);
+ const barred=await attackBarred(a,b,!projectile)||await kitBarred(a,b,projectile);
  if(barred){chain.again=false;await postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:foundry.utils.escapeHTML(barred)});return}
  if(gear?.conjured?.magical)x={...x,enchanted:true};
  if(["Bow","Crossbow"].includes(category)&&fourthEffect(a,"Flame Arrow"))elementDice.push({key:"fire",formula:"1",name:"Flame Arrow"});
@@ -109,7 +113,9 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(await hammerResisted(a,b,gear)){chain.again=false;return}
  const unsteady=await levitationPenalty(a,projectile);
  const shelter=handCover(a,b);
- const extra=boost+unsteady+shelter+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
+ const kit=strikeMods(a,b,{category,projectile,gear:naturalName?null:gear,natural:!!naturalName,mode:x.mode,mounted:!!mountId(a),
+  fire:elementDice.filter(v=>v.key==="fire").reduce((n,v)=>n+Number(/^(\d+)d/.exec(v.formula)?.[1]??1),0)});
+ const extra=boost+kit.hit+unsteady+shelter+(fourthEffect(b,"Improved Invisibility")&&!fourthEffect(a,"True Seeing")?-4:0)+Number(!!resolved?.shillelagh)+mounted.hit+(water?.hit??0)+fatigue+field.hit+tactics.hit+load+training.hit+ability.hit+a.system.training.attack+(gear?.system.attackBonus??0)+(gear?.system.magicBonus??0)+(resolved?.ammo?.system.magicBonus??0)-defense+attackMod(a,b,category,x.kind||b?.system.training.creature,x.mode)+auraPenalty(a,x.mode);
  const roll=await new Roll(luckDie(a)+" + ("+(x.bonus+extra)+")").evaluate();
  const natural=roll.dice[0].total,needed=(gear?.conjured?.thac0??a.system.combat.thac0)-ac;
  // How much of the armor class comes from a shield that this attack has to pass.
@@ -132,13 +138,16 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(schedule.combat&&!x.extra)await a.update({"system.training.round":schedule.key,"system.training.strikes":schedule.used+1});
  for(const e of a.effects.filter(endsOnAttack))await e.delete();
  const speaker=ChatMessage.getSpeaker({actor:a});
- const situation=luckLabel(a)+(unsteady?"Levitating "+unsteady+" / ":"")+(shelter?"Magical hand "+shelter+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"");
+ const situation=luckLabel(a)+(unsteady?"Levitating "+unsteady+" / ":"")+(shelter?"Magical hand "+shelter+" / ":"")+(boost?"Weapon bonus +"+boost+" / ":"")+mounted.label+(field.label||'')+(context.label?context.label+" - ":"")+(chain.bonus?"Extra attack - ":"")+kit.notes.map(n=>n+" / ").join("");
  const modifiers=(x.charge?" · Charge +2":x.pursuit?" · Rear +2":x.brace?" · Set vs charge":"")+(tactics.ac?" · Charging AC +1":"")+(training.label?" · "+training.label+" "+training.hit:"")+(water?" Underwater "+water.hit:"")+(fatigue?" March "+fatigue:"")+(load?" · Load "+load:"")+" · Ability "+ability.hit+" · AC "+ac;
  const card={title:(naturalName||gear?.name||"Attack")+(b?" → "+b.name:""),ok:hit,verdict:natural===1?"Natural 1: miss":critical?"Natural "+natural+": critical hit":hit?"Hit":"Miss",
   lines:["Rolled "+natural+", total "+roll.total+", needed "+needed,situation.replace(/[\s/·-]+$/,""),modifiers.replace(/^(?: · | )/,"")]};
  await postRoll(roll,{speaker,card,flags:attackFlags(a,target,natural,hit,critical),flavor:foundry.utils.escapeHTML(situation+(naturalName?naturalName+" · ":"")+(b?.name??"Manual")+modifiers+" · Need "+needed+" · "+(natural===1?"Natural 1 - Miss":critical?"Natural "+natural+" - Critical Hit":hit?"Hit":"Miss"))});
  if(natural===1)await wear(a,gear);
  if(natural===1)await resolveFumble(a,context.item&&!context.item.id?null:gear,!!naturalName||a.system.training.transformed);
+ const evaded=hit&&b?await kitEvade(a,b,{projectile,category,mode:x.mode}):"";
+ await kitAfterRoll(a,b,hit&&!evaded,{projectile,natural:!!naturalName});
+ if(evaded){chain.again=false;logEvent(a,b,{kind:"attack",label:naturalName||gear?.name||"Attack",natural,hit:false,critical:false,note:"Avoided"});await postCard({speaker,content:foundry.utils.escapeHTML(evaded)});return}
  const sourceWeapon=gear?.conjured?conjuredForce(gear,b):resolved?.shillelagh||resolved?.stones?{kind:gear.system.kind,magicBonus:1}:naturalName?{kind:x.criticalKind}:boost?{...gear.system,magicBonus:(gear.system.magicBonus??0)+boost}:gear?.system??{kind:x.damageType};
  const invulnerable=hit&&b&&protectedAttack(a,b,naturalName,sourceWeapon,resolved?.ammo?.system,x.enchanted||elementDice.length);
  const blocked=invulnerable?"Potion of Invulnerability":hit&&b&&wraithImmune(a,b,sourceWeapon,resolved?.ammo?.system,naturalName)||hit&&b&&immunity(b,sourceWeapon,resolved?.ammo?.system,naturalName?a.system.monster?.naturalMagic:0,elementDice.length>0);
@@ -171,7 +180,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
    if(!injury)await postCard({speaker,content:"Unknown damage type. GM resolves the injury."});
   }
  }
- const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
+ const {points,extras}=await weaponDamage(a,x.mode,{name:naturalName||"Attack",system:{damageRoll:damage,damageBonus:0}},protection.reduce,{...x,elementDice,splitDamage:true,kitDamage:kit.damage,critical:damageMode,naturalStrike:!!naturalName,chargeDouble:!!x.brace||!!x.charge&&/lance/i.test(gear?.name??"")},gear?.conjured?gear:context.item);
  if(!b||b.system.resources.hitPoints.max<=0)return postCard({speaker,content:"Damage rolled only · select a target with maximum HP to apply automatically."});
  const bluntMagic=kind.split("/").includes("B")&&Math.max(sourceWeapon?.magicBonus||0,resolved?.ammo?.system?.magicBonus||0)>0&&b.flags?.["adnd2e-native"]?.bestiaryId==="straskel-0-0"&&b.system.monster?.damageRates?.B===50;
  const silver=silverHit(b,sourceWeapon,resolved?.ammo?.system);
@@ -180,6 +189,7 @@ async function strike(a,x,tokens,schedule,adjust,naturalName,injurySave,chain,co
  if(silver)await postCard({speaker,content:foundry.utils.escapeHTML(b.name+" - silver bypasses weapon immunity"+(base!==physicalPoints?" / half damage "+physicalPoints+" to "+base:""))});
  const {physical:applied,total}=await dealWeapon(a,b,base,kind,extras,adjust,bluntMagic);
  if(!total)return;
+ await kitAfterHit(a,b,total);
  if(!b.system.training.transformed)await wear(b,worn(b,"armor"));
  const shield=!projectile&&fourthEffect(b,"Fire Shield");
  if(shield&&a.system.resources.hitPoints.max>0){

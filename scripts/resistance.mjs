@@ -2,6 +2,7 @@ import {fourthEffect,enclosed} from "./fourth-circle.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {innateMR,classLevel} from "./core.mjs";
 import {wisdom,intelligence,score} from "./abilities.mjs";
+import {spellBlock,spellChance} from "./kit-rules.mjs";
 import {immune} from "./conditions.mjs";
 import {catalog} from "./catalog.mjs";
 import {tomeMental} from "./tome-data.mjs";
@@ -27,7 +28,7 @@ export function immunityReason(a,b,spell,custom){
  const t=b.system.training??{},name=key(spell.name),level=spellLevel(spell);
  const matches=names=>names.includes(name)||!!spell.alias&&names.includes(key(spell.alias));
  if(fourthEffect(b,"Mind Blank")&&(mental.has(name)||name==="symbol"&&["Discord","Fear","Hopelessness","Insanity","Persuasion"].includes(custom?.variant)))return "Mind Blank";
- const tome=tomeImmunity(a,b,name);
+ const tome=tomeImmunity(a,b,name)||a!==b&&spellBlock(b,name,custom?.variant);
  if(tome)return tome;
  if(name==="maze"&&/minotaur/i.test([b.name,b.system.identity.race,t.creature].join(" ")))return "Minotaur";
  const immunity=fourthEffect(b,"Spell Immunity")?.getFlag("adnd2e-native","spellName");
@@ -72,6 +73,8 @@ export async function resisted(a,b,spell,custom,dice,say){
  const reason=immunityReason(a,b,spell,custom);
  const label=b.name+" - "+spell.name;
  if(reason){await say(b,label+" - immune ("+reason+")");return true}
+ const [kitChance,why]=a===b?[0,""]:spellChance(b,spell.name);
+ if(kitChance&&await dice(b,"1d100",label+" / "+why+" "+kitChance+"%")<=kitChance){await say(b,label+" - "+why.toLowerCase());return true}
  const chance=chanceFor(a,b,spell);
  if(!chance)return false;
  const n=await dice(b,"1d100",label+" / Magic resistance "+chance+"%");

@@ -1,6 +1,7 @@
 import {postRoll} from "./chat-cards.mjs";
 import {fleshArmor} from "./psionic-guards.mjs";
 import {calling} from "./calling.mjs";
+import {kitAC} from "./kit-rules.mjs";
 import {conjuredWeapon,conjuredDamage} from "./conjured.mjs";
 import {weaponBoost} from "./weapon-powers.mjs";
 import {relicView,relicAction} from "./relics.mjs";
@@ -136,7 +137,7 @@ export function equipmentAC(a,includeDex=true,opts={}){
  const dex=includeDex?defense(a):0;
  const item=worn(a,"armor");
  const tech=globalThis.game?.combat?.started?plan(findMember(a))?.x?.technique:null;
- const base=a.system.combat.armorClass-(tech==="parry"?parryBonus(a):0);
+ const base=a.system.combat.armorClass-(tech==="parry"?parryBonus(a):0)-kitAC(a);
  if(a.system.training.transformed)return base+dex;
  const shield=worn(a,"shield"),weapon=worn(a,"weapon");
  const bonus=tech==="shield"||!shield||a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="Otto's Irresistible Dance")||opts.rear||opts.ignoreShield||weapon&&conflict(shield,weapon)?0:
@@ -159,7 +160,7 @@ export async function weaponDamage(a,mode,fallback,reduce=false,opts={},usedWeap
  const factor=opts.chargeDouble?2:mode==="backstab"&&c.className.split("/").includes("Thief")?Math.min(5,2+Math.floor((classLevel(a,"Thief")-1)/4)):1;
  const extra=(opts.training??trainingFor(a,weapon,opts.projectile)).damage;
  const ability=opts.naturalStrike||weapon.conjured?0:physical(a,opts.category||weapon.system.category||opts.weapon,{...opts,strBow:weapon.system.strBow??opts.strBow}).damage;
- const bonus=extra+boost+(weapon.system.magicBonus??0)+(ammo?.system.magicBonus??0)+weapon.system.damageBonus+a.system.training.damage+ability;
+ const bonus=extra+boost+(weapon.system.magicBonus??0)+(ammo?.system.magicBonus??0)+weapon.system.damageBonus+a.system.training.damage+ability+(opts.kitDamage??0);
  const plan=damagePlan(damage,factor,bonus,opts.critical);
  const roll=await new Roll(plan.formula).evaluate({maximize:plan.maximize});
  const penalty=reduce?reduction(roll)*plan.multiplier:0;

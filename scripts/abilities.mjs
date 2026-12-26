@@ -1,12 +1,10 @@
 import {immobile as isImmobile} from "./conditions.mjs";
-import {family} from "./core.mjs";
+import {family,score} from "./core.mjs";
+import {mighty} from "./kit-rules.mjs";
 import {allClasses,calling} from "./calling.mjs";
 // PHB Tables 1–6. Scores are evaluated after racial effects and temporary changes.
 const clamp=n=>Math.min(25,Math.max(1,n));
-export function score(a,key){
- const v=a.system.abilities[key];
- return v?v.value+v.temporary:10;
-}
+export {score};
 export const warrior=a=>a.system.identity.className.split("/").some(c=>["Fighter","Ranger","Paladin"].includes(c));
 export const exceptional=a=>warrior(a)&&family(a.system.identity.race)!=="Halfling"&&score(a,"strength")===18;
 const strengthRows=[
@@ -61,7 +59,7 @@ export function charisma(n){
 export function physical(a,category,opts={}){
  if(a.system.training.transformed)return {hit:0,damage:0};
  const missile=["Bow","Crossbow","Thrown","Sling"].includes(category)||opts.projectile||opts.enchanted;
- const ogre=(!missile||category==="Thrown")&&score(a,"strength")<19&&a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="gear-ogre");
+ const ogre=(!missile||category==="Thrown")&&score(a,"strength")<19&&a.effects?.some(e=>e.active&&e.getFlag?.("adnd2e-native","kind")==="gear-ogre")||mighty(a);
  const str=ogre?strength(18,100):strength(score(a,"strength"),exceptional(a)?a.system.training.exceptional:0);
  const force=category==="Thrown"||!missile||category==="Bow"&&opts.strBow;
  const mod=v=>force?v:category==="Bow"?Math.min(0,v):0;
@@ -91,7 +89,7 @@ export function regenerate(a,turns,excluded){
 }
 export function abilityView(a){
  const get=k=>score(a,k),can=exceptional(a),t=a.system.training;
- const str=strength(get("strength"),can?t.exceptional:0),int=intelligence(get("intelligence")),wis=wisdom(get("wisdom"));
+ const str=mighty(a)?strength(18,100):strength(get("strength"),can?t.exceptional:0),int=intelligence(get("intelligence")),wis=wisdom(get("wisdom"));
  return {can,str,dex:dexterity(get("dexterity")),con:constitution(get("constitution"),warrior(a)),
  int:{...int,known:int.limit??"All"},wis:{...wis,extra:wis.bonus.join(", ")||"—",immuneList:wis.immune.join(", ")},cha:charisma(get("charisma"))};
 }

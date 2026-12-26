@@ -1,5 +1,6 @@
 import {postCard,postRoll} from "./chat-cards.mjs";
-import {grantedSpell} from "./calling.mjs";
+import {grantedSpell,spendUse} from "./calling.mjs";
+import {initiativeMod} from "./kit-rules.mjs";
 import {librarySpells} from "./magic.mjs";
 import spellData from "./spell-data.mjs";
 import {advanceLiving,nextLiving,incapacitated,outOfFight} from "./combat-state.mjs";
@@ -215,7 +216,7 @@ export function route(a,x,tokens,name,author,resolve,attackCount=()=>""){
    const melee=attack&&!x.breath&&(x.routine||!x.projectile&&!x.enchanted&&!["Bow","Crossbow","Thrown","Sling"].includes(worn(a,"weapon")?.system.category||x.weapon));
    if(x.moveAttack)check(melee&&!move&&!x.charge&&!x.brace&&!x.mode&&!x.extra&&!a.statuses?.has("prone")&&!a.system.training.bedDays&&movement(a)>0,"Move & Attack requires a mobile melee attacker.");
    const water=waterInitiative(a,melee);
-   const mod=speed+Number(a.system.combat.initiativeModifier)+water;
+   const mod=speed+Number(a.system.combat.initiativeModifier)+water+initiativeMod(a);
    check(Number.isInteger(mod),"Invalid initiative modifier.");
    const roll=await new Roll("1d10 + ("+mod+")").evaluate();
    const label=x.scroll?"Scroll - "+name:x.breath?breathPlan(a,x.power).label:x.counter?"Counterspell":move?move.label:name==="First Aid"?"First Aid - "+tokens[0].actor.name:x.routine?routineChoice(a,x).label:attack?(x.charge?(mountId(a)?"Mounted charge MV ":"Charge MV ")+movement(a,"Charge")+" · ":x.brace?"Set vs charge · ":"")+(x.mode==="backstab"?"Backstab - ":"")+(a.system.training.transformed?"Natural attack":worn(a,"weapon")?.name??name):other?x.label:name;
@@ -251,7 +252,7 @@ export async function interrupt(a){
  }
  else if(p.x.grant){
   const cost=grantedSpell(a,p.x)?.cost;
-  if(cost)await a.update({"system.training.used":[...a.system.training.used,cost]});
+  if(cost)await a.update(spendUse(a,cost));
  }
  else if(i>=0){copies.splice(i,1);await a.update({"system.magic.prepared":copies})}
  await c.update({[path]:JSON.stringify({...p,status:"interrupted"})});

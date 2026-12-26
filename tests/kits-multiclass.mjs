@@ -214,7 +214,7 @@ const knight=dual({Paladin:5,Cleric:6},{kit:"Paladin:Inquisitor",alignment:"LG"}
 assert.equal(priestClass(knight),"Cleric");
 assert.deepEqual(shape(knight),shape(dual({Paladin:5,Cleric:6})));
 assert.equal(features(knight).turn,6);
-assert.equal(grants(knight)[0].max,1);
+assert.equal(grants(knight).find(g=>g.spells[0].name==="Dispel Magic").max,1);
 assert.equal(priestClass(dual({Paladin:9,Mage:10},{kit:"Paladin:Inquisitor"})),undefined);
 assert.equal(features(dual({Mage:5,Paladin:6},{kit:"Paladin:Ghosthunter"})).turn,6);
 const envoy=dual({Paladin:9,Cleric:10},{kit:"Paladin:Envoy"});

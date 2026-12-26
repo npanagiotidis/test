@@ -1,0 +1,352 @@
+// What a character kit changes in the rolls of the game, all by itself. Powers with a button are in kit-powers.mjs.
+import {calling,callingLevel,learned} from "./calling.mjs";
+import {inSpheres} from "./spheres.mjs";
+import {score,animal} from "./core.mjs";
+import {weaponKey,weaponNames} from "./gear.mjs";
+import {broken} from "./durability.mjs";
+const ns="adnd2e-native";
+const flag=(e,k)=>e?.getFlag?.(ns,k);
+const live=e=>e.active&&!e.duration?.expired;
+export const kitKey=a=>calling(a).key??"";
+const own=(a,name)=>kitKey(a).endsWith(":"+name)&&!!kitKey(a);
+/** The effect of a kit power on this creature. */
+export const kitEffect=(a,kind)=>a?.effects?.find(e=>live(e)&&flag(e,"kind")===kind);
+export const berserk=a=>kitEffect(a,"Berserk rage");
+const lucky=a=>["Bard:Jester","Bard:Riddlemaster"].includes(kitKey(a));
+const armorOf=a=>a.items?.find(i=>i.type==="armor"&&!i.system.shield&&i.system.equipped&&!i.system.ground&&!i.system.bag&&!broken(i));
+const light=["None","Leather","Padded / studded","Elven chain"];
+/** Jongleurs lose their tricks in heavier armor. */
+export const nimble=a=>!armorOf(a)||light.includes(armorOf(a).system.category);
+const evil=b=>!!b?.system.identity.alignment?.endsWith("E");
+export const isGiant=b=>["Giant","Titan"].includes(b?.system?.training?.creature);
+const isDragon=b=>b?.system?.training?.creature==="Dragon"||/\bdragon\b/i.test(b?.name??"");
+/** Spiders and insects, by name. */
+export const isBug=b=>/\b(?:spider|scorpion|insect|ant|bee|wasp|hornet|beetle|centipede|fly|mosquito|mantis|tick|termite|locust|moth|butterfly|cricket|cockroach|ankheg|umber hulk|ettercap|carrion crawler)s?\b/i.test([b?.name,b?.system?.identity?.race].join(" "));
+
+// Choices made once for the character: {key,label,from,options}. The options may depend on the training.
+const known=(a,test=()=>true)=>[...new Set(a.system.proficiencies?.weapons??[])].filter(test);
+const missile=/bow|sling|dart|javelin|harpoon|blowgun|arquebus|dagger|knife|axe|spear/i;
+const swords=()=>weaponNames.filter(n=>/sword|scimitar|khopesh/i.test(n));
+const horse=["Horseman's mace","Horseman's flail","Horseman's pick"];
+const picks={
+ "Fighter:Cavalier":[{key:"sword",label:"Chosen sword",from:3,options:swords},{key:"horse",label:"Horseman's weapon",from:5,options:()=>horse}],
+ "Fighter:Savage":[{key:"gift",label:"Tribal power",options:()=>["Alarm","Animal Friendship","Detect Evil","Detect Magic"]}],
+ "Paladin:Militarist":[{key:"weapon",label:"Preferred weapon",options:a=>known(a)}],
+ "Paladin:Wyrmslayer":[{key:"dragon",label:"Chosen foe",options:()=>["Black","Blue","Green","Red","White"]}],
+ "Ranger:Pathfinder":[{key:"weapon",label:"Favorite missile weapon",options:a=>known(a,n=>missile.test(n))}],
+ "Thief:Swashbuckler":[{key:"weapon",label:"Weapon of choice",options:a=>known(a)}],
+ "Druid:Totemic Druid":[{key:"totem",label:"Totem animal",options:()=>["Badger","Bear","Boar","Cat","Crow","Dog","Eagle","Falcon","Fox","Goat","Hawk","Horse","Lion","Lizard","Otter","Owl","Panther","Raven","Snake","Stag","Tiger","Wolf"]}],
+ "Wizard:Militant Wizard":[{key:"limit",label:"Limit of a mage",options:()=>["No spells above level 7","Intelligence counts 2 lower for spells","Five schools only"]}],
+ "Wizard:Mystic":[{key:"gift",label:"Weekly gift",options:()=>["Feign death","Levitate self","Spirit form"]}],
+ "Wizard:Savage Wizard":[{key:"gift",label:"Tribal power",options:()=>["Omen","Replicant","Talisman"]}]
+};
+/** The choice made for this character, or "". */
+export function pick(a,key){
+ const text=(a?.system?.identity?.kitPicks??[]).find(v=>v.startsWith(key+"="));
+ return text?text.slice(key.length+1):"";
+}
+/** Selects for the sheet. Players choose once, the GM may change it. */
+export function pickRows(a,gm=true){
+ return (picks[kitKey(a)]??[]).filter(p=>callingLevel(a)>=(p.from??1)).map(({key,label,options})=>{
+  const value=pick(a,key),list=options(a);
+  return {key,label,locked:!!value&&!gm,options:[...new Set([...(value?[value]:[]),...list])].map(name=>({name,selected:name===value}))};
+ });
+}
+export function pickPatch(a,key,value,gm){
+ const row=pickRows(a,gm).find(p=>p.key===key);
+ if(!row||value&&!row.options.some(o=>o.name===value))throw Error("Choose an option of this kit.");
+ if(row.locked)throw Error("Only the GM may change this choice.");
+ const rest=(a.system.identity.kitPicks??[]).filter(v=>!v.startsWith(key+"="));
+ return {"system.identity.kitPicks":value?[...rest,key+"="+value]:rest};
+}
+
+// Where the character is now. The first line counts until another is chosen.
+const mourning={hit:-2,check:-2};
+const places={
+ "Fighter:Savage":["Clothing",{"Tribal dress":{},"Civilized clothes":{hit:-1,damage:-1,skill:-1}}],
+ "Fighter:Wilderness Warrior":["Land",{"Away from home":{},"Home terrain":{skills:{Survival:5}}}],
+ "Paladin:Equerry":["Bonded mount",{"With the mount":{},"Parted for over a week":{hit:-2,save:-2,check:-2}}],
+ "Paladin:Militarist":["Mount",{"Ordinary mount":{},"Bonded mount":{bond:true}}],
+ "Paladin:Skyrider":["Flight",{"On the ground":{},"Flying, foe as fast":{melee:1,skills:{"Riding, Airborne":2}},"Flying, foe slow or hovering":{melee:1,missile:1,skills:{"Riding, Airborne":2}},"Flying, fast foe":{melee:1,missile:-2,skills:{"Riding, Airborne":2}},"Mourning the mount":mourning}],
+ "Ranger:Falconer":["Falcon",{"Falcon at hand":{},"Mourning a falcon":mourning}],
+ "Ranger:Guardian":["Domain",{"In the domain":{},"Outside the domain":{away:true}}],
+ "Ranger:Sea Ranger":["Trail",{"On land":{landTrack:true},"At sea or on the coast":{}}],
+ "Ranger:Stalker":["Ground",{"Town or dungeon":{stalk:3},"Wilderness":{}}],
+ "Thief:Bandit":["Ground",{"Town or dungeon":{},"Wilderness":{stalk:1}}],
+ "Thief:Buccaneer":["Ropes",{"No ropes":{climb:-10},"Ropes at hand":{climb:5},"Fighting from a rope":{hit:1,save:1,climb:5},"Fighting in a ship's rigging":{hit:2,save:2,climb:5}}],
+ "Thief:Scout":["Ground",{"Dungeon or ruin":{},"Wilderness":{stealth:10,stalk:1},"City":{thief:-5}}],
+ "Bard:Gypsy-Bard":["Climbing",{"Cliffs and walls":{climb:-25},"Trees":{}}],
+ "Wizard:Anagakok":["Climate",{"Home or mild climate":{},"Opposite climate":{hit:-1,damage:-1,save:-1,check:-1}}],
+ "Wizard:Witch":["Moon",{"Any other night":{},"Full moon":{hit:-2,save:-2}}]
+};
+for(const s of ["Divination","Healing","Protection","Weather"])places["Ranger:Seeker ("+s+")"]=["Meditation",{"Meditated today":{},"Missed meditation":{hit:-1,save:-1,check:-1}}];
+export function placeRow(a){
+ const row=places[kitKey(a)];
+ if(!row)return null;
+ const [label,options]=row,names=Object.keys(options),now=names.includes(a.system.training.kitPlace)?a.system.training.kitPlace:names[0];
+ return {label,options:names.map(name=>({name,selected:name===now}))};
+}
+export function placeOf(a){
+ const options=places[kitKey(a)]?.[1];
+ return options?options[a.system.training.kitPlace]??Object.values(options)[0]:{};
+}
+
+// Marks: "foe:<uuid>|<key>" lasts, "enc:<combat>|<key>" ends with the encounter.
+const encounter=()=>"enc:"+(globalThis.game?.combat?.started?game.combat.id:"outside")+"|";
+const marksOf=a=>a.system.training?.kitMarks??[];
+export const marked=(a,b,key)=>!!b&&marksOf(a).includes("foe:"+b.uuid+"|"+key);
+export const metNow=(a,key)=>marksOf(a).includes(encounter()+key);
+const keep=list=>{
+ const now=encounter(),rows=[...new Set(list)].filter(v=>!v.startsWith("enc:")||v.startsWith(now));
+ return rows.slice(-120);
+};
+export const foeMark=(a,b,key,on=true)=>{
+ const mark="foe:"+b.uuid+"|"+key,rest=marksOf(a).filter(v=>v!==mark);
+ return {"system.training.kitMarks":keep(on?[...rest,mark]:rest)};
+};
+export const encounterMark=(a,key)=>({"system.training.kitMarks":keep([...marksOf(a),encounter()+key])});
+export const clearEncounter=a=>({"system.training.kitMarks":marksOf(a).filter(v=>!v.startsWith("enc:"))});
+
+/** True when this character acts before every opponent in the round now played. */
+export function wonInitiative(a){
+ const b=globalThis.game?.combat;
+ if(!b?.started||b.getFlag?.(ns,"roundState")?.open)return false;
+ const rows=Array.from(b.combatants??[]),mine=rows.filter(c=>c.actor?.uuid===a.uuid);
+ if(mine.length!==1||!Number.isFinite(mine[0].initiative))return false;
+ const side=c=>c.token?.disposition??(c.actor?.type==="npc"?-1:1);
+ const foes=rows.filter(c=>!c.defeated&&c.actor&&side(c)!==side(mine[0]));
+ return foes.length>0&&foes.every(c=>!Number.isFinite(c.initiative)||c.initiative>mine[0].initiative);
+}
+/** How much the kit improves the Armor Class. */
+export function kitAC(a){
+ if(!kitKey(a))return 0;
+ return Number(lucky(a))+(kitKey(a)==="Bard:Jongleur"&&nimble(a)&&wonInitiative(a)?4:0)+(kitKey(a)==="Bard:Thespian"&&wonInitiative(a)?2:0);
+}
+const sum=(a,key)=>(a.effects?.filter?.(live)??[]).reduce((n,e)=>n+(flag(e,"kitMod")?.[key]??0),0);
+/** Bonus to saves of one category, always in force. */
+export function kitSave(a,k){
+ const care=(a.effects?.filter?.(live)??[]).reduce((n,e)=>n+(flag(e,"kitMod")?.saves?.[k]??0),0);
+ return care+(placeOf(a).save??0)+(kitKey(a)==="Bard:Thespian"&&wonInitiative(a)?2:0);
+}
+/** Bonus to a d20 check. `type` is ability or skill, `name` the score or proficiency. */
+export function checkMod(a,type,name="",target){
+ const place=placeOf(a),k=kitKey(a);
+ let n=sum(a,"check")+(place.check??0)+Number(lucky(a));
+ if(type==="skill"){
+  n+=(place.skill??0)+(place.skills?.[name]??0);
+  if(place.landTrack&&name==="Tracking")n-=Math.ceil(score(a,"wisdom")/2);
+  if(k==="Fighter:Savage"&&armorOf(a))n-=3;
+  if(k==="Thief:Acrobat"&&!armorOf(a)&&["Jumping","Tightrope Walking","Tumbling"].includes(name))n++;
+  const totem=k==="Druid:Totemic Druid"&&pick(a,"totem");
+  if(totem&&target?.name?.toLowerCase().includes(totem.toLowerCase())&&(/^Animal/.test(name)||name==="Healing"))n+=4;
+  if(k==="Druid:Hivemaster"&&isBug(target)&&/^Animal/.test(name))n+=4;
+ }else if(k==="Wizard:Academician"&&["intelligence","wisdom"].includes(name))n++;
+ return n;
+}
+/** Percent added to a percentage check. */
+export const checkPercent=a=>lucky(a)?5:0;
+/** Percent added to one of the eight thief skills. */
+export function skillPercent(a,i){
+ const p=placeOf(a);
+ return checkPercent(a)+(p.thief??0)+([3,4].includes(i)?p.stealth??0:0)+(i===6?p.climb??0:0);
+}
+/** Surprise: `own` helps this character, `foes` makes the other side easier to surprise. */
+export function surpriseMods(a){
+ const k=kitKey(a),place=placeOf(a);
+ const stalk=k==="Ranger:Stalker"&&(armorOf(a)?.system.armorValue??10)<6?0:place.stalk??0;
+ return {own:Number(k==="Bard:Jester"||k==="Thief:Smuggler"),foes:-stalk,advantage:!!kitEffect(a,"Tactical advantage")};
+}
+/** Added to the initiative roll. Lower is earlier. */
+export const initiativeMod=a=>lucky(a)?-1:0;
+
+// Reactions depend on who is met. The first line is everybody else.
+const amazon={"A male-dominated society":-3},savage={"Civilized people":-2},peasant={"Peasants":2},noble={"Nobles of your culture":3,"Other nobles":2};
+const groups={
+ "Fighter:Amazon":amazon,"Cleric:Amazon":amazon,"Wizard:Amazon":amazon,
+ "Fighter:Beast-Rider":{"Your mount's species":5,"Another culture":-3},
+ "Fighter:Berserker":{"A tribe with berserkers":3,"Other people":-3},
+ "Fighter:Cavalier":{"Your own culture":3,"Criminals or evil people":-3},
+ "Fighter:Noble Warrior":{"Your own culture":3},
+ "Fighter:Peasant Hero":{"Commoners you refused to help":-2},
+ "Fighter:Savage":savage,"Cleric:Savage":savage,"Druid:Savage":savage,"Wizard:Savage Wizard":savage,
+ "Fighter:Swashbuckler":{"The opposite sex":2},"Thief:Swashbuckler":{"The opposite sex":2},
+ "Paladin:Expatriate":{"Common folk":2,"People in power":-2},
+ "Paladin:Militarist":{"Good or neutral people of your culture":2},
+ "Paladin:Votary":{"Lawful good priests":-2,"Neutral priests":-4},
+ "Paladin:Wyrmslayer":{"Your chosen kind of dragon":-4},
+ "Ranger:Beastmaster":{"Most people":-1,"Aristocrats":-2},
+ "Ranger:Explorer":{"A culture you have sensed":1},
+ "Ranger:Forest Runner":{"Good or neutral peasants":1},
+ "Ranger:Mountain Man":{"Nobles":-1},
+ "Ranger:Warden":{"People of rank":2},
+ "Thief:Assassin":{"People who know your trade":-4},
+ "Thief:Bandit":{"People who know your trade":-2},
+ "Thief:Beggar":{"Anyone but thieves":-2},
+ "Thief:Fence":{"Thieves":3},
+ "Cleric:Barbarian":{"Most people":1,"Your own culture":3,"People in power":-3},
+ "Cleric:Nobleman":noble,"Wizard:Patrician":noble,
+ "Cleric:Peasant":peasant,"Wizard:Peasant Wizard":peasant,
+ "Cleric:Prophet":{"Most people":-2},
+ "Cleric:Scholar":{"Scholars":3},"Wizard:Academician":{"Scholars":3},
+ "Druid:Beastfriend":{"Your own race":-1},
+ "Druid:Guardian":{"Druids of the circle":1},
+ "Druid:Lost Druid":{"Rangers and other druids":-4},
+ "Druid:Village Druid":{"People of your village":2},
+ "Druid:Wanderer":{"Bards, rangers and travelers":1},
+ "Wizard:Anagakok":{"People who do not know your culture":-2},
+ "Wizard:Witch":{"Common folk":-3,"Superstitious folk":-5}
+};
+/** Groups for the reaction roll as [label, bonus]. */
+export const reactionGroups=a=>Object.entries(groups[learned(a).key]??{});
+/** Bonus for the group met. A scholar may turn out to be a rival. */
+export async function reactionBonus(a,name,rollDie){
+ const n=groups[learned(a).key]?.[name]??0;
+ if(learned(a).key==="Cleric:Scholar"&&n&&await rollDie("1d6")===1)return {bonus:-6,note:"A jealous rival"};
+ return {bonus:n,note:n?name+" "+signed(n):""};
+}
+/** A barbarian leaves a strong first impression, good or bad. */
+export const reactionShift=(a,total)=>learned(a).key!=="Fighter:Barbarian"?0:total<=8?-3:total>=14?3:0;
+export const signed=n=>(n>=0?"+":"")+n;
+
+const steps=(l,from)=>l<from?0:1+Math.floor((l-from)/6);
+/** Everything a kit adds to one attack. x: category, projectile, gear, mounted, natural, mode, fire (dice of fire damage). */
+export function strikeMods(a,b,x){
+ let hit=0,damage=0;
+ const notes=[],add=(name,h=0,d=0)=>{if(h||d){hit+=h;damage+=d;notes.push(name+(h?" "+signed(h):"")+(d?" damage "+signed(d):""))}};
+ const k=kitKey(a),melee=!x.projectile,name=x.gear?weaponKey(x.gear)??x.gear.name:"";
+ if(k){
+  const l=callingLevel(a),p=placeOf(a),spot=a.system.training.kitPlace;
+  add(spot,(p.hit??0)+(melee?p.melee??0:p.missile??0),p.damage??0);
+  if(own(a,"Amazon")&&melee&&marked(a,b,"underestimates"))add("Underestimated",3,3);
+  if(k==="Wizard:Academician"&&melee&&b&&!marked(a,b,"met"))add("First blow",-1);
+  if(k==="Fighter:Cavalier"){
+   if(x.mounted&&/lance/i.test(name))add("Cavalier lance",steps(l,1));
+   if(name&&name===pick(a,"sword"))add("Chosen sword",steps(l,3));
+   if(name&&name===pick(a,"horse"))add("Horseman's weapon",steps(l,5));
+  }
+  if(k==="Fighter:Savage"&&armorOf(a))add("Unused to armor",-3,-3);
+  if(k==="Paladin:Militarist"){
+   if(x.mounted)add("Mounted Militarist",Math.max(0,Math.min(20-l,p.bond?2:1)));
+   if(name&&name===pick(a,"weapon"))add("Preferred weapon",0,1);
+  }
+  if(k==="Paladin:Votary"&&marked(a,b,"hated"))add("Hated faith",4);
+  if(k==="Paladin:Wyrmslayer"&&isDragon(b)&&evil(b)){
+   const foe=pick(a,"dragon");
+   add("Wyrmslayer",0,foe&&new RegExp("\\b"+foe+"\\b","i").test(b.name)?l:1);
+  }
+  if(k==="Ranger:Giant Killer"&&isGiant(b))add("Giant Killer",0,l);
+  if(k==="Ranger:Pathfinder"&&!melee&&name&&name===pick(a,"weapon"))add("Favorite weapon",1);
+  if(k==="Bard:Riddlemaster")add("Lucky",1,1);
+  if(k==="Bard:Thespian"&&wonInitiative(a))add("Center stage",1);
+  if(k==="Wizard:Wu Jen"&&name&&name===a.system.proficiencies?.weapons?.[0])add("First weapon",1);
+  if(kitEffect(a,"War chant")&&k==="Bard:Skald"&&melee&&/broad sword|axe|spear/i.test(name)&&known(a).includes(name))add("Battle chant",0,1);
+ }
+ const speech=kitEffect(a,"Rousing speech");
+ if(speech&&!flag(speech,"spent"))add("Rousing speech",1);
+ const fury=kitEffect(a,"Feralan fury");
+ if(fury&&b&&flag(fury,"foe")===b.uuid)add("Fury",2,2);
+ const angered=b&&kitEffect(b,"Feralan fury");
+ if(angered&&flag(angered,"foe")===a.uuid)add("Furious foe",-2);
+ if(b&&kitEffect(b,"Good fortune"))add("Good fortune",-1);
+ if(b&&kitKey(b)==="Ranger:Greenwood Ranger"&&x.fire)add("Fire against wood",4,x.fire);
+ return {hit,damage,notes};
+}
+/** What an attack uses up. Returns the change to the attacker, or null. */
+export function strikeMarks(a,b,hit,x){
+ if(!b||x.projectile)return null;
+ if(own(a,"Amazon")&&hit&&marked(a,b,"underestimates"))return foeMark(a,b,"underestimates",false);
+ return kitKey(a)==="Wizard:Academician"&&!marked(a,b,"met")?foeMark(a,b,"met"):null;
+}
+/** Called shots of a Blade, and the off hand. */
+export const calledPenalty=a=>kitKey(a)==="Bard:Blade"?Math.min(0,-4+Math.ceil(callingLevel(a)/5)):-4;
+export const ambidextrous=a=>kitKey(a)==="Bard:Blade";
+/** A Swashbuckler disarms with the weapon of choice by a hit at -4. */
+export const flourish=(a,gear)=>kitKey(a)==="Thief:Swashbuckler"&&!!gear&&!!pick(a,"weapon")&&weaponKey(gear)===pick(a,"weapon");
+
+const key=s=>String(s).replace(/[’‘]/g,"'").toLowerCase();
+const set=(...names)=>new Set(names);
+const enchantment=set("animal friendship","antipathy-sympathy","binding","chaos","charm monster","charm person","charm person or mammal","charm plants","command","confusion","demand","domination","emotion","emotion control","enthrall","feeblemind","fire charm","forget","friends","geas","hold animal","hold monster","hold person","hold undead","hypnotism","mass charm","mass suggestion","otto's irresistible dance","quest","ray of enfeeblement","scare","sleep","snake charm","suggestion","symbol","taunt","tasha's uncontrollable hideous laughter","power word, stun","power word, blind","power word, kill");
+const mind=set(...enchantment,"cause fear","fear","spook","magic jar","phantasmal killer","weird","cloak of fear");
+for(const n of ["ray of enfeeblement","power word, blind","power word, kill","binding"])mind.delete(n);
+const illusion=set("blindness","chaos","color spray","deafness","demi-shadow magic","demi-shadow monsters","fear","hallucinatory terrain","hypnotic pattern","illusionary wall","improved phantasmal force","mirage arcana","phantasmal force","phantasmal killer","programmed illusion","rainbow pattern","shades","shadow magic","shadow monsters","spectral force","spook","veil","weird");
+const possession=set("charm monster","charm person","charm person or mammal","command","demand","domination","hold monster","hold person","hypnotism","magic jar","mass charm","mass suggestion","suggestion");
+const rageProof=set("charm person","friends","hypnotism","sleep","irritation","ray of enfeeblement","scare","geas","command","charm person or mammal","enthrall","cloak of bravery","symbol");
+const rageStrong=set("blindness","tasha's uncontrollable hideous laughter","hold person","charm monster","confusion","hold animal");
+const deadly=set("death spell","destruction","disintegrate","finger of death","power word, kill","slay living","wail of the banshee","cloudkill","phantasmal killer","weird");
+const fears=set("fear","cause fear","scare","spook","cloak of fear");
+/** Spells a kit stops outright. */
+export function spellBlock(b,name,variant=""){
+ name=key(name);
+ if(berserk(b)&&rageProof.has(name))return "berserk rage";
+ if(fears.has(name)&&fearless(b))return "fearless";
+ if(kitKey(b)==="Druid:Hivemaster"&&name==="web")return "webs do not hold a Hivemaster";
+ if(kitKey(b)==="Bard:Jester"&&name==="symbol"&&variant==="Insanity")return "already half mad";
+ return "";
+}
+/** Percent chance that the kit throws a spell off, as [chance, reason]. */
+export function spellChance(b,name){
+ if(kitKey(b)!=="Paladin:Inquisitor")return [0,""];
+ name=key(name);
+ return possession.has(name)?[90,"Free mind"]:illusion.has(name)?[Math.min(95,80+callingLevel(b)),"Sees through illusions"]:[0,""];
+}
+/** Bonus to the save of b against a spell of a. */
+export function spellGuard(a,b,spell,element){
+ const name=key(spell.name),k=kitKey(b);
+ let n=0;
+ if(k==="Fighter:Cavalier"&&mind.has(name))n+=4;
+ if(berserk(b)&&rageStrong.has(name))n+=4;
+ if(k==="Bard:Jester"&&enchantment.has(name))n+=callingLevel(b);
+ if(k==="Ranger:Mountain Man"&&deadly.has(name))n+=2;
+ if(k==="Ranger:Greenwood Ranger"&&element==="fire")n-=4;
+ if(kitKey(a)==="Druid:Beastfriend"&&spell.kind!=="wizard"&&animal(b)&&inSpheres({major:["Animal"]},spell.name,spell.level??1))n-=2;
+ return n;
+}
+/** Extra damage per die of fire for a creature of wood. */
+export const fireDice=b=>kitKey(b)==="Ranger:Greenwood Ranger"?1:0;
+/** Is this creature free of all fear? */
+export function fearless(b){
+ if(kitKey(b)==="Fighter:Cavalier")return true;
+ if(!globalThis.canvas?.ready)return false;
+ const mine=b.getActiveTokens?.()[0];
+ return !!mine&&(canvas.tokens?.placeables??[]).some(t=>t.actor&&t!==mine&&kitKey(t.actor)==="Fighter:Cavalier"&&t.actor.system.resources.hitPoints.value>0&&
+  t.document?.disposition===mine.document?.disposition&&canvas.grid.measurePath([mine.center,t.center]).distance<=10);
+}
+/** A monster's special attack that cannot touch this character. */
+export function strikeBlock(a,b,row){
+ const k=kitKey(b),dragon=k==="Paladin:Wyrmslayer"&&isDragon(a)&&pick(b,"dragon");
+ if(row.effect==="frightened"&&dragon&&new RegExp("\\b"+dragon+"\\b","i").test(a.name))return "the fear of its chosen foe";
+ if(row.effect==="held"&&k==="Druid:Hivemaster"&&isBug(a))return "webs";
+ return "";
+}
+export function strikeChance(a,b,row){
+ const k=kitKey(b);
+ if(k==="Paladin:Ghosthunter"&&row.effect==="paralyzed"&&a.system.training.creature==="Undead")return [95,"Immune to paralysis by undead"];
+ return k==="Paladin:Inquisitor"&&row.effect==="charm"?[90,"Free mind"]:[0,""];
+}
+/** Bonus to a save against a monster's special attack. */
+export function strikeGuard(a,b,row,category){
+ const k=kitKey(b),l=callingLevel(b);
+ if(k==="Druid:Hivemaster"&&category==="poison"&&isBug(a))return 4;
+ if(k==="Ranger:Mountain Man"&&row.effect==="death")return 2;
+ if(k==="Paladin:Wyrmslayer"&&row.effect==="frightened"&&isDragon(a)&&evil(a))return 4;
+ if(k==="Fighter:Cavalier"&&row.effect==="charm")return 4;
+ return k==="Bard:Jester"&&row.effect==="charm"?l:0;
+}
+/** Levels added to the caster for one spell. */
+export function castingBonus(a,spell){
+ const k=kitKey(a);
+ if(k==="Bard:Loremaster"&&spell.kind==="wizard")return 1;
+ return k==="Druid:Hivemaster"&&/^(?:Summon Insects|Giant Insect|Creeping Doom|Insect Plague)$/.test(spell.name)?3:0;
+}
+/** Riddlemasters learn spells more easily. */
+export const learnChance=(a,n)=>kitKey(a)==="Bard:Riddlemaster"?Math.max(n,Math.min(95,n+10)):n;
+/** Dice in a formula such as "10d6+3". Wood burns one point more for each. */
+export const burning=(b,element,formula)=>element!=="fire"||!fireDice(b)?0:Array.from(String(formula).matchAll(/(\d*)d\d+/gi),m=>Number(m[1]||1)).reduce((n,v)=>n+v,0);
+/** Saves of animals against a ranger's empathy. */
+export const empathyMod=a=>kitKey(a)==="Ranger:Explorer"?2:0;
+/** Percent off the chance that the party loses its way. */
+export const guide=a=>kitKey(a)==="Ranger:Pathfinder"?10:0;
+/** Samurai strength lasts one round. */
+export const mighty=a=>score(a,"strength")<19&&!!kitEffect(a,"Samurai strength");
+/** Spells of a Militant Wizard without a specialty. */
+export const spellLimit=a=>kitKey(a)==="Wizard:Militant Wizard"&&a.system.identity.className.split("/").includes("Mage")?pick(a,"limit"):"";

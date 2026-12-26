@@ -1,3 +1,4 @@
+import {kitKey} from "./kit-rules.mjs";
 import {protectedBy} from "./gear-wards.mjs";
 import {potionActive} from "./potions.mjs";
 import {sightRange} from "./core.mjs";
@@ -40,7 +41,7 @@ export function waterAttack(a,category,projectile,gear,kind,natural){
  if(projectile&&!net&&!bolt)throw Error("Underwater projectile unavailable. Check equipment.");
  if(!projectile&&!natural&&!w.free&&!String(kind).split("/").includes("P"))throw Error("Underwater melee requires piercing damage or Free Action.");
  const strength=a.system.abilities?.strength;
- return {hit:w.penalty?-4:0,vision:w.vision,halfRange:!!bolt,net:net?Math.max(1,(strength?.value??10)+(strength?.temporary??0)):null};
+ return {hit:w.penalty&&kitKey(a)!=="Ranger:Sea Ranger"?-4:0,vision:w.vision,halfRange:!!bolt,net:net?Math.max(1,(strength?.value??10)+(strength?.temporary??0)):null};
 }
 export function sightCheck(w,feet){
  if(!w)return;

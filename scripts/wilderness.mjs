@@ -1,5 +1,6 @@
 import {postCard} from "./chat-cards.mjs";
 import {weatherAt} from "./weather.mjs";
+import {guide} from "./kit-rules.mjs";
 import {score} from "./abilities.mjs";
 import {checkResult,proficiencyView} from "./proficiencies.mjs";
 import {vault,chest,water} from "./loot.mjs";
@@ -79,7 +80,10 @@ export async function wilderness(a,v,food){
    success=checkResult(p.target,die,0).success;
    notes.push("Navigation "+die+" vs "+p.target+(success?" (-20%)":" (failed)"));
   }
-  const chance=lostChance(v,success),die=chance?await roll("1d100"):null;
+  // A Pathfinder in the party finds the way.
+  const help=Math.max(0,...Array.from(game.users??[],u=>u.character?guide(u.character):0));
+  if(help&&!v.road)notes.push("Pathfinder -"+help+"%");
+  const chance=Math.max(0,lostChance(v,success)-help),die=chance?await roll("1d100"):null;
   const lost=die!==null&&die<=chance;
   const b=await chest();
   await b.setFlag(ns,"route",{day:day(),lost});

@@ -1,5 +1,7 @@
 import {postCard,postRoll} from "./chat-cards.mjs";
-import {calling,callingLevel,casterLevel,grantedSpell,priestClass} from "./calling.mjs";
+import {calling,callingLevel,casterLevel,grantedSpell,priestClass,spendUse} from "./calling.mjs";
+import {connectKits,kitPower,kitSelf,chooseVariant,useKit,snapOut,healLater,kitAdjust,kitWounded,kitRound,secondChance,fullEffect,strain,insectForm} from "./kit-powers.mjs";
+import {spellGuard,burning,castingBonus,empathyMod,learnChance,placeOf,checkMod,clearEncounter,kitKey} from "./kit-rules.mjs";
 import {checkKill,planMeteors} from "./ninth-circle.mjs";
 import {wizardSymbols,eighthChoices,prepareEighth,mazeDie,blindGroup,sertenBonus} from "./eighth-circle.mjs";
 import {prepareSeventh,prismRay} from "./seventh-circle.mjs";
@@ -59,7 +61,7 @@ import {shockChance} from "./spells.mjs";
 import {tomeGuard,augment,fortified,shieldAbsorbs,twisted,seenAlignment,planTome,applyTome,pulseTome,afterTome} from "./tome-effects.mjs";
 import {areas,attackLimit,holdPenalty} from "./spells.mjs";
 import {family} from "./core.mjs";
-import {immunityReason,resisted,unaffected} from "./resistance.mjs";
+import {immunityReason,resisted,unaffected,spellLevel} from "./resistance.mjs";
 import {innate,specialist,features} from "./traits.mjs";
 const ns="adnd2e-native";
 const esc=s=>foundry.utils.escapeHTML(String(s));
@@ -68,8 +70,10 @@ const level=a=>a.system.identity.level;
 
 const active=(a,key)=>a.effects.find(e=>e.active&&e.getFlag(ns,"kind")===key);
 const say=(a,text,whisper)=>postCard({speaker:ChatMessage.getSpeaker({actor:a}),content:esc(text),...(whisper?{whisper}: {})});
+// A Wu Jen at full effect: the dice of one spell all show their best.
+let brimming="";
 async function dice(a,formula,label){
- const r=await new Roll(formula).evaluate();
+ const r=await new Roll(formula).evaluate(brimming===a.uuid&&!/d(?:20|100)\b/.test(formula)?{maximize:true}:undefined);
  await postRoll(r,{speaker:ChatMessage.getSpeaker({actor:a}),flavor:esc(label)});
  return r.total;
 }
@@ -81,6 +85,7 @@ function effectTimer(rounds){
  return {duration,start};
 }
 async function grant(a,b,kind,name,changes=[],rounds=0,icon="icons/svg/aura.svg",statuses=[],extra={}){
+ if(await snapOut(b,kind,name))return;
  const current=active(b,kind);
  const {duration,start}=effectTimer(rounds);
  const data={name,img:icon,transfer:false,origin:a.uuid,flags:{[ns]:{kind,spellCast:null,potion:null,...extra}},system:{changes},start,duration,statuses:statuses.filter(id=>CONFIG.statusEffects.some(s=>s.id===id)),...visual(kind)};
@@ -196,7 +201,7 @@ export function registerBleeding(){
   const b=c.parent;
   if(b===game.combat&&isWarrior(c.actor))return rememberAttackRound(b,{round:b.round})?.catch(e=>ui.notifications.warn(e.message));
  });
- Hooks.on("updateCombat",(combat,change,options)=>bleedRound(combat,change,options,grant,markDeath).then(()=>tickInjuries(combat,change,options)).then(()=>environmentRound(combat,change,options,environmentApi())).then(()=>monsterRound(combat,change,options,monsterApi())).catch(e=>ui.notifications.warn(e.message)));
+ Hooks.on("updateCombat",(combat,change,options)=>bleedRound(combat,change,options,grant,markDeath).then(()=>tickInjuries(combat,change,options)).then(()=>environmentRound(combat,change,options,environmentApi())).then(()=>monsterRound(combat,change,options,monsterApi())).then(()=>kitRound(combat,change)).catch(e=>ui.notifications.warn(e.message)));
 }
 export function setSheetHP(a,value){
  requireThat(Number.isSafeInteger(value),"Enter whole HP.");
@@ -220,11 +225,12 @@ export async function adjust(a,b,amount,source=""){
   await reconcileHP(b,hp.value,grant,markDeath);
   if(isDead(b))return say(a,b.name+" - cannot heal the dead");
  }
+ if(await healLater(b,amount,source))return;
  const healing=amount>0||source==="Heal"?healingPlan(b,amount,source):null;
  if(healing?.blocked)return say(a,b.name+" - healing requires one day of rest or Heal.");
  if(healing)amount=healing.amount;
  let absorbed=0;
- for(const sourceName of ["Tenser's Transformation","Vampiric Touch","Emotion","Emotion Control","Aid","Life Draining"]){
+ for(const sourceName of ["Tenser's Transformation","Vampiric Touch","Emotion","Emotion Control","Aid","Life Draining","War chant"]){
   const aid=active(b,sourceName);
   const spent=Math.min(Math.max(0,-amount),aid?.getFlag(ns,"temporary")||0);
   if(spent){
@@ -235,6 +241,8 @@ export async function adjust(a,b,amount,source=""){
   }
  }
  if(amount<0&&active(b,"Tenser's Transformation"))amount*=2;
+ amount=await kitAdjust(b,amount,source);
+ if(amount===null)return;
  const delta=amount>0?Math.max(0,Math.min(hp.max-hp.value,amount)):amount;
  const previous=hp.value;
  const patch={...healing?.patch,"system.resources.hitPoints.value":previous+delta};
@@ -272,7 +280,7 @@ export async function adjust(a,b,amount,source=""){
  if(delta<0)recordDamage(a,b,previous,b.system.resources.hitPoints.value);
  if(delta)await reconcileHP(b,previous,grant,markDeath,game.combat,game.combat?.round,healing?.full);
  if(healing?.full)await say(b,"Heal - shock cleared. Lost spells remain unprepared.");
- if(delta<0||absorbed){await interrupt(b);await disrupt(b);await breakFocus(b,"Concentration broken by damage");await remove(b,"sleep");for(const trance of ["Hypnotic Pattern","Rainbow Pattern","Enthrall","Leomund's Lamentable Belaborment","Belaborment - lament"])if(active(b,trance))await clear(b,trance)}
+ if(delta<0||absorbed){await interrupt(b);await disrupt(b);await breakFocus(b,"Concentration broken by damage");await remove(b,"sleep");for(const trance of ["Hypnotic Pattern","Rainbow Pattern","Enthrall","Leomund's Lamentable Belaborment","Belaborment - lament"])if(active(b,trance))await clear(b,trance);if(delta<0)await kitWounded(b)}
  await say(a,b.name+" · HP "+(delta>=0?"+":"")+delta);
 }
 const cures={"Cure Light Wounds":"1d8","Cure Serious Wounds":"2d8+1","Cure Critical Wounds":"3d8+3","Heal":null};
@@ -324,11 +332,11 @@ export function playView(a,projectile=!!plan(findMember(a))?.x?.projectile){
  const kit=calling(a),weekly=kit.without.includes("cure")?0:Math.max(0,Math.ceil(classLevel(a,"Paladin")/5)-t.weekly);
  const schedule=attackSchedule(a,projectile);
  const race=family(a.system.identity.race);
- return {chargeMV:movement(a,"Charge"),withdrawMV:movement(a,"Withdraw"),fleeMV:movement(a,"Flee"),life:lifeView(a),...defenseView(a),temporary:["Aid","Vampiric Touch"].reduce((n,k)=>n+(active(a,k)?.getFlag(ns,"temporary")||0),0),weekly,...schedule,combat:game.combat?.started,gm:game.user.isGM,
+ return {chargeMV:movement(a,"Charge"),withdrawMV:movement(a,"Withdraw"),fleeMV:movement(a,"Flee"),life:lifeView(a),...defenseView(a),temporary:["Aid","Vampiric Touch","War chant"].reduce((n,k)=>n+(active(a,k)?.getFlag(ns,"temporary")||0),0),weekly,...schedule,combat:game.combat?.started,gm:game.user.isGM,
   form:active(a,"shape")?.name,paladin:has(a,"Paladin"),quiet:["Elf","Halfling"].includes(race),
   canShape:has(a,"Druid")&&(classLevel(a,"Druid")>=7||!!kit.shape),cures:has(a,"Paladin")&&!kit.without.includes("cure"),seeMagic:!!active(a,"Detect Magic"),psion:has(a,"Psionicist"),
   countersong:!!active(a,"Countersong"),diseased:!!affected(a,"disease").length,
-  sleeping:!!affected(a,"sleep").length,shapeOptions:game.actors.filter(b=>b.type==="npc"&&b.testUserPermission(game.user,"OBSERVER")&&["Bird","Mammal","Reptile"].includes(b.system.training.creature)).map(b=>({id:b.id,name:b.name,group:b.system.training.creature}))};
+  sleeping:!!affected(a,"sleep").length,shapeOptions:game.actors.filter(b=>b.type==="npc"&&b.testUserPermission(game.user,"OBSERVER")&&(["Bird","Mammal","Reptile"].includes(b.system.training.creature)||insectForm(a,b))).map(b=>({id:b.id,name:b.name,group:insectForm(a,b)?"Giant insect":b.system.training.creature}))};
 }
 export function conditionAction(a,opts){
  requireThat(game.user.isGM,"GM only.");
@@ -360,7 +368,7 @@ export async function actionLocal(a,cmd,arg,root,saving){
   return tracked(a,[],"Apply damage",()=>deal(a,a,amount,get("damageType"),adjust));
  }
  if(cmd==="learnCheck"){
-  const chance=intelligence(stat(a,"intelligence")).learn+(specialist(a)?Number(get("schoolBonus")):0);
+  const chance=learnChance(a,intelligence(stat(a,"intelligence")).learn)+(specialist(a)?Number(get("schoolBonus")):0);
   const target=Math.max(0,Math.min(100,chance));
   const result=await dice(a,"1d100","Learn spell ≤ "+target);
   return say(a,result<=target?"Can learn · add to spellbook":"Failed to learn");
@@ -375,15 +383,17 @@ export async function actionLocal(a,cmd,arg,root,saving){
  }
  if(cmd==="shape"){
   const animal=game.actors.get(get("form"));
-  const type=animal?.system.training.creature;
+  const type=insectForm(a,animal)?"insect":animal?.system.training.creature;
   requireThat(data.canShape&&data.shapeOptions.some(s=>s.id===animal?.id),"Choose a visible animal NPC with species Bird, Mammal or Reptile.");
-  const kit=calling(a),rank=classLevel(a,"Druid"),full=rank>=7,times=full||kit.shape!==3?kit.shape===1?2:1:0;
+  const insect=insectForm(a,animal),kit=calling(a),rank=classLevel(a,"Druid"),full=rank>=7,times=full||kit.shape!==3?kit.shape===1?2:1:0;
   // Totem changes come on top of the usual forms and never heal.
   const totem=t.used.filter(k=>k===type).length>=times;
   if(totem)requireThat(kit.shape===3&&t.used.filter(k=>k==="totem").length<=Math.floor(rank/3),"This form type has already been used today.");
+  if(insect)requireThat(!totem,"Giant insect shape has already been used today.");
   if(kit.shape===1&&!full)requireThat((animal.system.training.hd||0)<=rank/2,"Before level 7 the form may have Hit Dice up to half your level.");
   const hp=a.system.resources.hitPoints;
   requireThat(hp.max>0,"Set maximum HP first.");
+  await strain(a);
   const percent=kit.shape===1||totem?0:await dice(a,"1d6 * 10","Shapechange · % of missing HP");
   const heal=Math.floor(Math.max(0,hp.max-hp.value)*percent/100);
   const changes=[add("training.transformed",true,"override"),add("combat.armorClass",animal.system.combat.armorClass,"override"),add("resources.movement",animal.system.resources.movement,"override"),override("token.texture.src",animal.prototypeToken.texture.src||animal.img),override("token.name",animal.name),add("training.formAttacks",animal.system.training.formAttacks,"override"),add("training.formDamage",animal.system.training.formDamage,"override")];
@@ -401,7 +411,9 @@ export async function actionLocal(a,cmd,arg,root,saving){
   return grant(a,a,"disease","Disease",[],0,"icons/svg/biohazard.svg");
  }
  if(cmd==="encounter"&&game.user.isGM)return a.update({"system.training.song":""});
- if(cmd==="week"&&game.user.isGM)return a.update({"system.training.weekly":0});
+ if(cmd==="week"&&game.user.isGM)return a.update({"system.training.weekly":0,"system.training.usedLong":[]});
+ if(cmd==="kitWeek"&&game.user.isGM)return a.update({"system.training.usedLong":[]});
+ if(cmd==="kitEncounter"&&game.user.isGM)return a.update(clearEncounter(a));
  if(cmd==="recover"){
   const hrs=Number(get("hours")),rate=Number(get("rate"));
   requireThat(isPsionic(a)&&Number.isInteger(hrs)&&hrs>0&&[3,6,12].includes(rate),"Select recovery rate and hours.");
@@ -411,7 +423,7 @@ export async function actionLocal(a,cmd,arg,root,saving){
   return say(a,"Recovered "+recovered+" PSP");
  }
  if(cmd==="tracking"&&has(a,"Ranger")){
-  const n=stat(a,"wisdom")+Math.floor(classLevel(a,"Ranger")/3)+Number(get("terrain"));
+  const n=stat(a,"wisdom")+Math.floor(classLevel(a,"Ranger")/3)+checkMod(a,"skill","Tracking")+Number(get("terrain"));
   const r=await dice(a,"1d20","Tracking ≤ "+n);
   return say(a,r<=n&&r!==20?"Trail found":"Trail lost");
  }
@@ -436,8 +448,13 @@ export async function actionLocal(a,cmd,arg,root,saving){
 const running=new Set();
 let lookup,save,saveStats,trimSpells;
 export const illnessSave=(a,key,mod)=>saveStats(a,key,mod);
-export function connect(getPrepared,saving,stats,trim){trimSpells=trim;lookup=getPrepared;save=saving;saveStats=stats;connectSpellEffects(saving);connectWards(saving);connectPsionics({grant,adjust,say,dice,save:saving,stats,kill:slay})}
+export function connect(getPrepared,saving,stats,trim){trimSpells=trim;lookup=getPrepared;save=saving;saveStats=stats;connectSpellEffects(saving);connectWards(saving);connectKits({grant,say,dice,save:saving,adjust,interrupt,isDead,shock:shockChance,kill:slay,include:includeActor});connectPsionics({grant,adjust,say,dice,save:saving,stats,kill:slay})}
 function identify(a,x){
+ if(x.kit){
+  const power=kitPower(a,x.kit);
+  requireThat(power&&!x.id&&!x.innate,"This power is not available now.");
+  return {name:power.name,kit:power};
+ }
  if(x.scroll)return scrollSpell(a,x);
  if(x.name==="First Aid"&&!x.id&&!x.innate)return {name:x.name};
  if(x.name==="Other"&&!x.id&&!x.innate)return {name:"Other"};
@@ -454,13 +471,13 @@ function identify(a,x){
  if(x.grant){
   const spell=grantedSpell(a,x);
   requireThat(spell&&!x.scroll&&!x.counter&&!x.innate,"Granted power unavailable.");
-  requireThat(spell.left>0,"Daily use already spent.");
-  return {...spell,rank:callingLevel(a)};
+  requireThat(spell.left>0,"This power is already spent.");
+  return {...spell,rank:callingLevel(a)+castingBonus(a,spell)};
  }
  if(x.id){
   const spell=lookup(a,x.id);
   requireThat(spell,"Spell is not memorized or preparation is still open.");
-  return {...spell,cost:"spell",rank:sourceSpell(a,spell.kind)};
+  return {...spell,cost:"spell",rank:sourceSpell(a,spell.kind)+castingBonus(a,spell)};
  }
  if(x.innate){
   requireThat(innate(a).includes(x.name),"Innate power unavailable.");
@@ -484,6 +501,7 @@ export async function dispatch(a,x,area=false,attackTarget=null){
   return postCard({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:canvas.scene.id},content:esc("Roll declared attack - "+a.name),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...request,targets:tokens.map(t=>t.id)}}}});
  }
  const action=identify(a,x);
+ if(action.kit)return dispatchKit(a,x,action);
  if(x.scroll){
   const reason=readingBlock(a)||castingBlock(a,{components:"V"},action.name);
   requireThat(!reason,reason);
@@ -535,6 +553,17 @@ export async function dispatch(a,x,area=false,attackTarget=null){
  }
  return route(a,x,tokens,action.name,game.user.id,resolve,warriorText);
 }
+// Kit powers need no declaration. The GM client runs them, so that Undo knows about them.
+async function dispatchKit(a,x,{name,kit}){
+ requireThat(kit.free||!blocked(a),"Unable to act. Check recovery in Combat and active conditions.");
+ x=await chooseVariant(a,x);
+ if(!x)return;
+ const tokens=kitSelf(kit)?[]:Array.from(game.user.targets);
+ requireThat(tokens.every(t=>t.actor),"Select tokens with actors.");
+ if(game.user!==game.users.activeGM&&game.users.activeGM&&canvas.scene)return postCard({speaker:{...ChatMessage.getSpeaker({actor:a}),scene:canvas.scene.id},content:esc(a.name+" · "+name+(tokens.length?" → "+tokens.map(t=>t.name).join(", "):"")),whisper:[game.users.activeGM.id,game.user.id],flags:{[ns]:{play:{...x,targets:tokens.map(t=>t.id)}}}});
+ requireThat(!kit.remote&&tokens.every(t=>t.actor.isOwner)||game.user===game.users.activeGM,"An active GM and scene are required.");
+ return tracked(a,tokens,name,()=>resolve(a,x,tokens,game.user.id));
+}
 Hooks.on("createChatMessage",async (msg,options,userId)=>{
  if(game.user!==game.users.activeGM||msg.author?.id!==userId)return;
  const x=msg.getFlag(ns,"play");
@@ -545,7 +574,8 @@ Hooks.on("createChatMessage",async (msg,options,userId)=>{
  const targets=[...new Set(x.targets)].map(id=>scene.tokens.get(id));
  if(targets.some(t=>!t?.actor||t.hidden))return;
  try{
-  const {name,turn}=identify(a,x);
+  const {name,turn,kit}=identify(a,x);
+  if(kit)return void await tracked(a,targets,name,()=>resolve(a,x,targets.map(t=>t.object??t),msg.author.id));
   if(x.id&&x.innate)throw Error("Invalid spell source.");
   if(self.includes(name)&&targets.length)throw Error("This spell targets its caster.");
   if(name==="Holy water"||name==="First Aid"||name==="Other"||name==="Attack"||x.id&&!(name==="Dispel Magic"&&targets.length>1)&&(summonKind(name)||fixed.has(name)||ruleFor(x.id))&&!["Know Alignment","Detect Magic"].includes(name)){
@@ -562,7 +592,8 @@ export async function resolve(a,x,tokens,author=game.user.id){
  running.add(a.uuid);
  try{
  const action=identify(a,x),{name,rank,cost}=action,t=a.system.training;
- requireThat(!blocked(a),"Unable to act.");
+ requireThat(action.kit?.free||!blocked(a),"Unable to act.");
+ if(action.kit)return await useKit(a,x,tokens,{schedule:playView(a),skills:features(a).skills,shock:shockChance(stat(a,"constitution")),author});
  if(name!=="Other")requireThat(!a.effects.some(e=>e.active&&injuryFlag(e)?.noAttack),"Critical injury prevents combat actions.");
  if(name==="First Aid")return await firstAid(a,tokens,grant);
  if(name==="Other"&&x.psi)return await resolvePower(a,x.psi,tokens);
@@ -771,7 +802,8 @@ export async function resolve(a,x,tokens,author=game.user.id){
   if(await twisted(a,action,x.id,{dice,say}))return;
   await startCast(a,action,req.focus);
   watchSpell(a,action,targets);
- }else if(cost)await a.update({"system.training.used":[...t.used,cost]});
+ }else if(cost)await a.update(spendUse(a,cost));
+ if(cost==="spell"&&await fullEffect(a,action,spellLevel(action)))brimming=a.uuid;
  if(extension)return say(a,name+" - "+await extension(spellWorked),[...new Set([game.user.id,author].filter(Boolean))]);
  if(action.study)return resolveStudy(a,action.study,author,spellWorked);
  if(x.innate)await startCast(a,action,false);
@@ -805,7 +837,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   return await say(a,name+" · "+b.name+" · "+result,[...new Set([author,game.user.id])]);
  }
  if(name==="Animal empathy"){
-  const ok=await save(b,"rod",-Math.ceil(rank/3),true);
+  const ok=await save(b,"rod",-Math.ceil(rank/3)+empathyMod(a),true);
   if(ok===false)await grant(a,b,"empathy","Animal empathy · reaction improved", [add("training.reaction",1)]);
   return;
  }
@@ -940,7 +972,7 @@ export async function resolve(a,x,tokens,author=game.user.id){
   await effect(a,v,action,x,perTarget,area,Math.floor(missiles/targets.length)+(i<missiles%targets.length?1:0),requests);
  }
  }finally{await publishSaves(a,name,requests)}
- }finally{running.delete(a.uuid)}
+ }finally{running.delete(a.uuid);if(brimming===a.uuid)brimming=""}
 }
 
 async function effect(a,b,action,x,custom,area,missiles,requests){
@@ -971,6 +1003,8 @@ async function effect(a,b,action,x,custom,area,missiles,requests){
   missiles=real;
   await magicImpact(b,real);
  }else if(area!=null||custom?.mode==="damage")await magicImpact(b,1);
+ if(area!=null)area+=burning(b,areas[name].element,areas[name].roll(rank));
+ else if(custom?.mode==="damage"&&custom.rolled!=null&&burning(b,custom.damageType,custom.value))custom={...custom,rolled:custom.rolled+burning(b,custom.damageType,custom.value)};
  const ward=area!=null?fireWard(b,areas[name].element,area,areas[name].roll(rank)):null;
  if(ward)area=ward.damage;
  const schoolMod=school&&action.kind==="wizard"?Number(specialist(b)===school)-Number(specialist(a)===school):0;
@@ -978,7 +1012,7 @@ async function effect(a,b,action,x,custom,area,missiles,requests){
  const lightning=element==="lightning"&&fourthEffect(b,"Protection From Lightning");
  const fireSave=element==="fire"?fireBonus(b):lightning&&!lightning.getFlag(ns,"lightningPool")?4:0;
  const shield=fourthEffect(b,"Fire Shield")?.getFlag(ns,"resist");
- const guard=sertenBonus(b,action)+tomeGuard(b,action,element)+(shield&&shield===element?2:0)+(fireSave?Math.max(fireSave,warded(b,element)?3:0,ward?.bonus??0):(warded(b,element)?3:0)+(ward?.bonus??0))+(school==="Illusionist"?wisdom(stat(b,"wisdom")).mind:0)+(a.system.identity.alignment.endsWith("E")?b.system.training.protection:0)+Number(shielded(b,x.rear));
+ const guard=sertenBonus(b,action)+tomeGuard(b,action,element)+(shield&&shield===element?2:0)+(fireSave?Math.max(fireSave,warded(b,element)?3:0,ward?.bonus??0):(warded(b,element)?3:0)+(ward?.bonus??0))+(school==="Illusionist"?wisdom(stat(b,"wisdom")).mind:0)+(a.system.identity.alignment.endsWith("E")?b.system.training.protection:0)+Number(shielded(b,x.rear))+spellGuard(a,b,action,element);
  if(custom?.first){
   custom={...custom};
   if(["Command","Spook"].includes(name)&&undead(b))return say(b,name+" - undead are unaffected.");
@@ -1132,7 +1166,13 @@ export function trapHit(a,damage,type){
  return tracked(a,[],"Trap",()=>deal(a,a,damage,type,adjust));
 }
 export function registerPlayerSaves(){registerSaves(applyPlayerSave)}
+const fatal=/^(?:Finger of Death|Disintegrate|Phantasmal Killer|Wail of the Banshee|Cloudkill|Slay Living)$/;
+function lethal(b,name,row){
+ const hp=b.system.resources.hitPoints.value;
+ return hp>0&&(!!row.injury?.dead||row.monsterStrike?.effect==="death"||row.custom?.ray===4||fatal.test(name)||Number(row.damage)>=hp);
+}
 export async function applyPlayerSave(a,b,name,row,ok){
+ if(ok===false&&await secondChance(b,row,lethal(b,name,row)))ok=true;
  if(row.cloudStep){
   const e=b.effects.find(v=>v.getFlag(ns,"spellCast")?.id===row.cast?.id&&v.getFlag(ns,"cloudPending")===row.cloudStep);
   if(!e)return;

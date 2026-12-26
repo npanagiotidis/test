@@ -122,3 +122,7 @@ for(const [name,kind,price,weight] of [
 
 // Optional equipment wear house rule. One unit pays for one proficiency attempt.
 add("Repair supplies","equipment",10,0.25,{kind:"repair-supplies",quantity:1});
+// Weapons as proficiencies name them.
+export const baseName=name=>name?.replace(/ \((one hand|two hands)\)$/,"");
+export const weaponNames=[...new Set(catalog.filter(i=>i.type==="weapon").map(i=>baseName(i.name))),"Lasso"].sort();
+export const weaponKey=item=>baseName(item?.system.proficiency||item?.name?.replace(/\s*\+\d+$/,"").trim());

@@ -119,7 +119,7 @@ await assert.rejects(play.resolve(ilmater,{id,grant},[{actor:friend}]),/already 
 await assert.rejects(play.resolve(friend,{id,grant},[{actor:ilmater}]),/unavailable/);
 await assert.rejects(play.resolve(ilmater,{id:"priest.7.holy-word",grant},[{actor:friend}]),/unavailable/);
 // More uses with level, a ceiling, and powers at will.
-const quizzer=l=>grants(make("Paladin",l,{kit:"Paladin:Inquisitor"}))[0]?.max;
+const quizzer=l=>grants(make("Paladin",l,{kit:"Paladin:Inquisitor"})).find(g=>g.spells[0].name==="Dispel Magic")?.max;
 assert.deepEqual([1,3,6,20].map(quizzer),[undefined,1,2,6]);
 assert.equal(grants(make("Cleric",7,{faith:"Tyr"})).find(g=>g.spells[0].name==="Detect Lie").cost,null);
 
@@ -131,9 +131,9 @@ assert.deepEqual(slots("Paladin","Paladin:Envoy"),[2,base("Paladin")[1]]);
 assert.deepEqual(proficiencyView(make("Mage",1,{kit:"Wizard:Witch"})).choices,[]);
 assert.ok(proficiencyView(make("Mage",1,{kit:"Wizard:Amazon"})).choices.includes("Long bow"));
 const gladiator=make("Fighter",1,{kit:"Fighter:Gladiator"});
-gladiator.system.proficiencies=purchase(gladiator,"train","Long sword");
+gladiator.system.proficiencies=purchase(gladiator,"train","Short sword");
 const spent=proficiencyView(gladiator).wpUsed;
-gladiator.system.proficiencies=purchase(gladiator,"specialize","Long sword");
+gladiator.system.proficiencies=purchase(gladiator,"specialize","Short sword");
 assert.equal(proficiencyView(gladiator).wpUsed,spent);
 const justifier=make("Ranger",7,{kit:"Ranger:Justifier"});
 justifier.system.proficiencies=purchase(justifier,"train","Long sword");

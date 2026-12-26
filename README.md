@@ -1,8 +1,23 @@
-# AD&D 2e Native 1.20.1
+# AD&D 2e Native 1.21.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Kits with working benefits in 1.21.0
+
+The special benefits and hindrances of the kits now work in play. Before, many of them were only notes.
+
+- **Buttons.** The powers of a kit have their own buttons on the Abilities page and icons on the icon bar, with their uses per round, encounter, day, week or month: a berserker's rage, a samurai's surge of strength, a Skald's war chant, a Blade's spins, a Jester's taunt, a Witch's weekly gifts and many more. Target the creatures first where the hint says so. The GM's client rolls the saves and applies the result, and Undo takes it back.
+- **By themselves.** Bonuses against giants, dragons or a hated faith, called shots and two weapons of a Blade, Fool's luck, fearless Cavaliers, an Inquisitor's resistance to illusions and possession, fire against a Greenwood Ranger, spell and save bonuses, surprise, initiative, thief skills, first blows and last stands count without a button. The chat names each bonus to an attack.
+- **Choices.** Some kits ask for one choice on the Abilities page, such as the tribal power of a Savage, the chosen dragon of a Wyrmslayer or the weekly gift of a Mystic. After that only the GM can change it.
+- **Where you are.** Kits that depend on the place have a list, such as Wilderness or City for a Scout. The first line counts until you change it: a Buccaneer has no ropes, a Sea Ranger tracks on land, a Gypsy-Bard climbs cliffs.
+- **Weeks and months** pass with the game time. The GM also has "New week" and "New encounter" buttons for the kit.
+- **Reactions.** The NPC reaction roll asks who is met when the kit cares.
+- **Corrected against the handbooks.** Bard kits other than the True Bard trade away inspiration, countersong and bard lore for their own talents, so those buttons are gone for them. Gladiators and Myrmidons specialize for free only in the weapons their kit names: one with another weapon now pays the usual slots, and the GM can correct it on the Proficiencies page. Ghosthunters, Inquisitors, Explorers, Guardians, Gypsy-Bards, Riddlemasters, Fighting-Monks and Militant Wizards received the powers, weapons or limits that were missing.
+- Duties, gifts of land or followers and other matters of the story stay with the GM as short notes. Unarmed fighting styles are not included.
+
+Characters without a kit work as before.
 
 ### Faster repairs in 1.20.1
 
@@ -508,4 +523,4 @@ Cast uses a built-in resolver. Resolve with GM opens a choice of narrative, HP a
 Sleep uses selected targets, a shared 2d4 budget and the lowest HD first. Magic Missile distributes shots evenly in selection order. Fireball and Lightning Bolt use the selected victims. The GM chooses valid targets and areas. Buffs like Bless apply to selected allies only. Refer to the book for spell-specific exceptions, concentration and ongoing saves. Expiry uses Foundry combat rounds or world time with a minute per round outside combat. Remove untimed effects manually.
 
 ## Scope
-PHB core races, classes, specialists, multiclass combinations, DMG level limit guidance, selected PHBR05/06/08/09 profiles, character kits and Faerûnian specialty priests. Subraces inherit parts of the parent class lists and skills. Weekly kit powers, rare immunities, high-level advancement, class obligations, followers and setting-specific rules remain partial or GM-managed. Effect markers are not autonomous NPC behavior. Creature templates, published item packs and full spell-by-spell automation are not included.
+PHB core races, classes, specialists, multiclass combinations, DMG level limit guidance, selected PHBR05/06/08/09 profiles, character kits and Faerûnian specialty priests. Subraces inherit parts of the parent class lists and skills. Story duties of kits, rare immunities, high-level advancement, class obligations, followers and setting-specific rules remain partial or GM-managed. Effect markers are not autonomous NPC behavior. Creature templates, published item packs and full spell-by-spell automation are not included.

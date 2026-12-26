@@ -1,6 +1,7 @@
 import {paths,prime} from "./careers.mjs";
 import {minimumXP} from "./advancement.mjs";
 import {classGroup} from "./core.mjs";
+import {callingOf} from "./calling.mjs";
 
 const esc=v=>foundry.utils.escapeHTML(String(v));
 const totalKey="system.identity.experience";
@@ -20,7 +21,7 @@ export function xpPlan(a,amount,{final=false,override=false,only=""}={}){
  let net=amount;
  for(const p of receiving){
   const needs=prime(p.name);
-  const bonus=!final&&needs.length&&needs.every(k=>a.system.abilities?.[k]?.value>=16)?Math.floor(each/10):0;
+  const bonus=!final&&callingOf(a,p.name).key!=="Wizard:Witch"&&needs.length&&needs.every(k=>a.system.abilities?.[k]?.value>=16)?Math.floor(each/10):0;
   const next=classGroup(p.name)&&minimumXP(p.name,p.level+2,id);
   // A Grand Druid resets XP at succession. Do not compare across the reset.
   const ceiling=!override&&!(p.name==="Druid"&&p.level===15)&&next&&next>minimumXP(p.name,p.level+1,id)?next-1:Infinity;
