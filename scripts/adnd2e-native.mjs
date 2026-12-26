@@ -1,5 +1,7 @@
 import {registerStation} from "./station.mjs";
 import {registerChatCards} from "./chat-cards.mjs";
+import {registerSpellFx} from "./spell-fx.mjs";
+import {registerSpellTemplates} from "./spell-template.mjs";
 import {registerAbilityBar} from "./ability-bar.mjs";
 import {registerSpellShortcuts} from "./spell-shortcuts.mjs";
 import {registerShortcuts} from "./attack-shortcuts.mjs";
@@ -308,6 +310,8 @@ Hooks.once("init", () => {
   registerChatCards();
   registerShortcuts(dispatch);
   registerSpellShortcuts();
+  registerSpellTemplates();
+  registerSpellFx();
   registerAbilityBar();
   registerCompanions();
   registerTurning();

@@ -1,0 +1,23 @@
+/* Panel of the area template. The caster sees who is caught and casts from here. */
+#adnd2e-aim{
+ position:fixed;z-index:95;right:12px;top:12px;width:min(300px,calc(100vw - 24px));
+ display:grid;gap:6px;padding:0 14px 12px;border:1px solid #c9a45c;border-radius:14px;overflow:hidden;
+ background:#fbf4e2;color:#2a1a16;font:14px/1.35 "Segoe UI",system-ui,sans-serif;box-shadow:0 6px 26px #0009;
+
+ header{margin:0 -14px;padding:7px 14px;background:#3b221d;color:#fff3d8;font:bold 18px Georgia,serif}
+ p{margin:0}
+ .aim-size{color:#6a5138;font-size:13px}
+ .aim-hint{font-weight:650;color:#7a1a2b}
+ &.aim-far .aim-size{color:#a01c1c;font-weight:700}
+ .aim-list{display:flex;flex-wrap:wrap;gap:5px;max-height:36vh;overflow:auto}
+ button{width:auto;min-height:30px;height:auto;margin:0;padding:4px 12px;border:1px solid #c9a45c;border-radius:10px;background:#fffaf0;color:#2a1a16;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer;box-shadow:none}
+ .aim-list button{border-width:2px;border-color:#d9772c}
+ .aim-list button.friend{border-color:#2b86bd}
+ .aim-list button[aria-pressed=false]{opacity:.6;border-style:dashed}
+ footer{display:flex;gap:8px;margin-top:2px}
+ footer button[data-aim=cast]{flex:1;min-height:38px;border-color:#57192e;background:#7a1a2b;color:#fff3d8;font-size:16px}
+ button:hover:not(:disabled){filter:brightness(1.06)}
+ button:focus-visible{outline:2px solid #7a1a2b;outline-offset:2px}
+ button:disabled{opacity:.45;cursor:default}
+ [hidden]{display:none}
+}

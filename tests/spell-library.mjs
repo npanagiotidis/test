@@ -47,7 +47,7 @@ assert.deepEqual(optionsFor(view,fire.id),[]);
 view.rested=true;assert.equal(optionsFor(view,fire.id)[0].cmd,"memorize");
 l.full=true;assert.deepEqual(optionsFor(view,fire.id),[]);
 view.open=false;l.prepared=[{...fire,area:true}];
-assert.deepEqual(optionsFor(view,fire.id).map(a=>a.cmd),["cast","area"]);
+assert.deepEqual(optionsFor(view,fire.id).map(a=>a.cmd),["cast"]);
 l.prepared=[{id:"ranger.1.animal-friendship"}];
 assert.equal(optionsFor(view,"priest.1.animal-friendship")[0].id,l.prepared[0].id);
 console.log("Spell compendium verified");

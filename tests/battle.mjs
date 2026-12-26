@@ -386,7 +386,7 @@ const {repeatAttack,changeTarget,canRedirect,spellPicker}=await import("../scrip
 const {gear,castingTime}=await import("../scripts/declarations.mjs");
 const {dispatch}=await import("../scripts/play.mjs");
 const known=[{id:"wizard.1.magic-missile",name:"Magic Missile",qty:2,level:1},{id:"wizard.3.fireball",name:"Fireball",qty:1,area:true,level:3},{id:"wizard.3.dispel-magic",name:"Dispel Magic",qty:1,counter:true,level:3}];
-assert.match(spellPicker(known,null,3),/Area \+3/);
+assert.match(spellPicker(known,null,3),/Cast \+3/);
 assert.doesNotMatch(spellPicker(known,null,3),/Magic Missile/);
 assert.match(spellPicker(known,known[2].id,3),/Counterspell/);
 assert.equal(castingTime("priest.3.dispel-magic","Dispel Magic"),6);
@@ -401,11 +401,11 @@ assert.match(spellPicker([{id:"priest.2.aid",name:"Aid",qty:1,level:2}]),/Cast \
  const shout={id:"wizard.4.shout",name:"Shout",qty:1,level:4,area:true};
  const storm={id:"priest.7.fire-storm",name:"Fire Storm",qty:1,level:7,area:true};
  assert.equal(castingTime(shout.id,shout.name),1);
- assert.match(spellPicker([shout]),/Cast \+1.*Area \+1/);
+ assert.match(spellPicker([shout]),/Cast \+1/);
  assert.equal((await prepare(actor,{id:shout.id,quickCast:s.key},shout.name)).time,1);
  assert.equal(castingTime(storm.id,storm.name),undefined);
  assert.match(spellPicker([storm]),/1 round/);
- assert.doesNotMatch(spellPicker([storm]),/data-battle-cmd="quick"|Area \+/);
+ assert.doesNotMatch(spellPicker([storm]),/data-battle-cmd="quick"/);
  await assert.rejects(prepare(actor,{id:storm.id,quickCast:s.key},storm.name),/Casting time/);
  const dialog=foundry.applications.api.DialogV2;
  try{

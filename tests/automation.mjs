@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-const {compileRule,contains,stunDice,areaTargets,configureRule,ruleFor}=await import("../scripts/automation.mjs");
+const {compileRule,contains,stunDice,areaTargets,areaPlan,areaShapes,connectAim,rangeFeet,configureRule,ruleFor}=await import("../scripts/automation.mjs");
 const raw={mode:"damage",value:"@leveld6",shared:true,save:"half",category:"spell",mod:-1,cap:5,time:2,unit:10,base:2,per:1};
 const rule=compileRule(raw,8);
 assert.equal(rule.value,"5d6");assert.equal(rule.rounds,70);
@@ -20,13 +20,39 @@ globalThis.game={user:{isGM:false,targets:[aim]},settings:{get:()=>data,set:(_,k
 globalThis.canvas={ready:true,scene:{grid:{size:100,distance:5,units:"ft"}},tokens:{controlled:[source],placeables,get:id=>placeables.find(t=>t.id===id)}};
 globalThis.foundry={utils:{escapeHTML:String},applications:{api:{DialogV2:{prompt:opts=>prompt(opts)}}}};
 const area=()=>areaTargets(source.actor,"Fireball",5);
-prompt=opts=>{
- assert.equal(opts.content.match(/name="victim"/g).length,3);
- return opts.ok.callback(null,{form:{querySelectorAll:()=>[{value:1}]}});
+let place=()=>null;connectAim(plan=>place(plan));
+const {caught,outline,templateData}=await import("../scripts/spell-template.mjs");
+place=plan=>{
+ assert.deepEqual(plan.start,aim.center);
+ assert.deepEqual(caught(plan,plan.start),[aim,source,ally]);
+ assert.deepEqual(caught(plan,point(501,0)),[other,ally]);
+ return {targets:[aim],template:templateData(plan,plan.start,[aim])};
 };
-assert.deepEqual(await area(),[aim]);assert.deepEqual(game.user.targets,[aim]);
-prompt=()=>null;assert.equal(await area(),null);
-game.user.targets=[];await assert.rejects(area(),/Target one/);
+const placed=await area();
+assert.deepEqual(placed.targets,[aim]);assert.deepEqual(game.user.targets,[aim]);
+assert.deepEqual(placed.template,{shape:"circle",length:400,width:100,x:100,y:0,angle:0,mx:100,my:0});
+place=()=>null;assert.equal(await area(),null);
+place=()=>({targets:[],template:null});await assert.rejects(area(),/Check targets/);
+// Without a target the caster starts from the mouse. The caster is never caught by an own cone or aura.
+game.user.targets=[];assert.equal(areaPlan(source.actor,"Fireball",5).start,null);
+assert.ok(!caught(areaPlan(source.actor,"Burning Hands",5),point(50,0)).includes(source));
+assert.ok(!caught(areaPlan(source.actor,"Holy Word",5),source.center).includes(source));
+assert.equal(areaPlan(source.actor,"Hold Person",5).most,4);
+// A large creature is caught as soon as the area reaches one of its squares.
+const giant={...token("giant",0),center:point(700,0),w:400,h:400,document:{width:4,height:4}};
+placeables.push(giant);
+assert.ok(caught(areaPlan(source.actor,"Fireball",5),point(200,0)).includes(giant));
+assert.ok(!caught(areaPlan(source.actor,"Fireball",5),point(100,0)).includes(giant));
+placeables.pop();
+canvas.scene.grid.units="mi";assert.throws(()=>areaPlan(source.actor,"Fireball",5),/ft, m or yd/);canvas.scene.grid.units="ft";
+// The shape on the map is the shape that counts.
+for(const [shape,length,width] of [["circle",30,0],["square",30,0],["cone",30,10],["line",30,10],["wedge",20,20],["spray",70,15],["fan",10,0]]){
+ const o=point(3,4),angle=0.7,aim=point(o.x+Math.cos(angle),o.y+Math.sin(angle)),pts=outline(shape,o,angle,length,width);
+ const middle=point(pts.reduce((s,p)=>s+p.x,0)/pts.length,pts.reduce((s,p)=>s+p.y,0)/pts.length);
+ const to=(p,k)=>point(middle.x+(p.x-middle.x)*k,middle.y+(p.y-middle.y)*k);
+ for(const p of pts){assert.ok(contains(shape,o,aim,to(p,0.98),length,width),shape);assert.ok(!contains(shape,o,aim,to(p,1.02),length,width),shape)}
+}
+assert.deepEqual(["10 yards + 10 yards/level","60 yards","5 yards/level","10 feet","0","Touch","1 mile/level",undefined].map(t=>rangeFeet(t,5)),[180,180,75,10,null,null,null,null]);
 const entry={name:"Test",id:"wizard.2.test"};
 await assert.rejects(configureRule(entry,8),/GM only/);
 game.user.isGM=true;prompt=()=>({...raw});await configureRule(entry,8);

@@ -13,6 +13,7 @@ import {tracked} from "./history.mjs";
 import {publishSaves} from "./area-saves.mjs";
 import {afflict,conditions,immune} from "./conditions.mjs";
 import {contains} from "./automation.mjs";
+import {playSpell,spellFx,sourceOf} from "./spell-fx.mjs";
 import {specialEffects,specialLabels,applySpecial} from "./monster-effects.mjs";
 const ns="adnd2e-native";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -80,6 +81,17 @@ export async function aimBreath(a,aim=[...game.user.targets],index=null){
   return result;
  }finally{graphic.destroy()}
 }
+// The breath leaves the monster toward the middle of its victims.
+async function showBreath(a,p,targets){
+ if(!globalThis.canvas?.ready||!canvas.scene)return;
+ const src=sourceOf(a),grid=canvas.scene.grid;
+ const tokens=targets.map(b=>sourceOf(b)).filter(t=>t?.center);
+ const feet=({ft:1,"ft.":1,foot:1,feet:1,m:1/0.3048,meters:1/0.3048,yd:3,yards:3})[String(grid.units).trim().toLowerCase()];
+ if(!src?.center||!tokens.length||!feet)return;
+ const mx=tokens.reduce((s,t)=>s+t.center.x,0)/tokens.length,my=tokens.reduce((s,t)=>s+t.center.y,0)/tokens.length,scale=grid.size/(grid.distance*feet);
+ const o=p.shape==="circle"?{x:mx,y:my}:src.center;
+ return playSpell(spellFx(a,tokens,{name:p.label,element:p.damageType||p.row?.damageType||""},{shape:p.shape==="burst"?"aura":p.shape,length:p.length*scale,width:p.width*scale,x:o.x,y:o.y,angle:Math.atan2(my-src.center.y,mx-src.center.x),mx,my}));
+}
 export async function resolveBreath(a,targets,schedule,api,index=null){
  const p=breathPlan(a,index);
  check(gm()&&targets.length&&hp(a).value>0,"Active GM and living source required.");
@@ -87,9 +99,11 @@ export async function resolveBreath(a,targets,schedule,api,index=null){
  if(p.row){
   check(targets.every(b=>b!==a&&hp(b).max>0),"Check maximum HP on each target.");
   if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":Math.max(1,schedule.maximum)});
+  await showBreath(a,p,targets);
   return effectOn(a,targets,p.row,api);
  }
  check(targets.every(b=>b!==a&&hp(b).max>0&&b.system.combat.saves.breath>0),"Check maximum HP and breath saves on each target.");
+ await showBreath(a,p,targets);
  const rolled=Math.max(0,await api.dice(a,p.damage,"Breath - "+p.shape)),requests=[];
  if(schedule.combat)await a.update({"system.training.round":schedule.key,"system.training.strikes":Math.max(1,schedule.maximum)});
  for(const b of targets){

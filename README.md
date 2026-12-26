@@ -1,8 +1,19 @@
-# AD&D 2e Native 1.26.0
+# AD&D 2e Native 1.27.0
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. The system updates the dragons in the monster compendium when the GM first opens the world. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Area templates and spell animations in 1.27.0
+
+- **See who is caught before you cast.** Press Cast on an area spell such as Fireball. The area follows the mouse over the map in its true size, with the number of creatures it catches. Those it catches get a ring, orange for foes and blue for friends. Click to put it down, click again elsewhere to move it, then press **Cast** in the panel. Escape or Cancel keeps the spell.
+- **All shapes:** circles, squares, cones, lines, rays and auras, for 58 spells. Cones and lines start at the caster and turn toward the mouse. Large creatures are caught as soon as the area reaches one of their squares.
+- **The panel lists every creature caught.** Click a name to leave it out or take it back. Creatures behind a wall start left out. The panel also shows the range of the spell and turns red beyond it, and the GM decides.
+- With one creature targeted the area starts there. "Use my targets instead" casts at the creatures you targeted, as before. The separate Area button is gone, because Cast does both. Area shortcuts on the hotbar still work.
+- **Animations.** When the spell goes off, everyone on the scene sees it: the runes under the caster, the fireball that flies and bursts, the cone of frost, lightning, hail, webs, vines, swarms, clouds, magic missiles, healing light and more. Each spell of the library has one, in the colors of its element or school. The dice are rolled when the spell strikes.
+- **In combat** you place the area when you declare the spell, and the creatures are fixed then. The animation plays on your turn and follows them if they have moved.
+- Breath weapons, area powers of monsters, wands and scrolls have animations too. Wands and scrolls use the new template.
+- Players do not see animations on creatures hidden from them. Each player can switch the animations off under Game Settings, **Spell animations**.
 
 ### Dragons by age in 1.26.0
 
@@ -409,7 +420,7 @@ The system now finds its updates in the test repository. Game rules and world da
 
 After a GM Long Rest, open Magic. Choose one spell per numbered slot. Select the same spell in several slots for additional copies. Replace a choice directly or select Clear slot. Info opens the spell reference. The specialty restriction follows your choices. The existing spell search also fills open slots.
 
-Drag a selected spell's icon onto a hotbar position or click the icon to save a shortcut. Finish preparation before casting. The shortcut follows the character and spell, so changing a slot never changes an existing macro. Spending the last copy disables casting until you prepare that spell again. Area and Counterspell buttons still support their own shortcuts.
+Drag a selected spell's icon onto a hotbar position or click the icon to save a shortcut. Finish preparation before casting. The shortcut follows the character and spell, so changing a slot never changes an existing macro. Spending the last copy disables casting until you prepare that spell again. The Counterspell button still supports its own shortcut.
 
 ### Death and recovery in 1.0.7
 

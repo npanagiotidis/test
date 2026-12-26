@@ -1,6 +1,5 @@
 import {catalog} from "./catalog.mjs";
 import {classGroup,classLevel} from "./core.mjs";
-import {areaShapes} from "./automation.mjs";
 import {matches} from "./conditions.mjs";
 import {scrollRank} from "./prayed-spells.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -69,11 +68,11 @@ export async function chooseScroll(i,dispatch){
  const title=i.name,count=i.system.charges;
  const choice=await foundry.applications.api.DialogV2.prompt({
   window:{title:"Read spell scroll / "+count+" remaining"},
-  content:'<label>Spell<select name="entry">'+options.join("")+'</select></label><label><input type="checkbox" name="area"> Preview area from one target when supported</label><p>Requires light and speech. Reading consumes the selected spell even on failure or interruption.</p>',
-  rejectClose:false,ok:{label:"Read",callback:(_,btn)=>({index:Number(btn.form.elements.entry.value),area:btn.form.elements.area.checked})}});
+  content:'<label>Spell<select name="entry">'+options.join("")+'</select></label><p>Requires light and speech. Reading consumes the selected spell even on failure or interruption.</p>',
+  rejectClose:false,ok:{label:"Read",callback:(_,btn)=>({index:Number(btn.form.elements.entry.value)})}});
  if(!choice)return;
  const spell=spells[choice.index];
- return dispatch(a,{id:spell.id,scroll:{item:i.id,index:choice.index,title,count}},choice.area&&Object.hasOwn(areaShapes,spell.name));
+ return dispatch(a,{id:spell.id,scroll:{item:i.id,index:choice.index,title,count}});
 }
 export async function eraseSpell(a,x){
  check(game.user.isGM&&game.user.id===game.users.activeGM?.id,"Active GM required.");

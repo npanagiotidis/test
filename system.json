@@ -2,7 +2,7 @@
   "id": "adnd2e-native",
   "title": "AD&D 2nd Edition Native",
   "description": "A native Foundry Virtual Tabletop system for AD&D 2nd Edition.",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
@@ -25,7 +25,8 @@
     "styles/ability-bar.css",
     "styles/psionics.css",
     "styles/workshop.css",
-    "styles/chat-cards.css"
+    "styles/chat-cards.css",
+    "styles/spell-template.css"
   ],
   "documentTypes": {
     "Actor": {
@@ -45,7 +46,7 @@
   },
   "primaryTokenAttribute": "resources.hitPoints",
   "manifest": "https://github.com/npanagiotidis/test/releases/latest/download/system.json",
-  "download": "https://github.com/npanagiotidis/test/releases/download/v1.26.0/system.zip",
+  "download": "https://github.com/npanagiotidis/test/releases/download/v1.27.0/system.zip",
   "languages": [
     {
       "lang": "en",
