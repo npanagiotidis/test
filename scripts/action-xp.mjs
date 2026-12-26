@@ -17,8 +17,13 @@ function earning(a,predicate){
  const names=id.dual&&id.paths?.length?[id.paths.at(-1).name]:id.className.split("/");
  return names.find(n=>predicate(n,classGroup(n)));
 }
+/** Another character of the players, their companion, or anyone whose token is friendly. */
+function ally(b){
+ const token=b.token??b.getActiveTokens?.()[0]?.document;
+ return !!b.hasPlayerOwner||token?.disposition===1;
+}
 export function recordDamage(a,b,before,after){
- if(!eligible(a)||a.uuid===b.uuid||!Number.isFinite(before)||!Number.isFinite(after))return;
+ if(!eligible(a)||a.uuid===b.uuid||ally(b)||!Number.isFinite(before)||!Number.isFinite(after))return;
  const lost=Math.max(0,Math.max(0,before)-Math.max(0,after));
  if(lost&&earning(a,(_,group)=>group==="warrior"))active.damage.set(a,(active.damage.get(a)??0)+lost);
 }

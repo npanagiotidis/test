@@ -61,6 +61,11 @@ assert(undo.changes[0].edits.some(([k,v,w])=>k==="training.xpDamage"&&v===4&&w==
 await run(f,()=>recordDamage(f,t,17,4));
 assert.equal(xp(f),30);
 assert.equal(f.system.training.xpDamage,1);
+// Wounding the own side earns nothing: another player's character or a friendly token.
+t.hasPlayerOwner=true;await run(f,()=>recordDamage(f,t,17,4));t.hasPlayerOwner=false;
+t.token={disposition:1};await run(f,()=>recordDamage(f,t,17,4));delete t.token;
+t.getActiveTokens=()=>[{document:{disposition:1}}];await run(f,()=>recordDamage(f,t,17,4));delete t.getActiveTokens;
+assert.equal(xp(f),30);assert.equal(f.system.training.xpDamage,1);
 await assert.rejects(run(f,()=>{recordDamage(f,t,12,0);throw Error("cancel")}));
 assert.equal(xp(f),30);
 const spell={kind:"wizard",level:3,name:"Fireball"};
