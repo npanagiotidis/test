@@ -1,8 +1,13 @@
-# AD&D 2e Native 1.24.1
+# AD&D 2e Native 1.24.2
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Unidentified magic items fixed in 1.24.2
+
+- Giving or finding an **unidentified magic item** did nothing in a real game. The GM only saw "Keep the magic journal private to GMs". The same fault stopped hiding an item's identity and the Identify spell. All of them work now, also with the "Magic items - GM records" journal your world already has.
+- The journal must still be closed to players. If a player may read it, the system refuses to write secrets in it.
 
 ### Fixes from testing in a live game in 1.24.1
 
