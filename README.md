@@ -1,8 +1,12 @@
-# AD&D 2e Native 1.24.2
+# AD&D 2e Native 1.24.3
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### No XP for wounding allies in 1.24.3
+
+- Warriors no longer earn XP for damage to their own side: other player characters, companions owned by a player and creatures with a friendly token. Everyone else counts as before.
 
 ### Unidentified magic items fixed in 1.24.2
 
@@ -393,7 +397,7 @@ Warrior attacks in initiative order is enabled by default for new declaration ro
 
 ### Individual XP in 1.0.5
 
-With an active GM, Warriors earn 10 base XP per 6 HP actually removed from other targets. Unused damage carries forward. A prepared spell earns 100 base XP per spell level once when the system detects an effect, including delayed saving throws. Review narrative outcomes manually. For treasure the GM enters XP on the Thief record and clicks Treasure XP.
+With an active GM, Warriors earn 10 base XP per 6 HP actually removed from enemies, not from other player characters, their companions or friendly tokens. Unused damage carries forward. A prepared spell earns 100 base XP per spell level once when the system detects an effect, including delayed saving throws. Review narrative outcomes manually. For treasure the GM enters XP on the Thief record and clicks Treasure XP.
 
 Class awards go to the earning path. General awards split before the 10% prime bonus. The GM can preview manual awards, skip included bonuses or lift the one-level cap. Level Up remains manual. Undo later changes first.
 
