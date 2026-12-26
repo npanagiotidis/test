@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {catalog} from "./gear.mjs";
 const ns="adnd2e-native";
@@ -117,5 +118,5 @@ export function registerDurability(){
   if(next("equipped")===true&&!i.system.equipped&&(broken(i)||inRepair(i)))return false;
   if(next("quantity")>1&&(inRepair(i)||durable(i)&&wearOn(i.type)&&condition(i)<maxPoints(i)))return false;
  });
- for(const event of ["ready","updateWorldTime","userConnected"])Hooks.on(event,()=>settleRepairs().catch(e=>ui.notifications.warn(e.message)));
+ for(const event of ["ready","updateWorldTime","userConnected"])onLead(event,()=>settleRepairs().catch(e=>ui.notifications.warn(e.message)));
 }

@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {powerName} from "./item-powers.mjs";
 import {classGroup,classLevel} from "./core.mjs";
@@ -144,7 +145,7 @@ export function registerRecharge(unable,bonus){
  for(const [id,name,min,max,value] of [["rechargeFee","Recharging fee (gp per charge)",0,10000,10],["rechargeHours","Recharging time (hours per charge)",1,24,1]]){
   game.settings.register(ns,id,{name,scope:"world",config:true,restricted:true,type:Number,default:value,range:{min,max,step:1}});
  }
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const req=msg.getFlag(ns,"recharge");
   if(!req)return;

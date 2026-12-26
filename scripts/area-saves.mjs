@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll,saveCard} from "./chat-cards.mjs";
 import {pendingReward,watchSpell,saveWorked,cancelSpellReward} from "./action-xp.mjs";
 import {luckDie,luckLabel} from "./tome-effects.mjs";
@@ -136,5 +137,5 @@ export async function receiveSave(msg,userId,apply){
 }
 export function registerSaves(apply){
  Hooks.on("renderChatMessageHTML",renderSaves);
- Hooks.on("createChatMessage",(msg,opts,userId)=>receiveSave(msg,userId,apply).catch(e=>ui.notifications.warn(e.message)));
+ onLead("createChatMessage",(msg,opts,userId)=>receiveSave(msg,userId,apply).catch(e=>ui.notifications.warn(e.message)));
 }

@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {alignments} from "./core.mjs";
 import {score} from "./abilities.mjs";
@@ -93,6 +94,7 @@ function observe(a,notify){
  if(reason)for(const i of a.items)if(i.system.mindId&&held(i))report(i,reason);
 }
 function report(i,reason){
+ if(!leading())return;
  conflict(i,reason).catch(e=>ui.notifications.warn(e.message));
 }
 export function registerIntelligent(){

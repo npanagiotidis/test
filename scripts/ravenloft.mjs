@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {classGroup} from "./core.mjs";
 import {score,wisdom} from "./abilities.mjs";
@@ -78,7 +79,7 @@ export async function syncRavenEffects(only){
 }
 export function registerRavenloft(refresh){
  game.settings.register(ns,ledger,{name:"GM corruption history",scope:"user",config:false,type:Object,default:{}});
- const schedule=only=>{if(game.ready&&activeGM())queue(()=>syncRavenEffects(only)).catch(e=>ui.notifications.error(e.message))};
+ const schedule=only=>{if(game.ready&&leading()&&activeGM())queue(()=>syncRavenEffects(only)).catch(e=>ui.notifications.error(e.message))};
  const sync=()=>{
   if(!game.ready)return;
   refresh();

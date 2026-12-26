@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {classGroup} from "./core.mjs";
 import {score,intelligence} from "./abilities.mjs";
@@ -120,7 +121,7 @@ export function registerResearch(unable){
  blocked=unable;
  game.settings.register(ns,key,{name:"Spell Research",scope:"world",config:true,restricted:true,type:Boolean,default:false,requiresReload:true,hint:"Allow original spells with GM approval. Research advances world time. Completed spells remain usable if disabled."});
  game.settings.register(ns,"researchFee",{name:"Research fee (gp per spell level)",scope:"world",config:true,restricted:true,type:Number,default:100,range:{min:0,max:10000,step:1},hint:"Charged on the first attempt only. The GM confirms access to a laboratory or place of worship."});
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const r=msg.getFlag(ns,"research");
   if(!r)return;

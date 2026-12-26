@@ -1,8 +1,15 @@
-# AD&D 2e Native 1.24.0
+# AD&D 2e Native 1.24.1
 
 [Installation, backup, updates and keyboard shortcuts](SETUP.md) | [Greek quick start](SETUP.md#greek)
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Fixes from testing in a live game in 1.24.1
+
+Versions 1.17.0 to 1.24.0 were played through in Foundry 14 with a GM and a player logged in. Two faults came up:
+
+- **The GM's world open in two windows** or on two computers made everything happen twice: attack and damage rolls, cures, XP, repair notices. Now only the window you used last does the system's work. The others just show it. If you close it, another takes over.
+- **Attacking yourself.** A character who was still targeted, for example after a cure, could declare an attack against themselves. The attack is now refused and asks for an opponent.
 
 ### Priests who cast wizard spells in 1.24.0
 

@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {calling} from "./calling.mjs";
 import {protectedBy} from "./gear-wards.mjs";
@@ -148,9 +149,9 @@ export function registerIllness(api){
   if(active())queue(()=>tickIllness(api,time)).catch(e=>ui.notifications.error(e.message));
  };
  Hooks.once("ready",()=>sync());
- Hooks.on("updateWorldTime",(time,delta)=>{if(delta>0)sync(time)});
- Hooks.on("updateSetting",s=>{if(s.key===ns+".ravenloftChecks")sync()});
- Hooks.on("updateActor",(a,patch)=>{
+ onLead("updateWorldTime",(time,delta)=>{if(delta>0)sync(time)});
+ onLead("updateSetting",s=>{if(s.key===ns+".ravenloftChecks")sync()});
+ onLead("updateActor",(a,patch)=>{
   if(!active()||patch.flags?.[ns]?.lastRest==null)return;
   const names=current(a).filter(e=>!e.getFlag(ns,"ravenPause")).map(e=>state(e).name);
   if(names.length||hiddenDisease(a))secret(a.name+" - Long Rest does not cure afflictions. "+names.join(", ")+(hiddenDisease(a)?" | Hidden disease":""));

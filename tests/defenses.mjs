@@ -140,6 +140,9 @@ assert.equal(hp(),40);
  await fresh();
  a.system.resources.movement=12;b.system.resources.movement=9;
  const melee={...x,weapon:"Melee",charge:true};
+ // The attacker, still the target of an earlier cure, is not attacked by mistake.
+ game.user.targets=[scene.tokens.get("A")];
+ await assert.rejects(play.dispatch(a,melee),/still the target/);
  game.user.targets=[scene.tokens.get("B")];
  await assert.rejects(play.dispatch(a,{...melee,projectile:true}),/melee/);
  rolls.push(7);await play.dispatch(a,melee);

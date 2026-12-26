@@ -1,3 +1,4 @@
+import {leading,onLead} from "./station.mjs";
 import {queue} from "./queue.mjs";
 import {score} from "./abilities.mjs";
 import {checkResult} from "./proficiencies.mjs";
@@ -110,7 +111,7 @@ export async function jolt(a,target,api){
  return api.say(rider,rider.name+" is hurled to the ground.");
 }
 export function follow(d,change,options={}){
- if(!active()||options.mountSync||!["x","y","elevation"].some(k=>k in change))return;
+ if(!active()||!leading()||options.mountSync||!["x","y","elevation"].some(k=>k in change))return;
  const s=d.parent,p=pairs(s).find(v=>contains(v,d.id));
  if(!p)return;
  return queue(async()=>{
@@ -125,7 +126,7 @@ export function registerMounts(){
  const warn=e=>ui.notifications.warn(e.message);
  Hooks.on("updateToken",(d,c,o)=>{follow(d,c,o)?.catch(warn)});
  Hooks.on("moveToken",d=>{follow(d,{x:d.x})?.catch(warn)});
- Hooks.on("deleteToken",d=>{
+ onLead("deleteToken",d=>{
   const s=d.parent;
   if(active()&&pairs(s).some(p=>contains(p,d.id)))queue(()=>s.setFlag(ns,"mounts",pairs(s).filter(p=>!contains(p,d.id)))).catch(warn);
  });

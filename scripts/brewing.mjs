@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {itemArt as catalogArt} from "./magic-art.mjs";
 import {gearArt} from "./core-art.mjs";
@@ -130,7 +131,7 @@ export async function brew(req,user){
 export function registerBrewing(unable){
  blocked=unable;
  game.settings.register(ns,key,{name:"Alchemy & Potion Brewing",hint:"House rules for Herbalism and Brewing. Add ingredients from the GM equipment catalog. Each batch needs GM approval and advances world time.",scope:"world",config:true,restricted:true,type:Boolean,default:false,requiresReload:true});
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const req=msg.getFlag(ns,"brew");
   if(!req)return;

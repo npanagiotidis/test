@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {grantedSpell,spendUse} from "./calling.mjs";
 import {initiativeMod,oneHanded,quickSpell} from "./kit-rules.mjs";
@@ -437,7 +438,7 @@ export function applyEndTurn(req,user){
  });
 }
 export function listenEndTurn(){
- Hooks.on("createChatMessage",async(msg,opts,id)=>{
+ onLead("createChatMessage",async(msg,opts,id)=>{
   if(!gm()||msg.author?.id!==id)return;
   const req=msg.getFlag(ns,"endTurn");
   if(!req)return;
@@ -458,7 +459,7 @@ export function register(dispatch,resolve,warriorText=()=>"",schedule){
  if(schedule)scheduleFor=schedule;
  Hooks.on("combatStart",openRound);
  Hooks.on("combatRound",openRound);
- Hooks.on("updateCombat",(b,change)=>{
+ onLead("updateCombat",(b,change)=>{
   if(!gm()||!("round" in change)||!state(b)?.open)return;
   const key=state(b).key;
   queue(async()=>{
@@ -467,7 +468,7 @@ export function register(dispatch,resolve,warriorText=()=>"",schedule){
    if(stale.length)await b.updateEmbeddedDocuments("Combatant",stale,{turnEvents:false});
   }).catch(warn);
  });
- Hooks.on("combatTurnChange",(b,prev,cur)=>{
+ onLead("combatTurnChange",(b,prev,cur)=>{
   if(prev?.combatantId!==cur?.combatantId)return startTurn(b,resolve)?.catch(warn);
  });
  Hooks.on("renderCombatTracker",(app,html)=>{

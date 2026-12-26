@@ -1,6 +1,13 @@
-## AD&D 2nd Edition Native 1.24.0
+## AD&D 2nd Edition Native 1.24.1
 
 Foundry VTT 14. Coming from a version before 1.19.0, the system adds the rest of the Encyclopedia Magica when the GM first opens the world. Your other compendiums stay as they are. Back up the world first.
+
+### Fixes from testing in a live game in 1.24.1
+
+Versions 1.17.0 to 1.24.0 were played through in Foundry 14 with a GM and a player logged in. Two faults came up:
+
+- **The GM's world open in two windows** or on two computers made everything happen twice: attack and damage rolls, cures, XP, repair notices. Now only the window you used last does the system's work. The others just show it. If you close it, another takes over.
+- **Attacking yourself.** A character who was still targeted, for example after a cure, could declare an attack against themselves. The attack is now refused and asks for an opponent.
 
 ### Priests who cast wizard spells in 1.24.0
 
@@ -421,6 +428,6 @@ Class awards go to the earning path. General awards split before the 10% prime b
 
 ### Install or update
 
-[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.24.0/SETUP.md)
+[Install manifest](https://github.com/npanagiotidis/test/releases/latest/download/system.json) · [Setup and recovery](https://github.com/npanagiotidis/test/blob/v1.24.1/SETUP.md)
 
 Back up your world before updating and keep the previous system package. After opening the world as GM, wait for the initial imports to finish. Press Shift+P and check Compendium Health and Release Checks. Retain the backup until you have verified your characters and packs.

@@ -1,3 +1,4 @@
+import {leading} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {queue} from "./queue.mjs";
 const ns="adnd2e-native",key="privateCombatLog";
@@ -123,7 +124,7 @@ function watch(b,deleted=false){
  previous.effects=effects(b);
  queue(async()=>{
   if(!active())return;
-  if(!previous.message&&game.settings.get(ns,"roundWhisper")){
+  if(!previous.message&&leading()&&game.settings.get(ns,"roundWhisper")){
    const msg=await postCard({whisper:[game.user.id],content:renderRound(previous,false)});
    previous.message=msg?.id;
   }

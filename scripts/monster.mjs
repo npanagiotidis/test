@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postRoll} from "./chat-cards.mjs";
 import {reviewFor} from "./combat-review.mjs";
 import scenes from "./raven-scenes.mjs";
@@ -113,7 +114,7 @@ export async function rollMonsterHP(a,silent=false){
  return hp;
 }
 export function registerMonsterHP(){
- Hooks.on("createToken",async(token,options,userId)=>{
+ onLead("createToken",async(token,options,userId)=>{
   if(!game.user.isGM||userId!==game.user.id||token.actorLink||!token.parent?.id||token.parent.pack)return;
   const a=token.actor;
   if(!isMonster(a)||!a.isToken||!a.system.monster.rollOnDrop||!a.system.training.hd)return;

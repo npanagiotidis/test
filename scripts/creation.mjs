@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard,postRoll} from "./chat-cards.mjs";
 import {itemArt as catalogArt} from "./magic-art.mjs";
 import {gearArt} from "./core-art.mjs";
@@ -153,7 +154,7 @@ export async function createMagic(req,user){
 export function registerCreation(unable){
  blocked=unable;
  game.settings.register(ns,key,{name:"Magic Item Creation",hint:"Optional formulas for level 11+ wizards and priests. The GM provides materials and confirms time and success chance. Requires the private magic journal for identification.",scope:"world",config:true,restricted:true,type:Boolean,default:false,requiresReload:true});
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!active()||!msg.author?.active||msg.author.id!==userId)return;
   const req=msg.getFlag(ns,"creation");
   if(!req)return;

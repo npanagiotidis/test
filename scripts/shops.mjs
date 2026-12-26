@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {wearEnabled,wearOn,condition,conditionPatch,maxPoints,unitName,repairable,repairTerms,minutesPerPoint,duration,broken} from "./durability.mjs";
 import {queue} from "./queue.mjs";
@@ -280,7 +281,7 @@ export async function openRepair(a,id){
 export function registerShop(){
  game.settings.register(ns,"shops",{scope:"world",config:false,type:Array,default:[]});
  game.settings.register(ns,"shopApproval",{scope:"world",config:true,name:"Merchants - Require GM approval",type:Boolean,default:true,hint:"Disable for automatic purchases and standard catalog sales. Custom sales always require approval. The active GM must be connected."});
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   if(!gm()||msg.author?.id!==userId||!msg.author.active)return;
   const req=msg.getFlag(ns,"tradeRequest");
   if(!req)return;

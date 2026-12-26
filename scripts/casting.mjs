@@ -1,3 +1,4 @@
+import {onLead} from "./station.mjs";
 import {postCard} from "./chat-cards.mjs";
 import {incapacitated} from "./combat-state.mjs";
 import {waterBlock} from "./underwater.mjs";
@@ -268,9 +269,9 @@ export function registerCasting(){
   for(const app of Object.values(caster.apps??{}))if(app.rendered&&app.page==="Magic")app.render({force:true});
  };
  for(const name of ["createActiveEffect","updateActiveEffect","deleteActiveEffect"])Hooks.on(name,e=>refresh(e).catch(warn));
- Hooks.on("updateCombat",(_,change)=>{if("round" in change)expireSpells().catch(warn)});
- Hooks.on("updateWorldTime",()=>expireSpells().catch(warn));
- Hooks.on("createChatMessage",async(msg,opts,userId)=>{
+ onLead("updateCombat",(_,change)=>{if("round" in change)expireSpells().catch(warn)});
+ onLead("updateWorldTime",()=>expireSpells().catch(warn));
+ onLead("createChatMessage",async(msg,opts,userId)=>{
   const req=msg.getFlag(ns,"dismissSpell");
   if(!req||game.user!==game.users.activeGM||msg.author?.id!==userId||typeof req.id!=="string"||!req.id)return;
   try{
